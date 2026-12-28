@@ -66,6 +66,38 @@ fn close_panel<M>(mut v: ui.View<M>, move open: OpenPanel) {
     v.end(move spot)
 }
 
+/// Draws the arrow of a panel, over the panel's edge. `tip` is where it points.
+fn draw_arrow<M>(mut v: ui.View<M>, side: raikou.core.Side, tip: (f32, f32), look: ui.Style) {
+    let n = raikou.core.ARROW
+    let (x, y) = tip
+    // The top left of a square around the arrow, whose middle is the tip.
+    let pad = ui.Insets { left: x - n * 2.0, top: y - n * 2.0 }
+    let layer = v.style(ui.Style { overlay: true, blocks_input: false })
+    let spot = v.open_col("arrow", ui.Box { h: .Fill, pad, style: layer })
+    let fill = look.bg ?? ui.Color.clear()
+    let st = ui.canvas.StrokeStyle { width: 1.0, ink: look.border ?? fill }
+    v.canvas("shape", ui.Size { w: n * 4.0, h: n * 4.0 }) { mut c, _t =>
+        // One point further in than the edge, to hide the panel's own border there.
+        let (left, right) = (arrow_point(side, n + 1.0, -n - 1.0), arrow_point(side, n + 1.0, n + 1.0))
+        c.tri_solid(arrow_point(side, 0.0, 0.0), left, right, fill, 0)
+        c.line(arrow_point(side, 0.0, 0.0), arrow_point(side, n + 0.5, -n - 0.5), st)
+        c.line(arrow_point(side, 0.0, 0.0), arrow_point(side, n + 0.5, n + 0.5), st)
+    }
+    v.decorative()
+    v.end(move spot)
+}
+
+/// A point `out` from the arrow's tip towards the panel, and `aside` along the panel's edge.
+priv fn arrow_point(side: raikou.core.Side, out: f32, aside: f32) -> ui.canvas.Pt {
+    let tip = raikou.core.ARROW * 2.0
+    match side {
+        .Bottom => ui.canvas.Pt.new(tip + aside, tip + out)
+        .Top => ui.canvas.Pt.new(tip + aside, tip - out)
+        .Right => ui.canvas.Pt.new(tip + out, tip + aside)
+        .Left => ui.canvas.Pt.new(tip - out, tip + aside)
+    }
+}
+
 priv fn draw_tip<M>(tip: Tip, mut v: ui.View<M>, t: raikou.style.Theme) {
     let look = raikou.style.tooltip_recipe(t)
     // A little spare, so that rounding never wraps the last word.

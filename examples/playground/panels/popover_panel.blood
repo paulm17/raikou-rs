@@ -9,6 +9,7 @@ pub struct State {
     pub width: f32 = 260.0
     pub radius: raikou.core.ControlSize = .Md
     pub gap: raikou.core.ControlSize = .Xs
+    pub arrow: bool = false
     pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("popover floats")
 }
 
@@ -19,6 +20,7 @@ pub enum Msg {
     Width { value: f32 }
     Radius { value: raikou.core.ControlSize }
     Gap { value: raikou.core.ControlSize }
+    Arrow { on: bool }
     Float { change: raikou.widgets.OverlayChange<Msg> }
 }
 
@@ -38,11 +40,13 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 160.0, max: 400.0, step: 10.0 }) { value => Msg.Width { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+        raikou.widgets.switch<Msg>("Arrow", s.arrow).on_change { on => .Arrow { on } }.build(mut v, "arrow", t)
     }
 
     fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         let b = raikou.widgets.popover("about")
             .side(s.side).align(s.align).width(s.width).radius(s.radius).gap(s.gap)
+        if s.arrow { b = b.arrow() }
         b.build(mut v, t, s.floats) { mut v =>
             raikou.widgets.label("This opens beside its button.").size(.Sm).build(mut v, "words", t)
         }
@@ -59,6 +63,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Width { value } => s.width = value
             .Radius { value } => s.radius = value
             .Gap { value } => s.gap = value
+            .Arrow { on } => s.arrow = on
             .Float { change } => s.floats.apply(change, mut cmds)
         }
     }
@@ -73,6 +78,7 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.width != 260.0, "width", raikou.playground.number(s.width))
             .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
             .variant(s.gap != .Xs, "gap", raikou.playground.size_name(s.gap))
+            .option(s.arrow, "arrow", "")
             .line(".build(mut v, t, s.floats) { mut v =>")
             .line("    raikou.widgets.label(\"This opens beside its button.\").size(.Sm).build(mut v, \"words\", t)")
             .line("}").done()
@@ -81,7 +87,7 @@ impl raikou.playground.Panel<Msg> for State {
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
     fn changed(_s: State) -> State {
-        let next = State { side: .Right, align: .End, width: 320.0, radius: .Xl, gap: .Lg }
+        let next = State { side: .Right, align: .End, width: 320.0, radius: .Xl, gap: .Lg, arrow: true }
         let cmds = ui.Cmds.new<Msg>()
         next.floats.open("about", mut cmds)
         next

@@ -36,3 +36,20 @@ test "a panel without a known control goes to the middle" {
     let p = raikou.core.place(ui.Rect.zero(), raikou.core.PanelWish { width: 100.0, height: 80.0, align: .Center }, WINDOW)
     assert p.x == 150.0 && p.y == 108.0
 }
+
+test "a panel's arrow points at the middle of its control, on whichever side the panel is" {
+    let wish = raikou.core.PanelWish { width: 100.0, height: 80.0, align: .Center }
+    let below = raikou.core.place(at(150.0, 40.0), wish, WINDOW)
+    assert raikou.core.arrow_tip(at(150.0, 40.0), below, 100.0, 80.0, 8.0) == (180.0, 63.0)
+    let flipped = raikou.core.place(at(150.0, 270.0), wish, WINDOW)
+    assert flipped.side == .Top
+    assert raikou.core.arrow_tip(at(150.0, 270.0), flipped, 100.0, 80.0, 8.0) == (180.0, 267.0)
+    let right = raikou.core.place(at(50.0, 100.0), raikou.core.PanelWish { side: .Right, ..wish }, WINDOW)
+    assert raikou.core.arrow_tip(at(50.0, 100.0), right, 100.0, 80.0, 8.0) == (113.0, 110.0)
+    let left = raikou.core.place(at(330.0, 100.0), raikou.core.PanelWish { side: .Right, ..wish }, WINDOW)
+    assert left.side == .Left
+    assert raikou.core.arrow_tip(at(330.0, 100.0), left, 100.0, 80.0, 8.0) == (327.0, 110.0)
+    // A panel held back by the window's edge: the arrow stops before the rounded corner.
+    let edge = raikou.core.place(at(385.0, 40.0), wish, WINDOW)
+    assert raikou.core.arrow_tip(at(385.0, 40.0), edge, 100.0, 80.0, 8.0) == (379.0, 63.0)
+}

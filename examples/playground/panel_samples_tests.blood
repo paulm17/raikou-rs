@@ -1476,6 +1476,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .width(320.0)
         .radius(.Xl)
         .gap(.Lg)
+        .arrow()
         .build(mut v, t, s.floats) { mut v =>
             raikou.widgets.label("This opens beside its button.").size(.Sm).build(mut v, "words", t)
         }

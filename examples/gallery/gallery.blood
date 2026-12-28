@@ -122,7 +122,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 
 /// What the buttons of one page open.
 priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
-    raikou.widgets.popover("settings").align(.Start).expected_height(300.0).build(mut v, t, o) { mut v =>
+    raikou.widgets.popover("settings").align(.Start).arrow().expected_height(300.0).build(mut v, t, o) { mut v =>
         raikou.widgets.label("Settings").build(mut v, "title", t)
         raikou.widgets.scroll_area().height(.Fixed(150.0)).gap(.Sm).build(mut v, "area") { mut v =>
             raikou.widgets.select<Msg>("Country", COUNTRIES, s.country).on_change { option => .PickCountry { option } }.on_clear(.ClearCountry).build(mut v, "country", t, o)

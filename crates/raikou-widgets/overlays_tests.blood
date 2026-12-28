@@ -55,7 +55,7 @@ impl ui.App<Msg> for App {
                 raikou.widgets.trigger<Msg>().tooltip("Change things").opens("filters").attach(mut v, "gear", s.over)
                 raikou.widgets.combobox<Msg>("Pet", FRUITS, s.pet).on_change { option => .Pet { option } }.on_clear(.NoPet).build(mut v, "pet", t, s.over)
             }
-            raikou.widgets.popover("filters").align(.Start).build(mut v, t, s.over) { mut v =>
+            raikou.widgets.popover("filters").align(.Start).arrow().build(mut v, t, s.over) { mut v =>
                 raikou.widgets.scroll_area().height(.Fixed(100.0)).build(mut v, "area") { mut v =>
                     raikou.widgets.select<Msg>("Fruit", FRUITS, s.fruit).on_change { option => .Pick { option } }.build(mut v, "fruit", t, s.over)
                     for i in 0..9 { raikou.widgets.label("Line $i").build(mut v, "$i", t) }
@@ -461,4 +461,19 @@ test "a chosen option can be cleared with its cross, or the Delete key" {
         press(mut w, mut app, key)
         assert app.pet.is_none()
     }
+}
+
+test "a popover's arrow touches the panel and points at the middle of its control" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("filters"))
+    let arrow = rect(w, popover().child("arrow").child("shape"))
+    let button = rect(w, page("filters"))
+    let box = rect(w, panel(popover()))
+    // The tip is in the middle of the drawing.
+    assert (arrow.x + arrow.w / 2.0 - button.x - button.w / 2.0).abs() < 0.01
+    assert (arrow.y + arrow.h / 2.0 - box.y + 5.0).abs() < 0.01
+    // It is over part of the panel, but doesn't get in the way of a click.
+    click(mut w, mut app, fruit())
+    assert shown(w, list(1))
 }

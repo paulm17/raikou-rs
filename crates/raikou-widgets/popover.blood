@@ -12,6 +12,7 @@ pub struct Popover {
     pub radius: Option<raikou.core.ControlSize> = .None
     pub gap: raikou.core.ControlSize = .Xs
     pub expected_height: f32 = 200.0
+    pub arrow: bool = false
 }
 
 /// `name` is the one its trigger opens.
@@ -33,6 +34,10 @@ pub fn Popover.gap(move b: Popover, size: raikou.core.ControlSize) -> Popover { 
 /// Roughly how tall the content is. It decides when to open on the other side.
 pub fn Popover.expected_height(move b: Popover, height: f32) -> Popover { Popover { expected_height: height, ..b } }
 
+/// Adds an arrow that points at the control. A panel to the left or right of its control must be at
+/// least `expected_height` tall, or the arrow may miss it.
+pub fn Popover.arrow(move b: Popover) -> Popover { Popover { arrow: true, ..b } }
+
 /// Draws nothing while closed.
 pub fn Popover.build<M: std.Clone + OverlayMsg>(move b: Popover, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
     let .Some(index) = o.find(b.name) else { return }
@@ -44,5 +49,11 @@ pub fn Popover.build<M: std.Clone + OverlayMsg>(move b: Popover, mut v: ui.View<
     let panel = open_panel(mut v, at, b.width, ui.Style { pad: ui.Insets.xy(16.0, 12.0), focus_for: outside, ..look }, b.gap.spacing())
     body(mut v)
     close_panel(mut v, move panel)
+    // With no control there is nothing to point at.
+    let anchor = o.layers[index].anchor
+    if b.arrow && anchor != ui.Rect.zero() {
+        let tip = raikou.core.arrow_tip(anchor, at, b.width, b.expected_height, look.radius)
+        draw_arrow(mut v, at.side, tip, look)
+    }
     v.end(move cover)
 }
