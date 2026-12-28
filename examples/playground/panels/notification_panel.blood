@@ -1,0 +1,79 @@
+namespace playground.notification_panel
+
+pub struct State {
+    pub message: str = "All 12 files are safe."
+    pub title: str = "Backed up"
+    pub hue: raikou.style.Hue = .Blue
+    pub radius: raikou.core.ControlSize = .Md
+    pub with_icon: bool = false
+    pub loading: bool = false
+    pub border: bool = true
+    pub closable: bool = true
+}
+
+@derive(Eq)
+pub enum Msg {
+    Message { text: str }
+    Title { text: str }
+    Hue { value: raikou.style.Hue }
+    Radius { value: raikou.core.ControlSize }
+    WithIcon { on: bool }
+    Loading { on: bool }
+    Border { on: bool }
+    Closable { on: bool }
+    Closed
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.notification<Msg>(s.message)
+            .title(s.title).color(s.hue).radius(s.radius).loading(s.loading)
+        if s.with_icon { b = b.icon("checkmark") }
+        if s.border { b = b.border() }
+        if s.closable { b = b.on_close(.Closed) }
+        b.build(mut v, "notification", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Message", s.message).build(mut v, "message", t) { move text => .Message { text } }
+        raikou.widgets.text_input<Msg>("Title", s.title).build(mut v, "title", t) { move text => .Title { text } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Icon", s.with_icon).on_change { on => .WithIcon { on } }.build(mut v, "with_icon", t)
+        raikou.widgets.switch<Msg>("Loading", s.loading).on_change { on => .Loading { on } }.build(mut v, "loading", t)
+        raikou.widgets.switch<Msg>("Border", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
+        raikou.widgets.switch<Msg>("Can be closed", s.closable).on_change { on => .Closable { on } }.build(mut v, "closable", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Message { text } => s.message = text
+            .Title { text } => s.title = text
+            .Hue { value } => s.hue = value
+            .Radius { value } => s.radius = value
+            .WithIcon { on } => s.with_icon = on
+            .Loading { on } => s.loading = on
+            .Border { on } => s.border = on
+            .Closable { on } => s.closable = on
+            .Closed => {}
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.notification<Msg>(${raikou.playground.quoted(s.message)})")
+            .words(!s.title.is_empty(), "title", s.title)
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.with_icon, "icon", "\"checkmark\"")
+            .option(s.loading, "loading", "true")
+            .option(s.border, "border", "")
+            .option(s.closable, "on_close", ".Closed")
+            .line(".build(mut v, \"notification\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(360.0) }
+
+    fn changed(_s: State) -> State { State { message: "Something else", title: "News", hue: .Green, radius: .Xl, with_icon: true, border: false, closable: false } }
+}

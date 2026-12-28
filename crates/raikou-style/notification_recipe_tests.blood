@@ -1,0 +1,16 @@
+namespace raikou.style.notification_recipe_tests
+
+test "a notification's bar and icon take its colour, and its message is quiet only under a title" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.notification_recipe(t, .Red, .None, true)
+        assert look.bar.bg == .Some(t.tones(.Red).filled)
+        assert look.badge.bg == look.bar.bg
+        assert look.frame.bg == .Some(t.surface)
+        assert look.frame.border == .Some(t.border_subtle)
+        assert look.message.color == .Some(t.text_muted)
+        let plain = raikou.style.notification_recipe(t, .Red, .Some(.Xl), false)
+        assert plain.message.color == .Some(t.text)
+        assert plain.frame.border_w == 0.0
+        assert plain.frame.radius == 32.0
+    }
+}

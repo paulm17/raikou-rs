@@ -1,0 +1,37 @@
+/// How a Notification looks.
+namespace raikou.style
+
+@derive(Eq)
+pub struct NotificationLook {
+    /// Its border has a colour but no width until the widget gives it one.
+    pub frame: ui.Style
+    pub title: ui.Style
+    pub message: ui.Style
+    /// The bar down the left side.
+    pub bar: ui.Style
+    /// The circle behind the icon.
+    pub badge: ui.Style
+    /// Colour of the icon.
+    pub ink: ui.Color
+}
+
+/// `titled` means there is a title over the message.
+pub fn notification_recipe(t: Theme, hue: Hue, radius: Option<raikou.core.ControlSize>, titled: bool) -> NotificationLook {
+    let tones = t.tones(hue)
+    let (title, message) = match t.scheme {
+        .Light => (Palette.gray().shade(9), if titled { t.text_muted } else { t.text })
+        .Dark => (t.text_bright, if titled { t.text_muted } else { t.text })
+    }
+    let paper = paper_recipe(t, radius, .Some(.Lg), false)
+    NotificationLook {
+        frame: ui.Style { bg: .Some(t.surface), ..paper }
+        title: text_style(title, 14.0, 1.45, ui.FACE_MEDIUM)
+        message: text_style(message, 14.0, 1.45, ui.FACE_REGULAR)
+        bar: ui.Style { bg: .Some(tones.filled), radius: 3.0 }
+        badge: ui.Style { bg: .Some(tones.filled), radius: NOTIFICATION_ICON / 2.0 }
+        ink: tones.on_filled
+    }
+}
+
+/// Width and height of the circle behind the icon, and of the loading indicator.
+pub const NOTIFICATION_ICON: f32 = 28.0

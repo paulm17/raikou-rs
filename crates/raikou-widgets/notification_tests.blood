@@ -1,0 +1,82 @@
+namespace raikou.widgets.notification_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Closed }
+
+@derive(Copy)
+priv struct App { open: bool = true }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 10.0 }) { mut v =>
+            if s.open {
+                raikou.widgets.notification<Msg>("All 12 files are safe.").title("Backed up").icon("checkmark").color(.Teal).on_close(.Closed).build(mut v, "news", t)
+            }
+            raikou.widgets.notification<Msg>("Short").build(mut v, "plain", t)
+            raikou.widgets.notification<Msg>("Please wait").loading(true).icon("star").width(.Fixed(200.0)).build(mut v, "busy", t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Closed => s.open = false } }
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 400.0)
+    step(mut w, app)
+    w
+}
+
+priv fn root(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+test "a notification's cross asks the app to stop drawing it, with the mouse or the keyboard" {
+    for by_key in [false, true] {
+        let app = App {}
+        let w = opened(app)
+        let cross = root("news").child("row").child("close")
+        assert w.a11y.speak(cross).contains("Close Backed up")
+        if by_key {
+            w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+            step(mut w, app)
+            assert w.focused() == cross
+            w.input(mut app, .Key { key: .Enter, mods: ui.Mods {} })
+        } else {
+            let r = rect(w, cross)
+            let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+            w.input(mut app, .Down { x, y })
+            step(mut w, app)
+            w.input(mut app, .Up { x, y })
+        }
+        step(mut w, app)
+        assert !app.open
+    }
+}
+
+test "a bar runs down the side only when there is no icon or loading indicator" {
+    let w = opened(App {})
+    let bar = rect(w, root("plain").child("side").child("bar"))
+    let card = rect(w, root("plain"))
+    assert bar.w == 6.0 && bar.x == card.x + 4.0
+    assert bar.h > 10.0 && bar.y > card.y && bar.y + bar.h < card.y + card.h
+    assert w.rect_of(root("news").child("side")).is_none()
+    assert w.rect_of(root("busy").child("side")).is_none()
+}
+
+test "loading takes the icon's place, and the words sit one above the other" {
+    let w = opened(App {})
+    let row = root("busy").child("row")
+    assert w.rect_of(row.child("spinner")).is_some()
+    assert w.rect_of(row.child("badge")).is_none()
+    assert rect(w, root("busy")).w == 200.0
+    let words = root("news").child("row").child("words")
+    assert rect(w, words.child("message")).y > rect(w, words.child("title")).y
+}

@@ -220,6 +220,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 button_section(s, mut v, t)
                 raikou.widgets.divider().label("Alert, Collapse and LoadingOverlay").build(mut v, "d-1b", t)
                 feedback_section(s, mut v, t)
+                raikou.widgets.divider().label("Notification").build(mut v, "d-Notification", t)
+                notification_section(s, mut v, t)
                 raikou.widgets.divider().label("Skeleton").build(mut v, "d-skeleton", t)
                 skeleton_section(s, mut v, t)
                 raikou.widgets.divider().label("Pagination").build(mut v, "d-1c", t)
@@ -855,6 +857,15 @@ priv fn pagination_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme)
             raikou.widgets.pagination(20, s.page).numbers(false).build(mut v, "arrows", t) { page => .GoTo { page } }
             raikou.widgets.pagination(3, 2).disabled(true).build(mut v, "off", t) { page => .GoTo { page } }
         }
+    }
+}
+
+priv fn notification_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Sm).build(mut v, "news") { mut v =>
+        raikou.widgets.notification<Msg>("All 12 files are safe.").title("Backed up").border().on_close(.Clicked).build(mut v, "bar", t)
+        raikou.widgets.notification<Msg>("Check the address and try again.").title("Not sent").icon("xmark").color(.Red).on_close(.Clicked).build(mut v, "icon", t)
+        raikou.widgets.notification<Msg>("One line, without a title").color(.Teal).border().build(mut v, "plain", t)
+        raikou.widgets.notification<Msg>("This may take a minute.").title("Uploading").loading(s.loading).border().build(mut v, "busy", t)
     }
 }
 
