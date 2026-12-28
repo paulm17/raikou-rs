@@ -12,3 +12,13 @@ fn code_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     }
     raikou.widgets.code("let name = \"Ada\"\nlet born = 1815").block().build(mut v, "block", t)
 }
+
+fn mark_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Xs).build(mut v, "marks") { mut v =>
+        raikou.widgets.mark("Marked").build(mut v, "yellow", t)
+        raikou.widgets.mark("Small and lime").color(.Lime).size(.Xs).build(mut v, "lime", t)
+    }
+    raikou.widgets.highlight("Highlight this, definitely THIS and also this!", ["this"]).build(mut v, "line", t)
+    raikou.widgets.highlight("The words that match stay marked when the text is long enough to wrap, even if a match runs over the end of a line.", ["match", "long enough to wrap"])
+        .color(.Cyan).size(.Sm).width(300.0).build(mut v, "wrapped", t)
+}

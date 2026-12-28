@@ -1,0 +1,52 @@
+namespace raikou.core.highlight_tests
+
+priv fn found(text: str, words: [str], whole: bool) -> str {
+    let out: Vec<str> = []
+    for s in raikou.core.find_words(text, words, whole) { out.push("${s.start}-${s.end}") }
+    std.text.join(out, " ")
+}
+
+test "words are found in any case, everywhere they stand" {
+    assert found("The cat and the hat", ["the"], false) == "0-3 12-15"
+    assert found("The cat", ["dog", "", "  "], false) == ""
+    assert found("aaa", ["aa"], false) == "0-2"
+    // Letters with accents are more than one byte long.
+    assert found("Café café", ["café"], false) == "0-5 6-11"
+}
+
+test "the longer of two words wins" {
+    assert found("highlighted", ["high", "highlight"], false) == "0-9"
+}
+
+test "whole words leave out parts of longer ones" {
+    assert found("the there bathe the", ["the"], true) == "0-3 16-19"
+}
+
+/// The lines of `text`, when every letter is one point wide.
+priv fn lines(text: str, room: f32) -> str {
+    let words = raikou.core.split_words(text)
+    for w in mut words {
+        w.width = (w.span.end - w.span.start).to_f32()
+        w.full = ((if w.breaks { w.next - 1 } else { w.next }) - w.span.start).to_f32()
+    }
+    let out: Vec<str> = []
+    for s in raikou.core.wrap_words(words, room) { out.push(text[s.start..s.end].clone()) }
+    std.text.join(out, "|")
+}
+
+test "text breaks at spaces, and keeps its own line breaks" {
+    assert lines("one two three", 7.0) == "one two|three"
+    assert lines("one two three", 100.0) == "one two three"
+    assert lines("one\ntwo\n\nthree", 100.0) == "one|two||three"
+    assert lines("a enormously b", 4.0) == "a|enormously|b"
+    assert lines("", 10.0) == ""
+}
+
+test "a mark that runs over a line break is drawn on both lines" {
+    let text = "one two three"
+    let marks = raikou.core.find_words(text, ["two three"], false)
+    let first = raikou.core.mark_pieces(raikou.core.Span { start: 0, end: 7 }, marks)
+    let second = raikou.core.mark_pieces(raikou.core.Span { start: 8, end: 13 }, marks)
+    assert first.len() == 2 && !first[0].1 && first[1].1
+    assert second.len() == 1 && second[0].1
+}

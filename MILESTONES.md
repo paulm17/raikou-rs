@@ -521,9 +521,11 @@ One commit for each step
 
 **Added**
 - Code: inside a line or as a block, in grey or a colour. Kbd: the name of a key, drawn as the key.
+- Mark: words with a coloured fill. Highlight: marks the words you give it inside a longer text, on one line or wrapped.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
+- **A Highlight that wraps** needs its width in points, because `ui` doesn't say where it breaks lines. Capitals are ignored for the letters A to Z only, and accents count: "cafe" doesn't find "café".
 
 ## Checking a milestone
 

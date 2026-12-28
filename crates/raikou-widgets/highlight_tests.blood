@@ -1,0 +1,84 @@
+namespace raikou.widgets.highlight_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy)
+priv struct App {}
+
+priv const TEXT: str = "Highlight this, definitely THIS and also this!"
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.highlight(TEXT, ["this"]).build(mut v, "line", t)
+            raikou.widgets.highlight(TEXT, ["this"]).width(150.0).build(mut v, "wrapped", t)
+            raikou.widgets.highlight(TEXT, []).build(mut v, "none", t)
+            raikou.widgets.mark("Marked").color(.Lime).build(mut v, "mark", t)
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn opened() -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 500.0, 300.0)
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        w.invalidate()
+        let _ = w.step(App {}, mut shell, ui.OutlineText {})
+    }
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+/// How many pieces of a line have a fill.
+priv fn marked(w: ui.Scene<Msg>, line: ui.Id) -> u64 {
+    let a = w.slab.shown
+    let count: u64 = 0
+    for i in 0..20 {
+        let .Some(ix) = a.find(line.child("$i")) else { break }
+        if w.slab.shown.style[ix].bg.is_some() { count += 1 }
+    }
+    count
+}
+
+test "each match has a fill, and the pieces follow one another" {
+    let w = opened()
+    let line = id("line").child("lines").child("0")
+    assert marked(w, line) == 3
+    let first = rect(w, line.child("0"))
+    let second = rect(w, line.child("1"))
+    assert (first.x + first.w - second.x).abs() < 0.6
+    assert marked(w, id("none").child("lines").child("0")) == 0
+}
+
+test "a width breaks the text into lines that fit, and marks are kept" {
+    let w = opened()
+    let lines = id("wrapped").child("lines")
+    let found: u64 = 0
+    let count: u64 = 0
+    for i in 0..20 {
+        if w.rect_of(lines.child("$i")) is .None { break }
+        count += 1
+        found += marked(w, lines.child("$i"))
+        let used: f32 = 0.0
+        for j in 0..20 { if w.rect_of(lines.child("$i").child("$j")) is .Some(r) { used += r.w } }
+        assert used <= 150.5
+    }
+    assert count > 1 && found == 3
+    assert (rect(w, id("wrapped")).h - count.to_f32() * 24.8).abs() < 0.5
+}
+
+test "a screen reader hears the text in one piece" {
+    let w = opened()
+    assert w.a11y.speak(id("wrapped").child("whole")).contains(TEXT)
+    assert w.a11y.node(id("wrapped").child("lines").child("0").child("0").child("text")) is .None
+    assert w.a11y.speak(id("mark").child("text")).contains("Marked")
+}

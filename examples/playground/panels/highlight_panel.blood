@@ -1,0 +1,67 @@
+namespace playground.highlight_panel
+
+const TEXT: str = "The theme is there to be themed: change the colours, and the rest follows."
+
+pub struct State {
+    pub words: str = "the"
+    pub hue: raikou.style.Hue = .Yellow
+    pub size: raikou.core.ControlSize = .Md
+    pub whole: bool = false
+    pub muted: bool = false
+    pub width: f32 = 300.0
+}
+
+@derive(Eq)
+pub enum Msg {
+    Words { text: str }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Whole { on: bool }
+    Muted { on: bool }
+    Width { value: f32 }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.highlight(TEXT, [s.words.clone()]).color(s.hue).size(s.size).width(s.width)
+        if s.whole { b = b.whole_words() }
+        if s.muted { b = b.muted() }
+        b.build(mut v, "highlight", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Words", s.words).build(mut v, "words", t) { move text => Msg.Words { text } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 100.0, max: 400.0, step: 50.0 }) { value => Msg.Width { value } }
+        raikou.widgets.switch<Msg>("Whole words", s.whole).on_change { on => .Whole { on } }.build(mut v, "whole", t)
+        raikou.widgets.switch<Msg>("Muted", s.muted).on_change { on => .Muted { on } }.build(mut v, "muted", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Words { text } => s.words = move text
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Whole { on } => s.whole = on
+            .Muted { on } => s.muted = on
+            .Width { value } => s.width = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.highlight(${raikou.playground.quoted(TEXT)}, [${raikou.playground.quoted(s.words)}])")
+            .variant(s.hue != .Yellow, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .option(true, "width", raikou.playground.number(s.width))
+            .option(s.whole, "whole_words", "")
+            .option(s.muted, "muted", "")
+            .line(".build(mut v, \"highlight\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { words: "colours", hue: .Pink, size: .Sm, whole: true, muted: true, width: 200.0 } }
+}

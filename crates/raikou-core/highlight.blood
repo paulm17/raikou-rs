@@ -1,0 +1,117 @@
+/// Finds words in a text, and splits a text into lines. Highlight uses both.
+namespace raikou.core
+
+/// Part of a text, from byte `start` up to `end`.
+@derive(Copy, Eq, Show)
+pub struct Span {
+    pub start: u64
+    pub end: u64
+}
+
+/// Every place where one of `words` stands in `text`, in order and never overlapping. Where two
+/// could start at the same letter, the longer one wins. Ignores the case of the letters A to Z.
+///
+/// `whole` finds "the" but not the start of "there".
+pub fn find_words(text: str, words: [str], whole: bool) -> Vec<Span> {
+    let low = std.text.ascii_lower_str(text)
+    let wanted: Vec<str> = []
+    for i in 0..words.len() {
+        let word = std.text.ascii_lower_str(words[i].trim())
+        if !word.is_empty() { wanted.push(move word) }
+    }
+    let out: Vec<Span> = []
+    let at: u64 = 0
+    while at < low.len() {
+        let best: u64 = 0
+        if low.is_char_boundary(at) {
+            for i in 0..wanted.len() {
+                let end = at + wanted[i].len()
+                if wanted[i].len() <= best || end > low.len() || !low.is_char_boundary(end) || low[at..end] != wanted[i] { continue }
+                if whole && (joins(low, at) || joins(low, end)) { continue }
+                best = wanted[i].len()
+            }
+        }
+        if best > 0 {
+            out.push(Span { start: at, end: at + best })
+            at += best
+        } else { at += 1 }
+    }
+    out
+}
+
+/// Whether the letters on both sides of byte `at` belong to one word.
+priv fn joins(text: str, at: u64) -> bool { at > 0 && at < text.len() && in_word(text.byte(at - 1)) && in_word(text.byte(at)) }
+
+priv fn in_word(c: u8) -> bool { std.text.is_ascii_alnum(c) || c == '_' || c >= 128 }
+
+/// A piece of text that must stay on one line, measured by the caller.
+@derive(Copy)
+pub struct Word {
+    pub span: Span
+    /// Where the spaces after it end, or the line break, which isn't drawn.
+    pub next: u64
+    pub width: f32 = 0.0
+    /// Width with the spaces after it.
+    pub full: f32 = 0.0
+    /// The text itself starts a new line after this word.
+    pub breaks: bool = false
+}
+
+/// Splits `text` at its spaces and line breaks. The widths are left for the caller to fill in.
+pub fn split_words(text: str) -> Vec<Word> {
+    let out: Vec<Word> = []
+    let at: u64 = 0
+    while at < text.len() {
+        let start = at
+        while at < text.len() && text.byte(at) != ' ' && text.byte(at) != '\n' { at += 1 }
+        let end = at
+        while at < text.len() && text.byte(at) == ' ' { at += 1 }
+        let breaks = at < text.len() && text.byte(at) == '\n'
+        out.push(Word { span: Span { start, end }, next: if breaks { at + 1 } else { at }, breaks })
+        if breaks { at += 1 }
+    }
+    out
+}
+
+/// The lines that measured words make in this much room. A word wider than that has a line to itself.
+pub fn wrap_words(words: [Word], room: f32) -> Vec<Span> {
+    let out: Vec<Span> = []
+    let from: Option<u64> = .None
+    let end: u64 = 0
+    let used: f32 = 0.0
+    for i in 0..words.len() {
+        let word = words[i]
+        // A hair of slack, so that rounding never starts a line.
+        if from is .Some(start) && used + word.width > room + 0.01 {
+            out.push(Span { start, end })
+            from = .None
+            used = 0.0
+        }
+        if from is .None { from = .Some(word.span.start) }
+        end = word.span.end
+        used += word.full
+        if word.breaks {
+            out.push(Span { start: from ?? 0, end })
+            from = .None
+            used = 0.0
+        }
+    }
+    if from is .Some(start) { out.push(Span { start, end }) }
+    out
+}
+
+/// Splits `line` where `marks` start and end. The flag says whether that piece is marked.
+pub fn mark_pieces(line: Span, marks: [Span]) -> Vec<(Span, bool)> {
+    let out: Vec<(Span, bool)> = []
+    let at = line.start
+    for i in 0..marks.len() {
+        let start = std.num.max(marks[i].start, line.start)
+        let end = std.num.min(marks[i].end, line.end)
+        if start >= end { continue }
+        if at < start { out.push((Span { start: at, end: start }, false)) }
+        out.push((Span { start, end }, true))
+        at = end
+    }
+    if at < line.end { out.push((Span { start: at, end: line.end }, false)) }
+    out
+}

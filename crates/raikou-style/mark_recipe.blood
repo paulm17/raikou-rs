@@ -1,0 +1,10 @@
+/// How Mark and the marked words of a Highlight look.
+namespace raikou.style
+
+/// The fill behind the words, and the colour of the words on it. Both are Mantine's, and the same
+/// black is easy to read on either.
+pub fn mark_recipe(t: Theme, hue: Hue) -> (ui.Style, ui.Color) {
+    let palette = t.palette(hue)
+    let bg = match t.scheme { .Light => palette.shade(2), .Dark => palette.shade(5) }
+    (ui.Style { bg: .Some(bg) }, ui.Color.from_rgb(0x000000, 1.0))
+}

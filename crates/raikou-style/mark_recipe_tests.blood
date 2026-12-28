@@ -1,0 +1,10 @@
+namespace raikou.style.mark_recipe_tests
+
+test "marks are Mantine's shades with black words, in both themes" {
+    let yellow = raikou.style.Palette.yellow()
+    let (light, ink) = raikou.style.mark_recipe(raikou.style.Theme.light(), .Yellow)
+    let (dark, same) = raikou.style.mark_recipe(raikou.style.Theme.dark(), .Yellow)
+    assert light.bg == .Some(yellow.shade(2))
+    assert dark.bg == .Some(yellow.shade(5))
+    assert ink == ui.Color.from_rgb(0x000000, 1.0) && same == ink
+}

@@ -1,0 +1,86 @@
+/// Highlight: text with some of its words marked, such as the results of a search.
+///
+/// `ui` doesn't say where it breaks lines, so this breaks them itself and must be told its width.
+/// Without `width` the text is one line, cut off where it doesn't fit.
+namespace raikou.widgets
+
+pub struct Highlight {
+    pub text: str
+    pub words: Vec<str>
+    pub hue: raikou.style.Hue = .Yellow
+    pub size: raikou.core.ControlSize = .Md
+    pub tone: raikou.style.TextTone = .Body
+    pub whole_words: bool = false
+    /// In points. 0 is one line.
+    pub width: f32 = 0.0
+}
+
+/// Marks every place where one of `words` stands in `text`, in capitals or not.
+pub fn highlight(text: str, words: [str]) -> Highlight {
+    let owned: Vec<str> = []
+    for i in 0..words.len() { owned.push(words[i].clone()) }
+    Highlight { text: text.clone(), words: move owned }
+}
+
+/// The colour of the marks.
+pub fn Highlight.color(move b: Highlight, hue: raikou.style.Hue) -> Highlight { Highlight { hue, ..b } }
+
+pub fn Highlight.size(move b: Highlight, size: raikou.core.ControlSize) -> Highlight { Highlight { size, ..b } }
+
+/// Draws the text itself quieter than body text.
+pub fn Highlight.muted(move b: Highlight) -> Highlight { Highlight { tone: .Muted, ..b } }
+
+/// Marks "the" but not the start of "there".
+pub fn Highlight.whole_words(move b: Highlight) -> Highlight { Highlight { whole_words: true, ..b } }
+
+/// Wraps the text to this many points.
+pub fn Highlight.width(move b: Highlight, pt: f32) -> Highlight { Highlight { width: pt, ..b } }
+
+pub fn Highlight.build<M>(move b: Highlight, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.label_recipe(t, b.tone, b.size, raikou.style.TextShape {})
+    let (fill, ink) = raikou.style.mark_recipe(t, b.hue)
+    let plain_st = v.style(ui.Style { pad: ui.Insets.unset(), ..look })
+    let marked_st = v.style(ui.Style { pad: ui.Insets.unset(), color: .Some(ink), ..look })
+    let fill_st = v.style(fill)
+    let clip = v.style(ui.Style { clip_children: true })
+    let marks = raikou.core.find_words(b.text, b.words, b.whole_words)
+    let lines = b.lines(mut v, look.font)
+    let height = b.size.font_size() * b.size.line_height()
+    let root = v.open_stack(key, ui.Box { w: if b.width > 0.0 { .Fixed(b.width) } else { .Fill }, h: .Fixed(height * lines.len().to_f32()), style: clip })
+    whole_text(mut v, b.text)
+    let page = v.open_col("lines", ui.Box {})
+    v.decorative()
+    for i in 0..lines.len() {
+        let line = v.open_row("$i", ui.Box { h: .Fixed(height), align: .Center })
+        let pieces = raikou.core.mark_pieces(lines[i], marks)
+        for j in 0..pieces.len() {
+            let (span, marked) = pieces[j]
+            // Measured from the start of the line, so that the letters stand as they would in one piece.
+            let x = v.measure_text(b.text[lines[i].start..span.start], look.font)
+            let w = v.measure_text(b.text[lines[i].start..span.end], look.font) - x
+            let piece = v.open_row("$j", ui.Box { w: .Fixed(w), style: if marked { fill_st } else { ui.StyleId.none() } })
+            v.text("text", b.text[span.start..span.end], if marked { marked_st } else { plain_st })
+            v.end(move piece)
+        }
+        v.end(move line)
+    }
+    v.end(move page)
+    v.end(move root)
+}
+
+priv fn Highlight.lines<M>(b: Highlight, mut v: ui.View<M>, font: ui.Font) -> Vec<raikou.core.Span> {
+    if b.width <= 0.0 { return [raikou.core.Span { start: 0, end: b.text.len() }] }
+    let words = raikou.core.split_words(b.text)
+    for w in mut words {
+        w.width = v.measure_text(b.text[w.span.start..w.span.end], font)
+        w.full = v.measure_text(b.text[w.span.start..if w.breaks { w.next - 1 } else { w.next }], font)
+    }
+    raikou.core.wrap_words(words, b.width)
+}
+
+/// Text for screen readers alone, where what is drawn is in pieces. It is too small and faint to
+/// see, and takes no room in a stack.
+fn whole_text<M>(mut v: ui.View<M>, words: str) {
+    let st = v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) })
+    v.text_box("whole", words, .Fill, .Fixed { pt: 1.0 }, st)
+}

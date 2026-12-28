@@ -7,27 +7,27 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Autocomplete, Avatar, Badge
     Box, Button, Card, Carousel, Checkbox, CloseButton, Code, Collapse, Combobox
-    Container, ContextMenu, DateInput, Drawer, FileInput, Flex, Grid, Group, HoverCard
-    Image, Kbd, Label, Lightbox, LoadingIndicator, LoadingOverlay, Menu, Modal, MultiSelect
-    NavigationProgress, Notification, Pagination, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl
-    Select, SimpleGrid, Skeleton, Slider, Spotlight, StepInput, Stepper, Switch, Table
-    Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
+    Container, ContextMenu, DateInput, Drawer, FileInput, Flex, Grid, Group, Highlight
+    HoverCard, Image, Kbd, Label, Lightbox, LoadingIndicator, LoadingOverlay, Mark, Menu
+    Modal, MultiSelect, NavigationProgress, Notification, Pagination, Paper, Popover, ProgressBar, Radio
+    ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider, Spotlight, StepInput, Stepper
+    Switch, Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 61] = [
+pub const PAGES: [(str, Page); 63] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box),
     ("Button", .Button), ("Card", .Card), ("Carousel", .Carousel), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton),
     ("Code", .Code), ("Collapse", .Collapse), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
     ("DateInput", .DateInput), ("Drawer", .Drawer), ("FileInput", .FileInput), ("Flex", .Flex), ("Grid", .Grid),
-    ("Group", .Group), ("HoverCard", .HoverCard), ("Image", .Image), ("Kbd", .Kbd), ("Label", .Label),
-    ("Lightbox", .Lightbox), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal),
-    ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper),
-    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
-    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spotlight", .Spotlight),
-    ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs),
-    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
-    ("UnstyledButton", .UnstyledButton),
+    ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image), ("Kbd", .Kbd),
+    ("Label", .Label), ("Lightbox", .Lightbox), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark),
+    ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("Notification", .Notification),
+    ("Pagination", .Pagination), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
+    ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton),
+    ("Slider", .Slider), ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch),
+    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title),
+    ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -63,6 +63,7 @@ pub enum Msg {
     Flex { msg: playground.flex_panel.Msg }
     Grid { msg: playground.grid_panel.Msg }
     Group { msg: playground.group_panel.Msg }
+    Highlight { msg: playground.highlight_panel.Msg }
     HoverCard { msg: playground.hover_card_panel.Msg }
     Image { msg: playground.image_panel.Msg }
     Kbd { msg: playground.kbd_panel.Msg }
@@ -70,6 +71,7 @@ pub enum Msg {
     Lightbox { msg: playground.lightbox_panel.Msg }
     LoadingIndicator { msg: playground.loading_indicator_panel.Msg }
     LoadingOverlay { msg: playground.loading_overlay_panel.Msg }
+    Mark { msg: playground.mark_panel.Msg }
     Menu { msg: playground.menu_panel.Msg }
     Modal { msg: playground.modal_panel.Msg }
     MultiSelect { msg: playground.multi_select_panel.Msg }
@@ -134,6 +136,7 @@ pub struct State {
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
     pub grid: playground.grid_panel.State = playground.grid_panel.State {}
     pub group: playground.group_panel.State = playground.group_panel.State {}
+    pub highlight: playground.highlight_panel.State = playground.highlight_panel.State {}
     pub hover_card: playground.hover_card_panel.State = playground.hover_card_panel.State {}
     pub image: playground.image_panel.State = playground.image_panel.State {}
     pub kbd: playground.kbd_panel.State = playground.kbd_panel.State {}
@@ -141,6 +144,7 @@ pub struct State {
     pub lightbox: playground.lightbox_panel.State = playground.lightbox_panel.State {}
     pub loading_indicator: playground.loading_indicator_panel.State = playground.loading_indicator_panel.State {}
     pub loading_overlay: playground.loading_overlay_panel.State = playground.loading_overlay_panel.State {}
+    pub mark: playground.mark_panel.State = playground.mark_panel.State {}
     pub menu: playground.menu_panel.State = playground.menu_panel.State {}
     pub modal: playground.modal_panel.State = playground.modal_panel.State {}
     pub multi_select: playground.multi_select_panel.State = playground.multi_select_panel.State {}
@@ -248,6 +252,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
         .Grid => show(s.grid, mut v, t, part, { move msg => .Grid { msg } })
         .Group => show(s.group, mut v, t, part, { move msg => .Group { msg } })
+        .Highlight => show(s.highlight, mut v, t, part, { move msg => .Highlight { msg } })
         .HoverCard => show(s.hover_card, mut v, t, part, { move msg => .HoverCard { msg } })
         .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
         .Kbd => show(s.kbd, mut v, t, part, { move msg => .Kbd { msg } })
@@ -255,6 +260,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Lightbox => show(s.lightbox, mut v, t, part, { move msg => .Lightbox { msg } })
         .LoadingIndicator => show(s.loading_indicator, mut v, t, part, { move msg => .LoadingIndicator { msg } })
         .LoadingOverlay => show(s.loading_overlay, mut v, t, part, { move msg => .LoadingOverlay { msg } })
+        .Mark => show(s.mark, mut v, t, part, { move msg => .Mark { msg } })
         .Menu => show(s.menu, mut v, t, part, { move msg => .Menu { msg } })
         .Modal => show(s.modal, mut v, t, part, { move msg => .Modal { msg } })
         .MultiSelect => show(s.multi_select, mut v, t, part, { move msg => .MultiSelect { msg } })
@@ -315,6 +321,7 @@ pub fn State.code(s: State) -> str {
         .Flex => s.flex.code()
         .Grid => s.grid.code()
         .Group => s.group.code()
+        .Highlight => s.highlight.code()
         .HoverCard => s.hover_card.code()
         .Image => s.image.code()
         .Kbd => s.kbd.code()
@@ -322,6 +329,7 @@ pub fn State.code(s: State) -> str {
         .Lightbox => s.lightbox.code()
         .LoadingIndicator => s.loading_indicator.code()
         .LoadingOverlay => s.loading_overlay.code()
+        .Mark => s.mark.code()
         .Menu => s.menu.code()
         .Modal => s.modal.code()
         .MultiSelect => s.multi_select.code()
@@ -390,6 +398,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
         .Grid { msg } => raikou.playground.tell_panel(mut s.grid, msg, mut cmds, { move msg => .Grid { msg } })
         .Group { msg } => raikou.playground.tell_panel(mut s.group, msg, mut cmds, { move msg => .Group { msg } })
+        .Highlight { msg } => raikou.playground.tell_panel(mut s.highlight, msg, mut cmds, { move msg => .Highlight { msg } })
         .HoverCard { msg } => raikou.playground.tell_panel(mut s.hover_card, msg, mut cmds, { move msg => .HoverCard { msg } })
         .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
         .Kbd { msg } => raikou.playground.tell_panel(mut s.kbd, msg, mut cmds, { move msg => .Kbd { msg } })
@@ -397,6 +406,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Lightbox { msg } => raikou.playground.tell_panel(mut s.lightbox, msg, mut cmds, { move msg => .Lightbox { msg } })
         .LoadingIndicator { msg } => raikou.playground.tell_panel(mut s.loading_indicator, msg, mut cmds, { move msg => .LoadingIndicator { msg } })
         .LoadingOverlay { msg } => raikou.playground.tell_panel(mut s.loading_overlay, msg, mut cmds, { move msg => .LoadingOverlay { msg } })
+        .Mark { msg } => raikou.playground.tell_panel(mut s.mark, msg, mut cmds, { move msg => .Mark { msg } })
         .Menu { msg } => raikou.playground.tell_panel(mut s.menu, msg, mut cmds, { move msg => .Menu { msg } })
         .Modal { msg } => raikou.playground.tell_panel(mut s.modal, msg, mut cmds, { move msg => .Modal { msg } })
         .MultiSelect { msg } => raikou.playground.tell_panel(mut s.multi_select, msg, mut cmds, { move msg => .MultiSelect { msg } })

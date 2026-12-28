@@ -1,0 +1,22 @@
+/// Mark: words with a coloured fill behind them, like a highlighter pen. To mark words inside a
+/// longer text, use Highlight.
+namespace raikou.widgets
+
+pub struct Mark {
+    pub text: str
+    pub hue: raikou.style.Hue = .Yellow
+    pub size: raikou.core.ControlSize = .Md
+}
+
+pub fn mark(text: str) -> Mark { Mark { text: text.clone() } }
+
+pub fn Mark.color(move b: Mark, hue: raikou.style.Hue) -> Mark { Mark { hue, ..b } }
+
+pub fn Mark.size(move b: Mark, size: raikou.core.ControlSize) -> Mark { Mark { size, ..b } }
+
+pub fn Mark.build<M>(move b: Mark, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let (fill, ink) = raikou.style.mark_recipe(t, b.hue)
+    let frame = v.open_col(key, ui.Box { w: .Hug, style: v.style(fill) })
+    label(b.text).size(b.size).ink(ink).build(mut v, "text", t)
+    v.end(move frame)
+}

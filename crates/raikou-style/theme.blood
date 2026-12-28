@@ -130,23 +130,26 @@ pub fn Theme.with_primary(move t: Theme, primary: Palette) -> Theme {
 }
 
 /// What a component's `color` option resolves to in this theme.
-pub fn Theme.tones(t: Theme, hue: Hue) -> Tones {
+pub fn Theme.tones(t: Theme, hue: Hue) -> Tones { palette_tones(t.palette(hue), t.scheme) }
+
+/// The ten shades of a `color` option in this theme.
+pub fn Theme.palette(t: Theme, hue: Hue) -> Palette {
     match hue {
-        .Primary => palette_tones(t.primary, t.scheme)
-        .Dark => palette_tones(Palette.dark(), t.scheme)
-        .Gray => palette_tones(Palette.gray(), t.scheme)
-        .Red => palette_tones(Palette.red(), t.scheme)
-        .Pink => palette_tones(Palette.pink(), t.scheme)
-        .Grape => palette_tones(Palette.grape(), t.scheme)
-        .Violet => palette_tones(Palette.violet(), t.scheme)
-        .Indigo => palette_tones(Palette.indigo(), t.scheme)
-        .Blue => palette_tones(Palette.blue(), t.scheme)
-        .Cyan => palette_tones(Palette.cyan(), t.scheme)
-        .Teal => palette_tones(Palette.teal(), t.scheme)
-        .Green => palette_tones(Palette.green(), t.scheme)
-        .Lime => palette_tones(Palette.lime(), t.scheme)
-        .Yellow => palette_tones(Palette.yellow(), t.scheme)
-        .Orange => palette_tones(Palette.orange(), t.scheme)
+        .Primary => t.primary
+        .Dark => Palette.dark()
+        .Gray => Palette.gray()
+        .Red => Palette.red()
+        .Pink => Palette.pink()
+        .Grape => Palette.grape()
+        .Violet => Palette.violet()
+        .Indigo => Palette.indigo()
+        .Blue => Palette.blue()
+        .Cyan => Palette.cyan()
+        .Teal => Palette.teal()
+        .Green => Palette.green()
+        .Lime => Palette.lime()
+        .Yellow => Palette.yellow()
+        .Orange => Palette.orange()
     }
 }
 
