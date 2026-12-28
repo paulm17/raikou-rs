@@ -1,0 +1,244 @@
+namespace raikou.widgets.spotlight_tests
+
+@derive(Eq)
+priv enum Msg { Over { change: raikou.widgets.OverlayChange<Msg> }, Ran { what: str }, Name { text: str } }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    ran: Vec<str> = []
+    name: str = ""
+    many: bool = false
+    limit: u64 = 100
+    shortcut: bool = true
+}
+
+priv fn actions(many: bool) -> Vec<raikou.widgets.SpotlightAction<Msg>> {
+    if many {
+        let out: Vec<raikou.widgets.SpotlightAction<Msg>> = []
+        for i in 0..40 { out.push(raikou.widgets.spotlight_action<Msg>("Action $i").on_click(.Ran { what: "$i" })) }
+        return out
+    }
+    [
+        raikou.widgets.spotlight_action<Msg>("Home").description("Go to the start page").icon("house").on_click(.Ran { what: "home" })
+        raikou.widgets.spotlight_action<Msg>("Settings").keywords(["preferences", "options"]).group("App").on_click(.Ran { what: "settings" })
+        raikou.widgets.spotlight_action<Msg>("Start timer").right_text("⌘T").on_click(.Ran { what: "timer" })
+        raikou.widgets.spotlight_action<Msg>("Quit").group("App").on_click(.Ran { what: "quit" })
+    ]
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets.all(40.0) }) { mut v =>
+                raikou.widgets.button<Msg>("Find").build(mut v, "find", t)
+                raikou.widgets.trigger<Msg>().opens_spotlight("all").attach(mut v, "find", s.over)
+                raikou.widgets.text_input<Msg>("Name", s.name).build(mut v, "name", t) { move text => .Name { text } }
+                raikou.widgets.button<Msg>("Modal").build(mut v, "modal", t)
+                raikou.widgets.trigger<Msg>().opens("box").attach(mut v, "modal", s.over)
+            }
+            raikou.widgets.modal("box").build(mut v, t, s.over) { mut _v => }
+            let letter: Option<u32> = if s.shortcut { .Some('k') } else { .None }
+            raikou.widgets.spotlight("all", actions(s.many)).limit(s.limit).shortcut(letter).mark_matches(true).build(mut v, t, s.over)
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .Ran { what } => s.ran.push(what.clone())
+            .Name { text } => s.name = text.clone()
+        }
+    }
+}
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn panel() -> ui.Id { window().child("spotlight all").child("place").child("panel") }
+
+priv fn field() -> ui.Id { panel().child("search").child("field") }
+
+priv fn row(index: u64) -> ui.Id { panel().child("actions").child("$index") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 900.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn, cmd: bool = false) {
+    w.input(mut app, .Key { key, mods: ui.Mods { cmd } })
+    step(mut w, app)
+}
+
+priv fn cmd_k(mut w: ui.Scene<Msg>, mut app: App) { press(mut w, mut app, ui.KeyIn.Char { ch: 'k' }, true) }
+
+priv fn write(mut w: ui.Scene<Msg>, mut app: App, text: str) {
+    w.input(mut app, .Commit { text: text.clone(), composed: false })
+    step(mut w, app)
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn click_on(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let .Some(r) = w.rect_of(id) else { assert false; return }
+    click(mut w, mut app, r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+priv fn shown(w: ui.Scene<Msg>, id: ui.Id) -> bool { w.rect_of(id).is_some() }
+
+priv fn labels(found: Vec<u64>) -> str {
+    let out = ""
+    for i in found { out.push("$i ") }
+    out
+}
+
+test "labels come before descriptions and keywords, groups stay together, and the limit holds" {
+    let all = actions(false)
+    assert labels(raikou.widgets.find_actions(all, "", 100)) == "0 1 3 2 "
+    // "Start timer" by its label, then "Home" by its description.
+    assert labels(raikou.widgets.find_actions(all, " STAR ", 100)) == "2 0 "
+    assert labels(raikou.widgets.find_actions(all, "prefer", 100)) == "1 "
+    assert labels(raikou.widgets.find_actions(all, "zebra", 100)) == ""
+    assert labels(raikou.widgets.find_actions(all, "", 2)) == "0 1 "
+}
+
+test "Cmd+K opens it from inside a field, Enter runs the best match, and it closes" {
+    let app = App {}
+    let w = opened(app)
+    click_on(mut w, mut app, window().child("page").child("name").child("control").child("input"))
+    cmd_k(mut w, mut app)
+    assert shown(w, panel())
+    assert w.focused() == field()
+    write(mut w, mut app, "ti")
+    assert app.name == ""
+    // Settings and Start timer.
+    press(mut w, mut app, .Enter)
+    assert app.ran == ["settings"]
+    assert !shown(w, panel())
+    // The search is forgotten.
+    cmd_k(mut w, mut app)
+    press(mut w, mut app, .Enter)
+    assert app.ran == ["settings", "home"]
+}
+
+test "arrow keys go through the actions, past headings and round the ends" {
+    let app = App {}
+    let w = opened(app)
+    cmd_k(mut w, mut app)
+    // Rows: Home, the heading App, Settings, Quit, Start timer.
+    press(mut w, mut app, .Down)
+    assert w.a11y.speak(row(2)).contains("Settings") && w.a11y.speak(row(2)).contains(", selected")
+    press(mut w, mut app, .Up)
+    press(mut w, mut app, .Up)
+    press(mut w, mut app, .Enter)
+    assert app.ran == ["timer"]
+}
+
+test "a click runs an action, and a click elsewhere in it keeps the keyboard in the field" {
+    let app = App {}
+    let w = opened(app)
+    click_on(mut w, mut app, window().child("page").child("find"))
+    assert shown(w, panel())
+    click_on(mut w, mut app, row(1))
+    assert shown(w, panel())
+    assert w.focused() == field()
+    write(mut w, mut app, "q")
+    click_on(mut w, mut app, row(1))
+    assert app.ran == ["quit"]
+    assert !shown(w, panel())
+    assert w.focused() == window().child("page").child("find")
+}
+
+test "Escape, Cmd+K and a click outside close it without running anything" {
+    let app = App {}
+    let w = opened(app)
+    for way in 0..3 {
+        cmd_k(mut w, mut app)
+        assert shown(w, panel())
+        if way == 0 { press(mut w, mut app, .Escape) } else if way == 1 { cmd_k(mut w, mut app) } else { click(mut w, mut app, 5.0, 590.0) }
+        assert !shown(w, panel())
+    }
+    assert app.ran.is_empty()
+}
+
+test "Tab stays in the search field" {
+    let app = App {}
+    let w = opened(app)
+    cmd_k(mut w, mut app)
+    press(mut w, mut app, .Tab)
+    assert w.focused() == field()
+}
+
+test "the shortcut waits while something else is open, and can be turned off" {
+    let app = App {}
+    let w = opened(app)
+    click_on(mut w, mut app, window().child("page").child("modal"))
+    cmd_k(mut w, mut app)
+    assert !shown(w, panel())
+    press(mut w, mut app, .Escape)
+    app.shortcut = false
+    step(mut w, app)
+    cmd_k(mut w, mut app)
+    assert !shown(w, panel())
+}
+
+test "a long list scrolls with the wheel and the arrow keys, and stays inside the window" {
+    let app = App { many: true }
+    let w = opened(app)
+    cmd_k(mut w, mut app)
+    let .Some(r) = w.rect_of(panel()) else { assert false; return }
+    assert r.h <= 400.0 && r.y + r.h <= 600.0
+    assert r.w == 600.0 && r.x == 150.0
+    assert shown(w, row(0)) && !shown(w, row(20))
+    w.input(mut app, .Wheel { x: r.x + 50.0, y: r.y + 100.0, dy: 300.0 })
+    step(mut w, app)
+    assert !shown(w, row(0))
+    for _ in 0..20 { press(mut w, mut app, .Down) }
+    assert shown(w, row(20))
+    press(mut w, mut app, .Enter)
+    assert app.ran == ["20"]
+}
+
+test "it says so when nothing matches" {
+    let app = App {}
+    let w = opened(app)
+    cmd_k(mut w, mut app)
+    write(mut w, mut app, "zebra")
+    assert shown(w, panel().child("empty"))
+    press(mut w, mut app, .Enter)
+    assert app.ran.is_empty() && shown(w, panel())
+}
+
+test "the searched letters are marked, and the label is still read whole" {
+    let app = App {}
+    let w = opened(app)
+    cmd_k(mut w, mut app)
+    write(mut w, mut app, "e")
+    // Settings: rows are the heading App and then it.
+    let marks = row(1).child("body").child("title").child("marks")
+    assert shown(w, marks.child("at1")) || shown(w, row(0).child("body").child("title").child("marks").child("at3"))
+    let heard = ""
+    for i in 0..5 { heard.push(w.a11y.speak(row(i))) }
+    assert heard.contains("Settings") && heard.contains("Home")
+}

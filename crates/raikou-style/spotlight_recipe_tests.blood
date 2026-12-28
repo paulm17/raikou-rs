@@ -1,0 +1,17 @@
+namespace raikou.style.spotlight_recipe_tests
+
+test "the chosen action takes the accent colour, and the others are clear" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let on = raikou.style.spotlight_row_recipe(t, true)
+        let off = raikou.style.spotlight_row_recipe(t, false)
+        assert on.frame.bg == .Some(t.accent)
+        assert on.label.color == .Some(t.on_accent) && on.ink == t.on_accent
+        assert off.frame.bg == .Some(ui.Color.clear())
+        assert off.label.color == .Some(t.text) && off.ink == t.text_muted
+        assert on.mark != off.mark
+    }
+}
+
+test "an action with a description is taller" {
+    assert raikou.style.spotlight_row_height(.Action, true) > raikou.style.spotlight_row_height(.Action, false)
+}

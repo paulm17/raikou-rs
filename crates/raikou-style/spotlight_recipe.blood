@@ -1,0 +1,48 @@
+/// How a Spotlight looks. Its box is a Modal's.
+namespace raikou.style
+
+@derive(Eq)
+pub struct SpotlightRowLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    pub description: ui.Style
+    /// Colour of the icon and of the text at the right.
+    pub ink: ui.Color
+    /// What lies behind the letters that were searched for.
+    pub mark: ui.Color
+}
+
+/// Height of the search field.
+pub const SPOTLIGHT_FIELD_H: f32 = 50.0
+
+/// Space between a row's edge and its content, and between its parts.
+pub const SPOTLIGHT_GAP: f32 = 16.0
+
+pub fn spotlight_row_recipe(t: Theme, highlighted: bool) -> SpotlightRowLook {
+    let hover = match t.scheme { .Light => Palette.gray().shade(0), .Dark => Palette.dark().shade(5) }
+    let (bg, over) = if highlighted { (t.accent, t.accent) } else { (ui.Color.clear(), hover) }
+    let quiet = if highlighted { t.on_accent } else { t.text_muted }
+    let yellow = Palette.yellow()
+    // White text couldn't be read on yellow, so the chosen row darkens and a dark theme is see-through.
+    let mark = if highlighted { ui.Color.from_rgb(0x000000, 0.25) }
+        else if t.scheme is .Dark { ui.Color { a: 0.35, ..yellow.shade(5) } }
+        else { yellow.shade(2) }
+    SpotlightRowLook {
+        frame: ui.Style { bg: .Some(bg), hover_bg: .Some(over), pressed_bg: .Some(over), radius: t.radius }
+        label: text_style(if highlighted { t.on_accent } else { t.text }, 16.0, 1.55, ui.FACE_REGULAR)
+        description: text_style(quiet, 12.0, 1.55, ui.FACE_REGULAR)
+        ink: quiet
+        mark
+    }
+}
+
+/// The name of a group of actions.
+pub fn spotlight_heading_recipe(t: Theme) -> ui.Style { text_style(t.text_muted, 12.0, 1.55, ui.FACE_BOLD) }
+
+/// The words shown when nothing matches.
+pub fn spotlight_empty_recipe(t: Theme) -> ui.Style { ui.Style { text_align: .Some(.Center), ..text_style(t.text_muted, 16.0, 1.55, ui.FACE_REGULAR) } }
+
+pub fn spotlight_row_height(kind: RowKind, described: bool) -> f32 { if !(kind is .Action) { 35.0 } else if described { 57.0 } else { 39.0 } }
+
+/// What a Spotlight lays over the rest of the window. It is lighter than a Modal's.
+pub fn spotlight_dim() -> ui.Color { ui.Color.from_rgb(0x000000, 0.35) }

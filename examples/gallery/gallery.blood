@@ -160,6 +160,14 @@ priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.w
         raikou.widgets.button<Msg>("Join").width(.Fill).on_click(.Did { what: "Join" }).build(mut v, "join", t)
         raikou.widgets.label("Last picked: ${s.did}").size(.Sm).muted().build(mut v, "did", t)
     }
+    // One page listens for the shortcut, or both would open.
+    let letter: Option<u32> = if t.scheme is .Light { .Some('k') } else { .None }
+    raikou.widgets.spotlight<Msg>("actions", [
+        raikou.widgets.spotlight_action<Msg>("Load a page").description("Moves the bar along the top").icon("arrow.down.circle").on_click(.StartLoading)
+        raikou.widgets.spotlight_action<Msg>("Finish loading").icon("checkmark.circle").on_click(.FinishLoading)
+        raikou.widgets.spotlight_action<Msg>("Rename").icon("pencil").group("File").right_text("⌘R").on_click(.Did { what: "Rename" })
+        raikou.widgets.spotlight_action<Msg>("Delete").keywords(["remove"]).icon("trash").group("File").on_click(.Did { what: "Delete" })
+    ]).shortcut(letter).mark_matches(true).build(mut v, t, o)
     let sides: [(str, raikou.core.Side); 4] = [("Left", .Left), ("Right", .Right), ("Top", .Top), ("Bottom", .Bottom)]
     for (name, side) in sides {
         raikou.widgets.drawer("drawer $name").title("$name drawer").side(side).size(.Xs).build(mut v, t, o) { mut v =>
@@ -465,6 +473,11 @@ priv fn float_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: r
             raikou.widgets.trigger<Msg>().hover_card("person").attach(mut v, "card", o)
             raikou.widgets.action_icon<Msg>("info", "Help").variant(.Default).build(mut v, "help", t)
             raikou.widgets.trigger<Msg>().tooltip("A tooltip on an icon").attach(mut v, "help", o)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "finder") { mut v =>
+            raikou.widgets.button<Msg>("Find an action").variant(.Default).left_icon("magnifyingglass").build(mut v, "find", t)
+            raikou.widgets.trigger<Msg>().opens_spotlight("actions").attach(mut v, "find", o)
+            raikou.widgets.label("or press ⌘K").size(.Sm).muted().build(mut v, "keys", t)
         }
         raikou.widgets.group().gap(.Xs).build(mut v, "drawers") { mut v =>
             for (name, _side) in sides {

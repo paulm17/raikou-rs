@@ -12,6 +12,8 @@ pub enum ListStyle {
     /// A Combobox's options, under a field to search them.
     Search
     Menu
+    /// A Spotlight's actions, under its search field.
+    Spotlight
 }
 
 @derive(Copy, Eq)

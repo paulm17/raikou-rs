@@ -8,6 +8,8 @@ namespace raikou.widgets
 
 pub struct Trigger<M> {
     pub panel: str = ""
+    /// `panel` is a Spotlight.
+    pub spotlight: bool = false
     pub menu: Vec<MenuItem<M>> = []
     pub context_menu: Vec<MenuItem<M>> = []
     pub tooltip: str = ""
@@ -24,6 +26,9 @@ pub fn trigger<M>() -> Trigger<M> { Trigger {} }
 
 /// Opens the popover or modal with this name.
 pub fn Trigger.opens<M>(move b: Trigger<M>, name: str) -> Trigger<M> { Trigger { panel: name.clone(), ..b } }
+
+/// Opens the Spotlight with this name.
+pub fn Trigger.opens_spotlight<M>(move b: Trigger<M>, name: str) -> Trigger<M> { Trigger { panel: name.clone(), spotlight: true, ..b } }
 
 /// Opens a menu under the control.
 pub fn Trigger.menu<M>(move b: Trigger<M>, move items: Vec<MenuItem<M>>) -> Trigger<M> { Trigger { menu: move items, ..b } }
@@ -93,7 +98,7 @@ priv fn Trigger.hover<M>(b: Trigger<M>, owner: ui.Id, ev: ui.InputEvent, o: Over
 }
 
 priv fn Trigger.layer<M: std.Clone + OverlayMsg>(b: Trigger<M>, owner: ui.Id, anchor: ui.Rect) -> Layer<M> {
-    if b.menu.is_empty() { return Layer { name: b.panel.clone(), owner, anchor } }
+    if b.menu.is_empty() { return Layer { name: b.panel.clone(), owner, anchor, list: if b.spotlight { .Spotlight } else { .Menu } } }
     Layer { owner, anchor, items: b.menu.clone(), highlighted: first_match(b.menu.view_of(), "") }
 }
 

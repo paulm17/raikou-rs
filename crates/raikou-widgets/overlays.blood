@@ -47,6 +47,8 @@ pub struct Layer<M> {
     first: u64 = 0
     left_over: f32 = 0.0
     query: str = ""
+    /// What a Spotlight has searched for already.
+    searched: str = ""
     /// Placeholder of a Combobox's search field.
     hint: str = ""
     /// Icon at the start of that field, and where its text starts.
@@ -110,6 +112,10 @@ pub enum OverlayChange<M> {
     Highlight { index: u64, first: u64 }
     Scroll { first: u64, left_over: f32 }
     Search { text: str }
+    /// Gives the keyboard back to a Spotlight's search field.
+    KeepSearching
+    /// Closes the top layer and passes on `msg`.
+    Run { msg: Option<M> }
     SwitchMenu { index: u64 }
     ShowTip { tip: Tip }
     HideTip { owner: ui.Id }
@@ -179,6 +185,14 @@ pub fn Overlays.apply<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<
                 o.layers[top - 1].first = 0
                 o.layers[top - 1].highlighted = best
             }
+        }
+        .KeepSearching => {
+            let top = o.layers.len()
+            if top > 0 { cmds.focus(o.search_field(top - 1)) }
+        }
+        .Run { msg } => {
+            o.close(mut cmds)
+            if msg is .Some(m) { cmds.send(m.clone()) }
         }
         .SwitchMenu { index } => {
             // Close any submenus, then swap the menu the bar opened.
@@ -296,9 +310,13 @@ fn Overlays.find<M>(o: Overlays<M>, name: str) -> Option<u64> {
     .None
 }
 
-/// The search field of the list at `index`. `window_root` makes this path the same in every app.
+/// The search field of the layer at `index`. `window_root` makes this path the same in every app.
 fn Overlays.search_field<M>(o: Overlays<M>, index: u64) -> ui.Id {
-    ui.Id.root().child(WINDOW_KEY).child(o.name).child("list$index").child("search").child("field")
+    let window = ui.Id.root().child(WINDOW_KEY)
+    if o.layers[index].list is .Spotlight {
+        return window.child("spotlight ${o.layers[index].name}").child("place").child("panel").child("search").child("field")
+    }
+    window.child(o.name).child("list$index").child("search").child("field")
 }
 
 /// An Autocomplete's list.
@@ -311,12 +329,12 @@ fn first_match<M>(items: [MenuItem<M>], query: str) -> Option<u64> from {} {
     .None
 }
 
-priv fn Overlays.push<M: std.Clone + std.Storable>(mut o: Overlays<M>, move layer: Layer<M>, mut cmds: ui.Cmds<M>) {
+fn Overlays.push<M: std.Clone + std.Storable>(mut o: Overlays<M>, move layer: Layer<M>, mut cmds: ui.Cmds<M>) {
     o.tip = .None
     o.card = .None
     o.hide_suggestions()
     if !layer.name.is_empty() && o.is_open(layer.name) { return }
-    let searching = layer.list is .Search
+    let searching = layer.list is .Search | .Spotlight
     o.layers.push(move layer)
     // What had the keyboard is now covered. Tab goes to the first control on top.
     cmds.focus(if searching { o.search_field(o.layers.len() - 1) } else { ui.Id.none() })

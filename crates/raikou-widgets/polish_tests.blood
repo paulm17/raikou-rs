@@ -32,6 +32,10 @@ impl ui.App<Msg> for App {
             raikou.widgets.hover_card("card").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
             raikou.widgets.modal("modal").title("Sure?").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
             raikou.widgets.drawer("drawer").title("Settings").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
+            raikou.widgets.spotlight<Msg>("find", [
+                raikou.widgets.spotlight_action<Msg>("Home").description("Start page").icon("house").right_text("⌘H")
+                raikou.widgets.spotlight_action<Msg>("Quit").description("Leave").group("App").right_text("⌘Q")
+            ]).build(mut v, t, s.over)
             raikou.widgets.navigation_progress(raikou.widgets.NavProgress { value: if s.on { 80.0 } else { 20.0 }, shown: true }).build(mut v, "nav", t)
             s.over.build(mut v, t)
         }
@@ -61,7 +65,7 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     }
 }
 
-priv const OPENERS: [str; 5] = ["Popover", "Modal", "Menu", "Card", "Hint"]
+priv const OPENERS: [str; 6] = ["Popover", "Modal", "Menu", "Find", "Card", "Hint"]
 
 priv fn buttons(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     let looks: [raikou.style.Variant; 8] = [
@@ -76,15 +80,16 @@ priv fn buttons(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.unstyled_button<Msg>().on_click(.Nothing).build(mut v, "unstyled", t) { mut v => raikou.widgets.label("Plain").build(mut v, "l", t) }
         raikou.widgets.action_icon_group<Msg>([raikou.widgets.action_icon<Msg>("plus", "More").on_click(.Nothing), raikou.widgets.action_icon<Msg>("minus", "Less").on_click(.Nothing)])
             .build(mut v, "joined", t)
-        for i in 0..5 {
+        for i in 0..6 {
             let name = OPENERS[i]
             let plain = raikou.widgets.button<Msg>(name)
-            let shown = if i >= 3 { plain.on_click(.Nothing) } else { plain }
+            let shown = if i >= 4 { plain.on_click(.Nothing) } else { plain }
             shown.build(mut v, name, t)
             let opener = if i == 0 { raikou.widgets.trigger<Msg>().opens("popover") }
                 else if i == 1 { raikou.widgets.trigger<Msg>().opens("modal") }
                 else if i == 2 { raikou.widgets.trigger<Msg>().menu([raikou.widgets.menu_item<Msg>("Copy"), raikou.widgets.menu_item<Msg>("Paste").disabled(true)]) }
-                else if i == 3 { raikou.widgets.trigger<Msg>().hover_card("card") }
+                else if i == 3 { raikou.widgets.trigger<Msg>().opens_spotlight("find") }
+                else if i == 4 { raikou.widgets.trigger<Msg>().hover_card("card") }
                 else { raikou.widgets.trigger<Msg>().tooltip("A hint") }
             opener.attach(mut v, name, s.over)
         }
@@ -219,11 +224,11 @@ priv fn open(mut w: ui.Scene<Msg>, mut app: App, name: str) {
 }
 
 test "every control has a name, with nothing open and with each thing open" {
-    for i in 0..6 {
+    for i in 0..7 {
         let app = App {}
         let w = opened(app)
         let _ = settle(mut w, mut app)
-        if i < 5 { open(mut w, mut app, OPENERS[i]) }
+        if i < 6 { open(mut w, mut app, OPENERS[i]) }
         let _ = settle(mut w, mut app)
         let controls: u64 = 0
         for id in w.slab.shown.id {
@@ -272,7 +277,7 @@ test "screen readers hear each control's role and state" {
 test "text stands out from what is behind it in both themes" {
     // Mantine's own colours fall between 3 and 4.5, the accessibility guideline for small text.
     for dark in [false, true] {
-        for i in 0..4 {
+        for i in 0..5 {
             let app = App { dark, on: dark }
             let w = opened(app)
             open(mut w, mut app, OPENERS[i])

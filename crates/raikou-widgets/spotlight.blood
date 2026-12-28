@@ -1,0 +1,284 @@
+/// Spotlight: a search field over the page that finds and runs the app's actions. It opens with
+/// Cmd+K, or Ctrl+K outside the Mac.
+///
+/// Draw it inside `window_root`, after the page. Draw it while it is closed too, since that is what
+/// listens for the shortcut:
+///
+/// ```blood
+/// raikou.widgets.spotlight<Msg>("actions", [
+///     raikou.widgets.spotlight_action<Msg>("Home").description("Go to the start page").icon("house").on_click(.GoHome)
+///     raikou.widgets.spotlight_action<Msg>("Settings").keywords(["preferences"]).group("App").on_click(.OpenSettings)
+/// ]).build(mut v, t, s.over)
+/// ```
+namespace raikou.widgets
+
+pub struct SpotlightAction<M> {
+    pub label: str
+    pub description: str = ""
+    pub symbol: str = ""
+    pub right_text: str = ""
+    /// Other words that find it. They aren't shown.
+    pub keywords: Vec<str> = []
+    pub group: str = ""
+    pub click: Option<M> = .None
+}
+
+pub fn spotlight_action<M>(label: str) -> SpotlightAction<M> { SpotlightAction { label: label.clone() } }
+
+/// Small text under the label. It is searched too.
+pub fn SpotlightAction.description<M>(move b: SpotlightAction<M>, words: str) -> SpotlightAction<M> { SpotlightAction { description: words.clone(), ..b } }
+
+/// An SF Symbol before the label.
+pub fn SpotlightAction.icon<M>(move b: SpotlightAction<M>, symbol: str) -> SpotlightAction<M> { SpotlightAction { symbol: symbol.clone(), ..b } }
+
+/// Text at the right, such as "⌘,". It is only shown: the app still has to listen for the keys.
+pub fn SpotlightAction.right_text<M>(move b: SpotlightAction<M>, words: str) -> SpotlightAction<M> { SpotlightAction { right_text: words.clone(), ..b } }
+
+/// Words that find the action without being shown.
+pub fn SpotlightAction.keywords<M>(move b: SpotlightAction<M>, words: [str]) -> SpotlightAction<M> {
+    let owned: Vec<str> = []
+    for i in 0..words.len() { owned.push(words[i].clone()) }
+    SpotlightAction { keywords: move owned, ..b }
+}
+
+/// Puts the action under this heading, with the others that have the same one.
+pub fn SpotlightAction.group<M>(move b: SpotlightAction<M>, name: str) -> SpotlightAction<M> { SpotlightAction { group: name.clone(), ..b } }
+
+pub fn SpotlightAction.on_click<M>(move b: SpotlightAction<M>, move message: M) -> SpotlightAction<M> { SpotlightAction { click: .Some(message), ..b } }
+
+pub struct Spotlight<M> {
+    pub name: str
+    pub actions: Vec<SpotlightAction<M>>
+    pub placeholder: str = "Search"
+    pub nothing_found: str = "Nothing found"
+    pub limit: u64 = std.u64.MAX
+    pub width: f32 = 600.0
+    pub max_height: f32 = 400.0
+    /// The letter that opens it, with Cmd or Ctrl.
+    pub shortcut: Option<u32> = .Some('k')
+    pub mark_matches: bool = false
+}
+
+/// `name` is the one for `trigger().opens_spotlight(name)` and `Overlays.open_spotlight`.
+pub fn spotlight<M>(name: str, move actions: Vec<SpotlightAction<M>>) -> Spotlight<M> { Spotlight { name: name.clone(), actions } }
+
+pub fn Spotlight.placeholder<M>(move b: Spotlight<M>, words: str) -> Spotlight<M> { Spotlight { placeholder: words.clone(), ..b } }
+
+/// Shown when no action matches.
+pub fn Spotlight.nothing_found<M>(move b: Spotlight<M>, words: str) -> Spotlight<M> { Spotlight { nothing_found: words.clone(), ..b } }
+
+/// The most actions to show at a time.
+pub fn Spotlight.limit<M>(move b: Spotlight<M>, most: u64) -> Spotlight<M> { Spotlight { limit: most, ..b } }
+
+/// Width in points. It never grows past the window.
+pub fn Spotlight.width<M>(move b: Spotlight<M>, pt: f32) -> Spotlight<M> { Spotlight { width: pt, ..b } }
+
+/// Its greatest height in points, after which the actions scroll.
+pub fn Spotlight.max_height<M>(move b: Spotlight<M>, pt: f32) -> Spotlight<M> { Spotlight { max_height: pt, ..b } }
+
+/// The lowercase letter that opens and closes it with Cmd or Ctrl, or `.None` for no shortcut.
+pub fn Spotlight.shortcut<M>(move b: Spotlight<M>, letter: Option<u32>) -> Spotlight<M> { Spotlight { shortcut: letter, ..b } }
+
+/// Colours the searched letters in each label.
+pub fn Spotlight.mark_matches<M>(move b: Spotlight<M>, on: bool) -> Spotlight<M> { Spotlight { mark_matches: on, ..b } }
+
+/// Opens the Spotlight with this name from the app's own code.
+pub fn Overlays.open_spotlight<M: std.Clone + std.Storable>(mut o: Overlays<M>, name: str, mut cmds: ui.Cmds<M>) {
+    o.push(Layer { name: name.clone(), list: .Spotlight }, mut cmds)
+}
+
+/// The actions that match, best first: a match in the label comes before one in the description or
+/// keywords. Actions of a group are kept together, where the first of them stands.
+fn find_actions<M>(actions: [SpotlightAction<M>], query: str, limit: u64) -> Vec<u64> {
+    let words = lower(query.trim())
+    let ranked: Vec<u64> = []
+    let later: Vec<u64> = []
+    for i in 0..actions.len() {
+        if lower(actions[i].label).contains(words) { ranked.push(i) } else if actions[i].mentions(words) { later.push(i) }
+    }
+    for i in 0..later.len() { ranked.push(later[i]) }
+    let out: Vec<u64> = []
+    let done: Vec<str> = []
+    for i in 0..ranked.len() {
+        let group = actions[ranked[i]].group.clone()
+        if group.is_empty() { out.push(ranked[i]) } else if !done.contains(group) {
+            for j in i..ranked.len() { if actions[ranked[j]].group == group { out.push(ranked[j]) } }
+            done.push(move group)
+        }
+    }
+    if out.len() > limit { out.truncate(limit) }
+    out
+}
+
+priv fn SpotlightAction.mentions<M>(b: SpotlightAction<M>, words: str) -> bool {
+    if lower(b.description).contains(words) { return true }
+    for i in 0..b.keywords.len() { if lower(b.keywords[i]).contains(words) { return true } }
+    false
+}
+
+pub fn Spotlight.build<M: std.Clone + OverlayMsg + std.Storable>(move b: Spotlight<M>, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>) {
+    let open = o.find(b.name)
+    let .Some(index) = open else {
+        if b.shortcut is .Some(ch) && !o.any_open() {
+            v.key(ui.KeyIn.Char { ch }, ui.Mods { cmd: true }, o.msg(OverlayChange.Open { layer: Layer { name: b.name.clone(), list: .Spotlight } }))
+        }
+        return
+    }
+    let layer = b.rows(o.layers[index].clone())
+    let window = v.vp()
+    let margin = raikou.core.WINDOW_MARGIN
+    let width = std.num.min(b.width, window.w - margin * 2.0)
+    let top = std.num.min(SPOTLIGHT_TOP, window.h * 0.1)
+    let edges = raikou.style.SPOTLIGHT_FIELD_H + 1.0 + raikou.style.LIST_PAD * 2.0
+    let room = std.num.min(b.max_height, window.h - top - margin) - edges
+    let list = list_view(layer, room)
+
+    let cover = open_cover(o, mut v, "spotlight ${b.name}", raikou.style.spotlight_dim())
+    // Only keys listened for inside the cover are heard while it is open.
+    if b.shortcut is .Some(ch) { v.key(ui.KeyIn.Char { ch }, ui.Mods { cmd: true }, o.msg(OverlayChange.Close)) }
+    spotlight_keys(o, layer, mut v)
+    let place = v.open_col("place", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { top } })
+    let look = raikou.style.modal_recipe(t, .None)
+    let box_st = v.style(ui.Style { overlay: true, blocks_input: true, clip_children: true, focus_for: v.scope_id().child("panel").child("search").child("field"), ..look })
+    let panel = v.open_col("panel", ui.Box { w: .Fixed(width), style: box_st })
+    v.describe_dialog()
+    v.describe(0, b.placeholder)
+    let search = v.open_stack("search", ui.Box { h: .Fixed(raikou.style.SPOTLIGHT_FIELD_H) })
+    search_input(o, layer, list, room, ui.Size { w: width, h: raikou.style.SPOTLIGHT_FIELD_H }, .Unstyled, mut v, t)
+    v.end(move search)
+    if !list.shown.is_empty() {
+        spotlight_line(mut v, t)
+        let rows = v.open_col("actions", ui.Box { pad: ui.Insets.all(raikou.style.LIST_PAD) })
+        for pos in list.first..list.last {
+            let item = list.shown[pos]
+            if spotlight_row(layer, item, b.mark_matches, mut v, t) { v.on_click(run_message(o, layer, item)) }
+        }
+        v.end(move rows)
+    } else if !b.nothing_found.is_empty() {
+        spotlight_line(mut v, t)
+        let st = v.style(raikou.style.spotlight_empty_recipe(t))
+        let empty = v.open_col("empty", ui.Box { pad: ui.Insets.all(raikou.style.SPOTLIGHT_GAP) })
+        v.text_box("text", b.nothing_found, .Fill, .Hug, st)
+        v.end(move empty)
+    }
+    v.end(move panel)
+    v.on_input { move ev =>
+        match ev.kind {
+            .Wheel { dy, .. } => {
+                let (first, left_over) = list.scrolled(layer, dy)
+                if first == list.first && left_over == layer.left_over { ui.Reply.Take } else { .Send(o.msg(OverlayChange.Scroll { first, left_over })) }
+            }
+            // Anywhere but on a row: the search field keeps the keyboard.
+            .Down { .. } => .Send(o.msg(OverlayChange.KeepSearching))
+            _ => .Pass
+        }
+    }
+    v.end(move place)
+    v.end(move cover)
+}
+
+/// Distance from the top of the window.
+priv const SPOTLIGHT_TOP: f32 = 80.0
+
+/// The layer with a row for each action that matches, and for the headings above them.
+priv fn Spotlight.rows<M: std.Clone>(b: Spotlight<M>, move layer: Layer<M>) -> Layer<M> {
+    let found = find_actions(b.actions, layer.query, b.limit)
+    let items: Vec<MenuItem<M>> = []
+    let group = ""
+    for i in 0..found.len() {
+        let action = b.actions[found[i]]
+        if action.group != group {
+            group = action.group.clone()
+            if !group.is_empty() { items.push(menu_heading<M>(group)) }
+        }
+        items.push(MenuItem {
+            label: action.label.clone(), description: action.description.clone(), icon: action.symbol.clone()
+            shortcut: action.right_text.clone(), click: action.click.clone()
+        })
+    }
+    // Something is always chosen, so that Enter runs the best match.
+    let highlighted: Option<u64> = match layer.highlighted {
+        .Some(at) if at < items.len() && items[at].can_pick() => .Some(at)
+        _ => first_match(items.view_of(), "")
+    }
+    let query = layer.query.clone()
+    // The search is done already, so the list itself must not search again.
+    Layer { items: move items, highlighted, searched: move query, query: "", hint: b.placeholder.clone(), size: .Lg, icon: "magnifyingglass", inset: 48.0, ..layer }
+}
+
+priv fn spotlight_keys<M: std.Clone + OverlayMsg + std.Storable>(o: Overlays<M>, layer: Layer<M>, mut v: ui.View<M>) {
+    // The rows are Tab stops, but the arrow keys choose among them, so Tab has nowhere to go.
+    v.key(.Tab, ui.Mods {}, o.msg(OverlayChange.KeepSearching))
+    v.key(.Tab, ui.Mods { shift: true }, o.msg(OverlayChange.KeepSearching))
+    let .Some(item) = layer.highlighted else { return }
+    v.key(.Enter, ui.Mods {}, run_message(o, layer, item))
+}
+
+/// Closes the Spotlight and sends the action's own message.
+priv fn run_message<M: std.Clone + OverlayMsg + std.Storable>(o: Overlays<M>, layer: Layer<M>, item: u64) -> M {
+    let msg: Option<M> = if layer.items[item].click is .Some(m) { .Some(m.clone()) } else { .None }
+    o.msg(OverlayChange.Run { msg })
+}
+
+priv fn spotlight_line<M>(mut v: ui.View<M>, t: raikou.style.Theme) {
+    let st = v.style(raikou.style.row_divider_recipe(t))
+    v.rect("line", ui.Box { h: .Fixed(1.0), style: st })
+}
+
+/// Draws a row and returns whether it can be picked.
+priv fn spotlight_row<M: std.Clone>(layer: Layer<M>, index: u64, mark: bool, mut v: ui.View<M>, t: raikou.style.Theme) -> bool {
+    let item = layer.items[index].clone()
+    let gap = raikou.style.SPOTLIGHT_GAP
+    let height = raikou.style.spotlight_row_height(item.kind, !item.description.is_empty())
+    if item.kind is .Heading {
+        let row = v.open_row("$index", ui.Box { h: .Fixed(height), align: .End, pad: ui.Insets.xy(gap, 0.0) })
+        let st = v.style(raikou.style.spotlight_heading_recipe(t))
+        v.text("label", std.text.upper(item.label), st)
+        v.end(move row)
+        return false
+    }
+    let on = layer.highlighted == .Some(index)
+    let look = raikou.style.spotlight_row_recipe(t, on)
+    let st = v.style(look.frame)
+    let label_st = v.style(look.label)
+    let small_st = v.style(look.description)
+    let row = v.open_row("$index", ui.Box { h: .Fixed(height), align: .Center, gap, pad: ui.Insets.xy(gap, 0.0), style: st })
+    if !item.icon.is_empty() { icon(item.icon).points(20.0).ink(look.ink).build(mut v, "icon", t) }
+    let body = v.open_col("body", ui.Box {})
+    let title = v.open_stack("title", ui.Box { h: .Fixed(24.8) })
+    if mark { spotlight_marks(item.label, layer.searched, look, mut v) }
+    one_line(mut v, item.label, 16.0, label_st)
+    v.end(move title)
+    if !item.description.is_empty() {
+        let under = v.open_row("under", ui.Box {})
+        one_line(mut v, item.description, 12.0, small_st)
+        v.end(move under)
+    }
+    v.end(move body)
+    if !item.shortcut.is_empty() { v.text("right", item.shortcut, small_st) }
+    v.end(move row)
+    v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")
+    true
+}
+
+/// Coloured boxes behind each place where `query` stands in `label`. The label itself is drawn in
+/// one piece, so that a screen reader reads whole words.
+priv fn spotlight_marks<M>(label: str, query: str, look: raikou.style.SpotlightRowLook, mut v: ui.View<M>) {
+    let words = lower(query.trim())
+    if words.is_empty() { return }
+    let whole = lower(label)
+    let st = v.style(ui.Style { bg: .Some(look.mark) })
+    let layer = v.open_stack("marks", ui.Box { h: .Fill })
+    v.decorative()
+    let from: u64 = 0
+    while from < whole.len() {
+        let at = whole.find_from(words, from) catch { NotFound { .. } => break () }
+        let x = v.measure_text(label[0..at], look.label.font)
+        let w = v.measure_text(label[0..at + words.len()], look.label.font) - x
+        let spot = v.open_row("at$at", ui.Box { h: .Fill, pad: ui.Insets { left: x } })
+        v.rect("mark", ui.Box { w: .Fixed(w), h: .Fill, style: st })
+        v.end(move spot)
+        from = at + words.len()
+    }
+    v.end(move layer)
+}

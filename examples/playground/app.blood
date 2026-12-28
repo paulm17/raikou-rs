@@ -9,12 +9,12 @@ pub enum Page {
     Box, Button, Card, Checkbox, CloseButton, Collapse, Combobox, Container, ContextMenu
     DateInput, Drawer, Flex, Grid, Group, HoverCard, Image, Label, LoadingIndicator
     LoadingOverlay, Menu, Modal, MultiSelect, NavigationProgress, Notification, Pagination, Paper, Popover
-    ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider, StepInput
-    Stepper, Switch, Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree
-    UnstyledButton
+    ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider, Spotlight
+    StepInput, Stepper, Switch, Table, Tabs, TextInput, ThemeIcon, Title, Tooltip
+    Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 55] = [
+pub const PAGES: [(str, Page); 56] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box),
     ("Button", .Button), ("Card", .Card), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Collapse", .Collapse),
@@ -23,9 +23,10 @@ pub const PAGES: [(str, Page); 55] = [
     ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal),
     ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper),
     ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
-    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("StepInput", .StepInput),
-    ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
-    ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spotlight", .Spotlight),
+    ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs),
+    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
+    ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -79,6 +80,7 @@ pub enum Msg {
     SimpleGrid { msg: playground.simple_grid_panel.Msg }
     Skeleton { msg: playground.skeleton_panel.Msg }
     Slider { msg: playground.slider_panel.Msg }
+    Spotlight { msg: playground.spotlight_panel.Msg }
     StepInput { msg: playground.step_input_panel.Msg }
     Stepper { msg: playground.stepper_panel.Msg }
     Switch { msg: playground.switch_panel.Msg }
@@ -144,6 +146,7 @@ pub struct State {
     pub simple_grid: playground.simple_grid_panel.State = playground.simple_grid_panel.State {}
     pub skeleton: playground.skeleton_panel.State = playground.skeleton_panel.State {}
     pub slider: playground.slider_panel.State = playground.slider_panel.State {}
+    pub spotlight: playground.spotlight_panel.State = playground.spotlight_panel.State {}
     pub step_input: playground.step_input_panel.State = playground.step_input_panel.State {}
     pub stepper: playground.stepper_panel.State = playground.stepper_panel.State {}
     pub switch: playground.switch_panel.State = playground.switch_panel.State {}
@@ -252,6 +255,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .SimpleGrid => show(s.simple_grid, mut v, t, part, { move msg => .SimpleGrid { msg } })
         .Skeleton => show(s.skeleton, mut v, t, part, { move msg => .Skeleton { msg } })
         .Slider => show(s.slider, mut v, t, part, { move msg => .Slider { msg } })
+        .Spotlight => show(s.spotlight, mut v, t, part, { move msg => .Spotlight { msg } })
         .StepInput => show(s.step_input, mut v, t, part, { move msg => .StepInput { msg } })
         .Stepper => show(s.stepper, mut v, t, part, { move msg => .Stepper { msg } })
         .Switch => show(s.switch, mut v, t, part, { move msg => .Switch { msg } })
@@ -313,6 +317,7 @@ pub fn State.code(s: State) -> str {
         .SimpleGrid => s.simple_grid.code()
         .Skeleton => s.skeleton.code()
         .Slider => s.slider.code()
+        .Spotlight => s.spotlight.code()
         .StepInput => s.step_input.code()
         .Stepper => s.stepper.code()
         .Switch => s.switch.code()
@@ -382,6 +387,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .SimpleGrid { msg } => raikou.playground.tell_panel(mut s.simple_grid, msg, mut cmds, { move msg => .SimpleGrid { msg } })
         .Skeleton { msg } => raikou.playground.tell_panel(mut s.skeleton, msg, mut cmds, { move msg => .Skeleton { msg } })
         .Slider { msg } => raikou.playground.tell_panel(mut s.slider, msg, mut cmds, { move msg => .Slider { msg } })
+        .Spotlight { msg } => raikou.playground.tell_panel(mut s.spotlight, msg, mut cmds, { move msg => .Spotlight { msg } })
         .StepInput { msg } => raikou.playground.tell_panel(mut s.step_input, msg, mut cmds, { move msg => .StepInput { msg } })
         .Stepper { msg } => raikou.playground.tell_panel(mut s.stepper, msg, mut cmds, { move msg => .Stepper { msg } })
         .Switch { msg } => raikou.playground.tell_panel(mut s.switch, msg, mut cmds, { move msg => .Switch { msg } })

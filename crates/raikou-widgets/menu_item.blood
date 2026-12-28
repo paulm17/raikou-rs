@@ -9,6 +9,8 @@ pub struct MenuItem<M> {
     pub shortcut: str = ""
     pub disabled: bool = false
     pub danger: bool = false
+    /// Small text under a Spotlight's label.
+    description: str = ""
     /// The chosen option of a Select.
     selected: bool = false
     pub click: Option<M> = .None

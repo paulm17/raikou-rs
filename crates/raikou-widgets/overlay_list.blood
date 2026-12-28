@@ -78,6 +78,7 @@ fn ListView.first_for<M>(l: ListView, layer: Layer<M>, item: u64, max_height: f3
 }
 
 priv fn item_height<M>(layer: Layer<M>, item: u64) -> f32 {
+    if layer.list is .Spotlight { return raikou.style.spotlight_row_height(layer.items[item].kind, !layer.items[item].description.is_empty()) }
     raikou.style.row_height(layer.items[item].kind, layer.list, layer.size)
 }
 
@@ -178,7 +179,7 @@ fn draw_suggestions<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, 
 }
 
 /// The first row after the wheel moves by `dy`, and the part of a row left over.
-priv fn ListView.scrolled<M>(l: ListView, layer: Layer<M>, dy: f32) -> (u64, f32) {
+fn ListView.scrolled<M>(l: ListView, layer: Layer<M>, dy: f32) -> (u64, f32) {
     let row = raikou.style.row_height(.Action, layer.list, layer.size)
     let moved = layer.left_over + dy
     let first = l.first
@@ -282,13 +283,22 @@ priv const SEARCH_GAP: f32 = 4.0
 /// The field that searches a list.
 priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, list: ListView, max_height: f32, mut v: ui.View<M>, t: raikou.style.Theme) {
     let at = search_rect(layer, v.vp())
-    let empty = layer.query.is_empty()
-    let look = raikou.style.field_recipe(t, .Default, layer.size, .None, raikou.style.FieldState { empty })
-    let above = (at.h - layer.size.font_size() * 1.55) / 2.0
     let spot = v.open_stack("search", ui.Box { h: .Fill, pad: ui.Insets { left: at.x, top: at.y } })
+    search_input(o, layer, list, max_height, ui.Size { w: at.w, h: at.h }, .Default, mut v, t)
+    v.end(move spot)
+}
+
+/// The field itself, with its icon and placeholder. Arrow keys in it move through the list.
+fn search_input<M: std.Clone + OverlayMsg>(
+    o: Overlays<M>, layer: Layer<M>, list: ListView, max_height: f32, area: ui.Size, variant: raikou.style.FieldVariant, mut v: ui.View<M>, t: raikou.style.Theme,
+) {
+    let query = if layer.list is .Spotlight { layer.searched.clone() } else { layer.query.clone() }
+    let empty = query.is_empty()
+    let look = raikou.style.field_recipe(t, variant, layer.size, .None, raikou.style.FieldState { empty })
+    let above = (area.h - layer.size.font_size() * 1.55) / 2.0
     let style = v.style(ui.Style { pad: ui.Insets { left: layer.inset, top: above, right: raikou.style.field_padding(layer.size), bottom: above }, ..look.input })
-    let spec = ui.FieldSpec { w: .Fixed(at.w), h: .Fixed(at.h), style }
-    v.field("field", "Search", layer.query, spec) { move text => o.msg(OverlayChange.Search { text }) }
+    let spec = ui.FieldSpec { w: .Fixed(area.w), h: .Fixed(area.h), style }
+    v.field("field", "Search", query, spec) { move text => o.msg(OverlayChange.Search { text }) }
     if list.next(layer, layer.highlighted, true) is .Some(index) {
         let first = list.first_for(layer, index, max_height)
         v.on_key(.Down, ui.Mods {}, o.msg(OverlayChange.Highlight { index, first }))
@@ -301,7 +311,7 @@ priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, l
         v.on_key(.Backspace, ui.Mods {}, o.msg(OverlayChange.Pick { index: s.picked[s.picked.len() - 1], at: ui.Rect.zero() }))
     }
     if !layer.icon.is_empty() {
-        let row = v.open_row("icon", ui.Box { w: .Fixed(layer.inset), h: .Fixed(at.h), align: .Center, justify: .Center })
+        let row = v.open_row("icon", ui.Box { w: .Fixed(layer.inset), h: .Fixed(area.h), align: .Center, justify: .Center })
         v.decorative()
         let points = layer.size.icon_size()
         let st = v.style(ui.Style { color: .Some(look.ink) })
@@ -309,13 +319,12 @@ priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, l
         v.end(move row)
     }
     if empty {
-        let row = v.open_row("hint", ui.Box { w: .Fixed(at.w), h: .Fixed(at.h), align: .Center, pad: ui.Insets { left: layer.inset } })
+        let row = v.open_row("hint", ui.Box { w: .Fixed(area.w), h: .Fixed(area.h), align: .Center, pad: ui.Insets { left: layer.inset } })
         v.decorative()
         let st = v.style(look.placeholder)
         v.text("text", layer.hint, st)
         v.end(move row)
     }
-    v.end(move spot)
 }
 
 /// Draws a row and returns whether it can be picked. The caller says what picking it does.
