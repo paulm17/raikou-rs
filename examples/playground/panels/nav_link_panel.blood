@@ -1,0 +1,98 @@
+namespace playground.nav_link_panel
+
+const VARIANTS: [(str, raikou.style.Variant); 3] = [("Light", .Light), ("Filled", .Filled), ("Subtle", .Subtle)]
+
+@derive(Copy)
+pub struct State {
+    pub open: bool = true
+    pub active: bool = true
+    pub description: bool = false
+    pub count: bool = false
+    pub variant: raikou.style.Variant = .Light
+    pub hue: raikou.style.Hue = .Blue
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub indent: raikou.core.ControlSize = .Lg
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Clicked
+    Open { on: bool }
+    Active { on: bool }
+    Description { on: bool }
+    Count { on: bool }
+    Variant { value: raikou.style.Variant, id: ui.Id }
+    Color { value: raikou.style.Hue }
+    Radius { on: bool }
+    Indent { value: raikou.core.ControlSize }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.nav_link<Msg>("Settings").left_icon("gearshape").active(s.active)
+            .variant(s.variant).color(s.hue).indent(s.indent).disabled(s.disabled)
+        if s.description { b = b.description("Everything else") }
+        if s.count { b = b.right_text("3") }
+        if s.radius is .Some(size) { b = b.radius(size) }
+        b.open(s.open).on_click(.Clicked)
+            .build_with(mut v, "settings", t) { mut v =>
+                raikou.widgets.nav_link<Msg>("Security").on_click(.Clicked).build(mut v, "security", t)
+            }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Open", s.open).on_change { on => .Open { on } }.build(mut v, "open", t)
+        raikou.widgets.switch<Msg>("Active", s.active).on_change { on => .Active { on } }.build(mut v, "active", t)
+        raikou.widgets.switch<Msg>("Description", s.description).on_change { on => .Description { on } }.build(mut v, "description", t)
+        raikou.widgets.switch<Msg>("Text on the right", s.count).on_change { on => .Count { on } }.build(mut v, "count", t)
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.widgets.switch<Msg>("Round corners", s.radius.is_some()).on_change { on => .Radius { on } }.build(mut v, "radius", t)
+        raikou.playground.size_control(mut v, "indent", t, "Indent", s.indent) { value => Msg.Indent { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Clicked => {}
+            .Open { on } => s.open = on
+            .Active { on } => s.active = on
+            .Description { on } => s.description = on
+            .Count { on } => s.count = on
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Color { value } => s.hue = value
+            .Radius { on } => s.radius = if on { .Some(.Md) } else { .None }
+            .Indent { value } => s.indent = value
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.nav_link<Msg>(\"Settings\")")
+            .words(true, "left_icon", "gearshape")
+            .option(s.active, "active", "true")
+            .words(s.description, "description", "Everything else")
+            .words(s.count, "right_text", "3")
+            .variant(s.variant != .Light, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.radius.is_some(), "radius", "Md")
+            .variant(s.indent != .Lg, "indent", raikou.playground.size_name(s.indent))
+            .option(s.disabled, "disabled", "true")
+            .option(true, "open", "${s.open}")
+            .line(".on_click(.Clicked)")
+            .line(".build_with(mut v, \"settings\", t) { mut v =>")
+            .line("    raikou.widgets.nav_link<Msg>(\"Security\").on_click(.Clicked).build(mut v, \"security\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(260.0) }
+
+    fn changed(_s: State) -> State { State { open: true, active: true, description: true, count: true, variant: .Filled, hue: .Teal, radius: .Some(.Md), indent: .Xl, disabled: true } }
+}

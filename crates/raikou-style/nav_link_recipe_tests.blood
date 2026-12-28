@@ -1,0 +1,19 @@
+namespace raikou.style.nav_link_recipe_tests
+
+priv fn look(t: raikou.style.Theme, state: raikou.style.NavLinkState) -> raikou.style.NavLinkLook {
+    raikou.style.nav_link_recipe(t, .Light, .Teal, .None, state)
+}
+
+test "the active link has a fill, and the others get one only under the pointer" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let on = look(t, raikou.style.NavLinkState { active: true })
+        let off = look(t, raikou.style.NavLinkState {})
+        assert on.frame.bg == .Some(t.tones(.Teal).light) && on.ink == t.tones(.Teal).on_light
+        assert off.frame.bg == .Some(ui.Color.clear()) && off.frame.hover_bg != off.frame.bg
+    }
+}
+
+test "a disabled link is faint and doesn't react to the pointer" {
+    let off = look(raikou.style.Theme.light(), raikou.style.NavLinkState { disabled: true })
+    assert off.frame.opacity == 0.4 && off.frame.hover_bg == off.frame.bg
+}

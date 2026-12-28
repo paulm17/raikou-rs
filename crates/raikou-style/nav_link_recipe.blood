@@ -1,0 +1,37 @@
+/// How a NavLink looks.
+namespace raikou.style
+
+@derive(Copy, Eq)
+pub struct NavLinkState {
+    pub active: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub struct NavLinkLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    pub description: ui.Style
+    /// Colour of the icons and the arrow.
+    pub ink: ui.Color
+}
+
+/// `radius` is `.None` for square corners.
+pub fn nav_link_recipe(t: Theme, variant: Variant, hue: Hue, radius: Option<raikou.core.ControlSize>, state: NavLinkState) -> NavLinkLook {
+    let c = variant_colors(t, variant, hue)
+    let over = list_hover(t)
+    let clear = ui.Color.clear()
+    let (bg, hover, ink) = if state.active { (c.bg, c.hover, c.ink) } else { (clear, over, t.text) }
+    let small = raikou.core.ControlSize.Xs
+    let normal = raikou.core.ControlSize.Sm
+    NavLinkLook {
+        frame: ui.Style {
+            bg: .Some(bg), hover_bg: .Some(if state.disabled { bg } else { hover }), pressed_bg: .Some(if state.disabled { bg } else { hover })
+            radius: match radius { .Some(r) => r.radius(), .None => 0.0 }
+            opacity: if state.disabled { 0.4 } else { 1.0 }
+        }
+        label: text_style(ink, normal.font_size(), normal.line_height(), ui.FACE_REGULAR)
+        description: text_style(if state.active { ink.with_alpha(0.9) } else { t.text_muted }, small.font_size(), small.line_height(), ui.FACE_REGULAR)
+        ink
+    }
+}

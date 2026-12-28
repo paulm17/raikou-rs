@@ -50,16 +50,21 @@ pub struct More {
     pub plan: u64 = 1
     /// Which of the sample pills are left.
     pub pills: Vec<u64> = [0, 1, 2]
+    /// The active link, and whether the ones inside another are shown.
+    pub link: u64 = 0
+    pub links_open: bool = true
 }
 
 @derive(Copy, Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut _cmds: ui.Cmds<Msg>) {
     match move msg {
         .Topic { option } => raikou.widgets.toggle_option(mut s.topics, option)
         .Plan { option } => s.plan = option
         .RemovePill { index } => raikou.widgets.toggle_option(mut s.pills, index)
+        .Link { index } => s.link = index
+        .FoldLinks => s.links_open = !s.links_open
     }
 }
 
@@ -113,5 +118,17 @@ fn history_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.simple_grid().cols(2).build(mut v, "timelines") { mut v =>
         raikou.widgets.timeline(plain.clone(), .Some(1)).build(mut v, "plain", t) { mut v, i => raikou.widgets.label(notes[i]).size(.Sm).muted().build(mut v, "note", t) }
         raikou.widgets.timeline(icons.clone(), .Some(2)).bullet(24.0).line(2.0).build(mut v, "icons", t) { mut v, i => raikou.widgets.label(notes[i]).size(.Sm).muted().build(mut v, "note", t) }
+    }
+}
+
+fn nav_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.box().width(.Fixed(260.0)).build(mut v, "links") { mut v =>
+        raikou.widgets.nav_link<Msg>("Home").left_icon("house").active(s.link == 0).on_click(.More { change: .Link { index: 0 } }).build(mut v, "home", t)
+        raikou.widgets.nav_link<Msg>("Security").description("Passwords and keys").left_icon("lock").right_text("2").active(s.link == 1).on_click(.More { change: .Link { index: 1 } }).build(mut v, "security", t)
+        raikou.widgets.nav_link<Msg>("Settings").left_icon("gearshape").open(s.links_open).on_click(.More { change: .FoldLinks }).build_with(mut v, "settings", t) { mut v =>
+            raikou.widgets.nav_link<Msg>("Filled").variant(.Filled).active(s.link == 2).on_click(.More { change: .Link { index: 2 } }).build(mut v, "filled", t)
+            raikou.widgets.nav_link<Msg>("Teal and round").color(.Teal).radius(.Md).active(true).on_click(.More { change: .Link { index: 3 } }).build(mut v, "teal", t)
+        }
+        raikou.widgets.nav_link<Msg>("Can't be opened").left_icon("nosign").disabled(true).on_click(.Clicked).build(mut v, "off", t)
     }
 }

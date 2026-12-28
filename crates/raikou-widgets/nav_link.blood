@@ -1,0 +1,88 @@
+/// NavLink: a link in a sidebar, with an icon, a description, and links inside it.
+///
+/// The app keeps which link is active and which are open. For links inside a link use `build_with`.
+namespace raikou.widgets
+
+pub struct NavLink<M> {
+    pub label: str
+    pub description: str = ""
+    pub left_icon: str = ""
+    pub right_icon: str = ""
+    pub right_text: str = ""
+    pub active: bool = false
+    /// `.None` has no links inside it.
+    pub open: Option<bool> = .None
+    pub variant: raikou.style.Variant = .Light
+    pub hue: raikou.style.Hue = .Primary
+    /// `.None` is square.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub indent: raikou.core.ControlSize = .Lg
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn nav_link<M>(label: str) -> NavLink<M> { NavLink { label: label.clone() } }
+
+/// Quieter text under the label.
+pub fn NavLink.description<M>(move b: NavLink<M>, words: str) -> NavLink<M> { NavLink { description: words.clone(), ..b } }
+
+/// An SF Symbol before the label.
+pub fn NavLink.left_icon<M>(move b: NavLink<M>, symbol: str) -> NavLink<M> { NavLink { left_icon: symbol.clone(), ..b } }
+
+/// An SF Symbol at the far end. A link with links inside it shows an arrow after it.
+pub fn NavLink.right_icon<M>(move b: NavLink<M>, symbol: str) -> NavLink<M> { NavLink { right_icon: symbol.clone(), ..b } }
+
+/// Quiet text at the far end, such as a count.
+pub fn NavLink.right_text<M>(move b: NavLink<M>, words: str) -> NavLink<M> { NavLink { right_text: words.clone(), ..b } }
+
+/// The user is on this page.
+pub fn NavLink.active<M>(move b: NavLink<M>, active: bool) -> NavLink<M> { NavLink { active, ..b } }
+
+/// Shows an arrow, and the links inside it while `open`. Draw those with `build_with`.
+pub fn NavLink.open<M>(move b: NavLink<M>, open: bool) -> NavLink<M> { NavLink { open: .Some(open), ..b } }
+
+/// How the active link looks. Mantine uses `.Light`, `.Filled` and `.Subtle`.
+pub fn NavLink.variant<M>(move b: NavLink<M>, variant: raikou.style.Variant) -> NavLink<M> { NavLink { variant, ..b } }
+
+pub fn NavLink.color<M>(move b: NavLink<M>, hue: raikou.style.Hue) -> NavLink<M> { NavLink { hue, ..b } }
+
+pub fn NavLink.radius<M>(move b: NavLink<M>, size: raikou.core.ControlSize) -> NavLink<M> { NavLink { radius: .Some(size), ..b } }
+
+/// How far in the links inside it start.
+pub fn NavLink.indent<M>(move b: NavLink<M>, size: raikou.core.ControlSize) -> NavLink<M> { NavLink { indent: size, ..b } }
+
+pub fn NavLink.disabled<M>(move b: NavLink<M>, disabled: bool) -> NavLink<M> { NavLink { disabled, ..b } }
+
+pub fn NavLink.on_click<M>(move b: NavLink<M>, move msg: M) -> NavLink<M> { NavLink { click: .Some(move msg), ..b } }
+
+pub fn NavLink.build<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.build_with(mut v, key, t) { mut _v => }
+}
+
+/// `body` draws the links inside it, and is called only while it is open.
+pub fn NavLink.build_with<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let NavLink { label, description, left_icon, right_icon, right_text, active, open, variant, hue, radius, indent, disabled, click } = move b
+    let look = raikou.style.nav_link_recipe(t, variant, hue, radius, raikou.style.NavLinkState { active, disabled })
+    let label_st = v.style(look.label)
+    let quiet_st = v.style(look.description)
+    let root = v.open_col(key, ui.Box {})
+    let row = v.open_row("link", ui.Box { gap: raikou.core.ControlSize.Sm.spacing(), align: .Center, pad: ui.Insets.xy(raikou.core.ControlSize.Sm.spacing(), 8.0), style: v.style(look.frame) })
+    if !left_icon.is_empty() { icon(left_icon).points(16.0).ink(look.ink).build(mut v, "left", t) }
+    let words = v.open_col("words", ui.Box {})
+    v.text_box("label", label, .Fill, .Hug, label_st)
+    if !description.is_empty() { v.text_box("description", description, .Fill, .Hug, quiet_st) }
+    v.end(move words)
+    if !right_text.is_empty() { v.text("right text", right_text, quiet_st) }
+    if !right_icon.is_empty() { icon(right_icon).points(16.0).ink(look.ink).build(mut v, "right", t) }
+    if open is .Some(shown) { turned_chevron(mut v, if shown { 0.0 } else { -0.5 }, 14.0, look.ink) }
+    v.end(move row)
+    if move click is .Some(msg) { v.on_click(move msg) }
+    let flags = (if active { ui.SELECTABLE | ui.SELECTED } else { 0 }) | (if open == .Some(true) { ui.EXPANDED } else { 0 }) | (if disabled { ui.DISABLED } else { 0 })
+    v.describe(flags, if open == .Some(false) { "closed" } else { "" })
+    if open == .Some(true) {
+        let inside = v.open_col("inside", ui.Box { pad: ui.Insets { left: indent.spacing() }, style: v.style(appearing()) })
+        body(mut v)
+        v.end(move inside)
+    }
+    v.end(move root)
+}

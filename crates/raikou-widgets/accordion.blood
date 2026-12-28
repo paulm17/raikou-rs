@@ -124,8 +124,11 @@ pub fn Accordion.build<M: std.Clone>(
 }
 
 /// Points down, and turns over as it becomes `over`.
-priv fn chevron<M>(mut v: ui.View<M>, over: bool, size: f32, ink: ui.Color) {
-    let turned = v.spring("turn", if over { 1.0 } else { 0.0 }, motion.SWIFT)
+priv fn chevron<M>(mut v: ui.View<M>, over: bool, size: f32, ink: ui.Color) { turned_chevron(mut v, if over { 1.0 } else { 0.0 }, size, ink) }
+
+/// An arrow that points down at 0, up at 1 and right at -0.5, and turns when that changes.
+fn turned_chevron<M>(mut v: ui.View<M>, half_turns: f32, size: f32, ink: ui.Color) {
+    let turned = v.spring("turn", half_turns, motion.SWIFT)
     let (sin, cos) = ((turned * PI).sin(), (turned * PI).cos())
     let st = ui.canvas.StrokeStyle { width: 1.5, ink, caps: ui.CAP_ROUND }
     v.canvas("chevron", ui.Size { w: size, h: size }) { mut c, _t =>

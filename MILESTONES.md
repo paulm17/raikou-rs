@@ -525,6 +525,7 @@ One commit for each step
 - Blockquote: a quote with a coloured line, an icon and its source. List: dots, numbers or icons, with lists inside lists.
 - Pill: a small label with an optional cross; MultiSelect now draws its choices with it, exactly as before. Chip: a rounded button that is on or off. ChipGroup: one or several of a set.
 - Indicator: a dot or a count over any edge or corner. Breadcrumbs: links in a line. Timeline: events joined by a line, with the ones reached in colour.
+- NavLink: a sidebar link with an icon, a description, text or an icon on the right, and links inside it.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.

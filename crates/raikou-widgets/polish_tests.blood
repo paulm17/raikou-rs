@@ -66,6 +66,9 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.box().width(.Fixed(200.0)).build(mut v, "words") { mut v =>
             raikou.widgets.blockquote("Quote").cite("Ada").icon("info.circle").build(mut v, "quote", t)
             raikou.widgets.list([raikou.widgets.list_item("Item"), raikou.widgets.list_item("Star").icon("star")]).ordered().build(mut v, "list", t)
+            raikou.widgets.nav_link<Msg>("Settings").left_icon("gear").right_text("2").active(true).open(true).on_click(.Nothing).build_with(mut v, "nav link", t) { mut v =>
+                raikou.widgets.nav_link<Msg>("Inside it").description("More").on_click(.Nothing).build(mut v, "in", t)
+            }
             raikou.widgets.timeline([raikou.widgets.timeline_item("Made"), raikou.widgets.timeline_item("Sent").icon("star")], .Some(0))
                 .build(mut v, "timeline", t) { mut v, _i => raikou.widgets.label("Today").build(mut v, "in", t) }
         }
