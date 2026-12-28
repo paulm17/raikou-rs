@@ -13,7 +13,7 @@ These still apply today. Each is explained under the milestone that found it.
 | Names that don't fit are cut off, and files can't be dropped on it | FileInput | M13-pre |
 | Download only sends a message: it isn't connected to a file picker yet | Lightbox | M12 |
 | It needs a width and height in points | Carousel | M12 |
-| No looping, free scrolling, autoplay or pinch zoom | Carousel, Lightbox | M12 |
+| No pinch zoom. More of Embla's behaviours are to be decided: see M13-pre | Carousel, Lightbox | M12 |
 | A button in a slide must take its message from `slide.on_click`, or it can't be dragged | Carousel, Lightbox | M12 |
 | Closed after Cmd+K, it can't give the keyboard back to where it was | Spotlight | M12 |
 | Pulsing skeletons keep the CPU busy: six take about 7% | Skeleton | M11 |
@@ -493,15 +493,27 @@ Commit `M13-pre: FileInput`
 
 **Checked**
 - 378 tests. Check, lint and the layer check clean.
-- In a real window: Paul chose a file in `examples/open_file` and saw its text. Cancelling, choosing a folder and choosing a name to save under were tried from code.
+- In a real window: Paul chose a file in `examples/open_file` and saw its text, then tried the finished FileInput, and both work. Cancelling, choosing a folder and choosing a name to save under were tried from code.
 - FileInput was drawn in both themes and looked over.
 
 **Issues**
 - **The window freezes while the picker is open,** animations included, because the picker blocks the app.
-- **Choosing several files** in the gallery and playground hasn't been tried by hand, nor has VoiceOver.
+- **VoiceOver** hasn't been tried.
 - **The kinds of file allowed, and one or several,** are the app's to pass to the picker. FileInput doesn't know them.
 - **Only macOS has a picker.** `ui.desktop` returns an error on Linux.
 - **Lightbox's download** is still a dummy.
+
+**Would more of Embla improve our slide track?** To be decided. Paul put all of these out of scope for now. The work is an estimate; none was prototyped.
+
+| Behaviour | What it would add | Work | Status |
+|---|---|---|---|
+| A fast swipe skips slides | Quicker browsing of long rows | Small | TBD |
+| Autoplay | Slides that change by themselves. Must pause on hover and for reduced motion | Small | TBD |
+| Fade | A calmer change between pictures | Small | TBD |
+| Free scrolling with momentum | Natural for rows of cards | Medium | TBD |
+| Slides of different widths | Mixed content in one row | Medium | TBD |
+| Looping | No dead end at the last slide | Large | TBD |
+| Auto height | The carousel fits each slide | Large: `ui` can't measure content before drawing it | TBD |
 
 ## Checking a milestone
 
