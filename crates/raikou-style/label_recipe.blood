@@ -13,9 +13,35 @@ pub enum TextTone {
     Exact { color: ui.Color }
 }
 
-pub fn label_recipe(t: Theme, tone: TextTone, size: raikou.core.ControlSize) -> ui.Style {
-    text_style(tone_color(t, tone), size.font_size(), size.line_height(), ui.FACE_REGULAR)
+@derive(Copy, Eq, Show)
+pub enum TextWeight { Light, Regular, Medium, Semibold, Bold }
+
+@derive(Copy, Eq)
+pub struct TextShape {
+    pub weight: TextWeight = .Regular
+    /// The system's monospace face. It has one weight, so `weight` does nothing.
+    pub mono: bool = false
+    pub align: ui.TextAlign = .Left
 }
+
+pub fn label_recipe(t: Theme, tone: TextTone, size: raikou.core.ControlSize, shape: TextShape) -> ui.Style {
+    let face = if shape.mono { ui.FACE_MONO } else { shape.weight.face() }
+    let plain = text_style(tone_color(t, tone), size.font_size(), size.line_height(), face)
+    if shape.align == .Left { plain } else { ui.Style { text_align: .Some(shape.align), ..plain } }
+}
+
+priv fn TextWeight.face(w: TextWeight) -> u8 {
+    match w {
+        .Light => ui.FACE_LIGHT
+        .Regular => ui.FACE_REGULAR
+        .Medium => ui.FACE_MEDIUM
+        .Semibold => ui.FACE_SEMIBOLD
+        .Bold => ui.FACE_BOLD
+    }
+}
+
+/// Height of the text itself in `lines` lines, without the padding above and below it.
+pub fn text_height(size: raikou.core.ControlSize, lines: u64) -> f32 { size.font_size() * NATURAL_LINE * lines.to_f32() }
 
 pub fn tone_color(t: Theme, tone: TextTone) -> ui.Color {
     match tone {

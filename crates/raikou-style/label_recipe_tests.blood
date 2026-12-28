@@ -2,19 +2,31 @@ namespace raikou.style.label_recipe_tests
 
 test "a label's tone picks its colour from the theme" {
     let t = raikou.style.Theme.dark()
-    assert raikou.style.label_recipe(t, .Body, .Md).color == .Some(t.text)
-    assert raikou.style.label_recipe(t, .Muted, .Md).color == .Some(t.text_muted)
-    let red = raikou.style.label_recipe(t, .Colored { hue: .Red }, .Md)
+    assert raikou.style.label_recipe(t, .Body, .Md, raikou.style.TextShape {}).color == .Some(t.text)
+    assert raikou.style.label_recipe(t, .Muted, .Md, raikou.style.TextShape {}).color == .Some(t.text_muted)
+    let red = raikou.style.label_recipe(t, .Colored { hue: .Red }, .Md, raikou.style.TextShape {})
     assert red.color == .Some(t.tones(.Red).text)
 }
 
 test "a label's size sets its font size and the height of a line" {
     let t = raikou.style.Theme.light()
-    let small = raikou.style.label_recipe(t, .Body, .Xs)
-    let large = raikou.style.label_recipe(t, .Body, .Xl)
+    let small = raikou.style.label_recipe(t, .Body, .Xs, raikou.style.TextShape {})
+    let large = raikou.style.label_recipe(t, .Body, .Xl, raikou.style.TextShape {})
     assert small.font.size_pt == 12.0
     assert small.font.line_height == 0.0
     assert small.pad.top == small.pad.bottom
     assert small.pad.top > 0.0
     assert large.pad.top > small.pad.top
+}
+
+test "weight, monospace and alignment change only the type" {
+    let t = raikou.style.Theme.light()
+    let plain = raikou.style.label_recipe(t, .Body, .Md, raikou.style.TextShape {})
+    assert plain.font.face == ui.FACE_REGULAR
+    assert plain.text_align.is_none()
+    let bold = raikou.style.label_recipe(t, .Body, .Md, raikou.style.TextShape { weight: .Bold, align: .Center })
+    assert bold.font.face == ui.FACE_BOLD
+    assert bold.text_align == .Some(ui.TextAlign.Center)
+    assert bold.pad == plain.pad
+    assert raikou.style.label_recipe(t, .Body, .Md, raikou.style.TextShape { weight: .Bold, mono: true }).font.face == ui.FACE_MONO
 }

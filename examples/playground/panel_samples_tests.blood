@@ -452,15 +452,21 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.label("Raikou is a set of interface parts for Blood")
+    raikou.widgets.label("Raikou is a set of interface parts for Blood. It copies the look of Mantine, and keeps the code short.")
         .build(mut v, "label", t)
+    s.floats.build(mut v, t)
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.label("Something else")
         .size(.Lg)
         .color(.Teal)
+        .weight(.Bold)
+        .align(.Right)
+        .truncate()
+        .capitals()
         .build(mut v, "label", t)
+    s.floats.build(mut v, t)
 }
 
 

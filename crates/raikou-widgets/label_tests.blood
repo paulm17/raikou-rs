@@ -32,3 +32,60 @@ test "each label draws one run of text" {
     let _ = w.step(app, mut shell, ui.OutlineText {})
     assert shell.runs == 2
 }
+
+priv const LONG: str = "A sentence that is much too long to fit on a single line of a narrow column, or on two of them"
+
+@derive(Copy)
+priv struct Limits {}
+
+impl ui.App<Msg> for Limits {
+    fn draw(_s: Limits, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.dark()
+        v.col("root", ui.Box {}) { mut v => v.col("narrow", ui.Box { w: .Fixed(160.0) }) { mut v =>
+            raikou.widgets.label("Short").build(mut v, "short", t)
+            raikou.widgets.label(LONG).build(mut v, "all", t)
+            raikou.widgets.label(LONG).truncate().build(mut v, "one", t)
+            raikou.widgets.label(LONG).max_lines(2).build(mut v, "two", t)
+            raikou.widgets.label("Short").max_lines(2).build(mut v, "spare", t)
+            raikou.widgets.label("Short").align(.Center).build(mut v, "middle", t)
+            raikou.widgets.label("Shout").capitals().build(mut v, "loud", t)
+        } }
+    }
+    fn on(mut _s: Limits, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+priv fn limits() -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(64, 400.0, 600.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(Limits {}, mut shell, ui.OutlineText {})
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, key: str) -> ui.Rect { w.rect_of(ui.Id.root().child("root").child("narrow").child(key)) ?? ui.Rect.zero() }
+
+test "a line limit makes a long label shorter and leaves a short one alone" {
+    let w = limits()
+    let line = 16.0 * 1.55
+    assert rect(w, "all").h > line * 3.0
+    assert (rect(w, "one").h - line).abs() < 0.1
+    let two = rect(w, "two").h
+    assert two > line && two < line * 2.0
+    assert rect(w, "spare").h == rect(w, "short").h
+    // Neither goes past the column.
+    assert rect(w, "one").w <= 160.0
+    assert rect(w, "two").w <= 160.0
+}
+
+test "an aligned label fills its width, and others don't" {
+    let w = limits()
+    assert rect(w, "middle").w == 160.0
+    assert rect(w, "short").w < 160.0
+}
+
+test "a screen reader hears all of a shortened label" {
+    let w = limits()
+    let root = ui.Id.root().child("root").child("narrow")
+    assert w.a11y.speak(root.child("one")).contains("on two of them")
+    assert w.a11y.speak(root.child("two").child("lines").child("text")).contains("on two of them")
+    assert w.a11y.speak(root.child("loud")).contains("SHOUT")
+}

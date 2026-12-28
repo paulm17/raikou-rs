@@ -584,6 +584,19 @@ priv fn text_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.title("Heading 4, muted").level(.H4).muted().build(mut v, "h4", t)
         raikou.widgets.label("A label wraps when it runs out of room, so a longer sentence like this one takes a second line.").build(mut v, "body", t)
         raikou.widgets.label("Small and muted").size(.Sm).muted().build(mut v, "small", t)
+        raikou.widgets.group().gap(.Sm).build(mut v, "weights") { mut v =>
+            raikou.widgets.label("Light").weight(.Light).build(mut v, "light", t)
+            raikou.widgets.label("Medium").weight(.Medium).build(mut v, "medium", t)
+            raikou.widgets.label("Semibold").weight(.Semibold).build(mut v, "semibold", t)
+            raikou.widgets.label("Bold").weight(.Bold).build(mut v, "bold", t)
+            raikou.widgets.label("let x = 1").mono().build(mut v, "mono", t)
+            raikou.widgets.label("Capitals").capitals().size(.Xs).weight(.Bold).muted().build(mut v, "capitals", t)
+        }
+        raikou.widgets.label("Centred").align(.Center).build(mut v, "centre", t)
+        raikou.widgets.label("Kept on one line, this sentence ends with three dots as soon as it runs out of room on the page.").truncate().build(mut v, "one", t)
+        raikou.widgets.box().width(.Fixed(260.0)).build(mut v, "narrow") { mut v =>
+            raikou.widgets.label("Limited to two lines, this sentence is cut off at the end of the second one, and the rest of it is never shown.").max_lines(2).build(mut v, "two", t)
+        }
     }
 }
 

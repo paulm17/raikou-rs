@@ -29,14 +29,14 @@ priv fn press(mut w: ui.Scene<playground.Msg>, mut app: App, key: ui.KeyIn) {
 
 priv fn page(index: u64) -> App { App { state: playground.State { sidebar: raikou.playground.sidebar(index) } } }
 
-/// Where everything in the preview is, how it looks, and what is open.
-priv fn picture(w: ui.Scene<playground.Msg>) -> Vec<(ui.Id, ui.Rect, ui.Style)> {
+/// Where everything in the preview is, how it looks, what it says, and what is open.
+priv fn picture(w: ui.Scene<playground.Msg>) -> Vec<(ui.Id, ui.Rect, ui.Style, str)> {
     let a = w.slab.shown
     let area = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("area")
     let .Some(from) = a.find(area) else { assert false; return [] }
-    let out: Vec<(ui.Id, ui.Rect, ui.Style)> = []
+    let out: Vec<(ui.Id, ui.Rect, ui.Style, str)> = []
     let controls = a.find(ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("line")) ?? 0
-    for i in from..controls { out.push((a.id[i], a.laid[i], a.style[i])) }
+    for i in from..controls { out.push((a.id[i], a.laid[i], a.style[i], w.a11y.speak(a.id[i]))) }
     out
 }
 
@@ -98,7 +98,8 @@ priv fn try_settings(first_page: u64, end: u64) {
         }
         assert tried > 0
     }
-    assert std.text.join(same, "; ") == ""
+    if !same.is_empty() { dbg(std.text.join(same, "; ")) }
+    assert same.is_empty()
 }
 
 test "changing any setting changes the preview and the code: pages 1 to 7" { try_settings(0, 7) }
