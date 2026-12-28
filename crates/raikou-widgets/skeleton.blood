@@ -1,0 +1,61 @@
+/// Skeleton: a grey shape that stands in for something still loading.
+///
+/// It pulses, which keeps the window drawing, so show it only while something is loading.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Skeleton {
+    pub width: raikou.core.Length = .Fill
+    /// Height in points.
+    pub height: f32 = 16.0
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub circle: bool = false
+    pub visible: bool = true
+    pub animate: bool = true
+}
+
+pub fn skeleton() -> Skeleton { Skeleton {} }
+
+pub fn Skeleton.width(b: Skeleton, width: raikou.core.Length) -> Skeleton { Skeleton { width, ..b } }
+
+/// Height in points. Starts at 16, about a line of text.
+pub fn Skeleton.height(b: Skeleton, height: f32) -> Skeleton { Skeleton { height, ..b } }
+
+pub fn Skeleton.radius(b: Skeleton, size: raikou.core.ControlSize) -> Skeleton { Skeleton { radius: .Some(size), ..b } }
+
+/// A circle as wide as it is tall. Ignores `width` and `radius`.
+pub fn Skeleton.circle(b: Skeleton) -> Skeleton { Skeleton { circle: true, ..b } }
+
+/// Whether to show the shape. If not, `build` draws nothing and `build_content` draws the content.
+pub fn Skeleton.visible(b: Skeleton, visible: bool) -> Skeleton { Skeleton { visible, ..b } }
+
+/// Whether it pulses. With reduced motion it never does.
+pub fn Skeleton.animate(b: Skeleton, animate: bool) -> Skeleton { Skeleton { animate, ..b } }
+
+pub fn Skeleton.build<M>(b: Skeleton, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    if !b.visible { return }
+    let pulsing = b.animate && !t.reduced_motion
+    let plain = raikou.style.skeleton_recipe(t, b.radius, pulsing)
+    let look = if b.circle { ui.Style { radius: b.height / 2.0, ..plain } } else { plain }
+    let st = v.style(look)
+    let wide: ui.Sizing = if b.circle { .Fixed { pt: b.height } } else { b.width.to_sizing() }
+    // A canvas must be told its width. The box cuts off what is too much.
+    let most: f32 = if b.circle { b.height } else if b.width is .Fixed { pt } { pt } else { v.width() }
+    v.row(key, ui.Box { w: wide, h: .Fixed(b.height), style: st }) { mut v =>
+        if pulsing {
+            v.canvas("pulse", ui.Size { w: most, h: b.height }) { mut c, _t =>
+                let y = b.height / 2.0
+                c.line(ui.canvas.Pt.new(0.0, y), ui.canvas.Pt.new(most, y), raikou.style.skeleton_pulse(t, b.height))
+            }
+            v.decorative()
+        }
+    }
+    v.decorative()
+}
+
+/// Shows `body` once `visible` is false. The shape keeps its own size, not the content's, because
+/// `ui` can't measure content without drawing it.
+pub fn Skeleton.build_content<M>(b: Skeleton, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    if b.visible { b.build(mut v, key, t) } else { v.col(key, ui.Box { w: b.width.to_sizing(), h: .Hug }, body) }
+}

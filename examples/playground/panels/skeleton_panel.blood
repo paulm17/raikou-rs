@@ -1,0 +1,67 @@
+namespace playground.skeleton_panel
+
+@derive(Copy)
+pub struct State {
+    pub width: f32 = 240.0
+    pub height: f32 = 20.0
+    pub radius: raikou.core.ControlSize = .Md
+    pub circle: bool = false
+    pub animate: bool = true
+    pub visible: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Width { value: f32 }
+    Height { value: f32 }
+    Radius { value: raikou.core.ControlSize }
+    Circle { on: bool }
+    Animate { on: bool }
+    Visible { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.skeleton()
+            .width(.Fixed(s.width)).height(s.height).radius(s.radius).animate(s.animate).visible(s.visible)
+        if s.circle { b = b.circle() }
+        b.build_content(mut v, "skeleton", t) { mut v => raikou.widgets.label("Loaded").build(mut v, "words", t) }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 40.0, max: 320.0, step: 10.0 }) { value => Msg.Width { value } }
+        raikou.playground.number_control(mut v, "height", t, "Height", s.height, raikou.playground.Range { min: 10.0, max: 100.0, step: 5.0 }) { value => Msg.Height { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Circle", s.circle).on_change { on => .Circle { on } }.build(mut v, "circle", t)
+        raikou.widgets.switch<Msg>("Animate", s.animate).on_change { on => .Animate { on } }.build(mut v, "animate", t)
+        raikou.widgets.switch<Msg>("Visible", s.visible).on_change { on => .Visible { on } }.build(mut v, "visible", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Width { value } => s.width = value
+            .Height { value } => s.height = value
+            .Radius { value } => s.radius = value
+            .Circle { on } => s.circle = on
+            .Animate { on } => s.animate = on
+            .Visible { on } => s.visible = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.skeleton()")
+            .option(true, "width", ".Fixed(${raikou.playground.number(s.width)})")
+            .option(true, "height", raikou.playground.number(s.height))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .option(s.circle, "circle", "")
+            .option(!s.animate, "animate", "false")
+            .option(!s.visible, "visible", "false")
+            .line(".build_content(mut v, \"skeleton\", t) { mut v => raikou.widgets.label(\"Loaded\").build(mut v, \"words\", t) }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { width: 300.0, height: 60.0, radius: .Xl, animate: false } }
+}

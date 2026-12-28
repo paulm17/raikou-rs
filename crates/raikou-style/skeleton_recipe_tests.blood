@@ -1,0 +1,14 @@
+namespace raikou.style.skeleton_recipe_tests
+
+test "a skeleton is grey, and pulses only while asked to" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let still = raikou.style.skeleton_recipe(t, .None, false)
+        let pulse = raikou.style.skeleton_pulse(t, 20.0)
+        assert still.bg == .Some(pulse.ink)
+        assert still.radius == t.radius
+        assert raikou.style.skeleton_recipe(t, .Some(.Xl), false).radius == 32.0
+        assert raikou.style.skeleton_recipe(t, .None, true).bg.is_none()
+        assert pulse.width == 20.0
+        assert pulse.drift is .Breathe { .. }
+    }
+}

@@ -1,0 +1,55 @@
+namespace raikou.widgets.skeleton_tests
+
+@derive(Copy)
+priv struct App { loading: bool = true, animate: bool = true, reduced: bool = false }
+
+impl ui.App<u8> for App {
+    fn draw(s: App, mut v: ui.View<u8>) {
+        let t = raikou.style.Theme { reduced_motion: s.reduced, ..raikou.style.Theme.light() }
+        v.col("root", ui.Box { gap: 10.0 }) { mut v =>
+            raikou.widgets.skeleton().visible(s.loading).animate(s.animate).build(mut v, "line", t)
+            raikou.widgets.skeleton().height(40.0).circle().visible(s.loading).animate(s.animate).build(mut v, "circle", t)
+            raikou.widgets.skeleton().width(.Fixed(120.0)).height(30.0).visible(s.loading).animate(s.animate).build_content(mut v, "name", t) { mut v =>
+                raikou.widgets.label("Ada").build(mut v, "in", t)
+            }
+        }
+    }
+    fn on(mut _s: App, _msg: u8, mut _cmds: ui.Cmds<u8>) {}
+}
+
+priv fn opened(app: App) -> ui.Scene<u8> {
+    let w = ui.Scene.open<u8>(256, 400.0, 300.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    w
+}
+
+priv fn root(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+test "a skeleton has the size it was given, and nothing in it spills into the layout" {
+    for animate in [true, false] {
+        let w = opened(App { animate })
+        let .Some(line) = w.rect_of(root("line")) else { assert false; return }
+        assert line.w == 400.0 && line.h == 16.0
+        let .Some(circle) = w.rect_of(root("circle")) else { assert false; return }
+        assert circle.w == 40.0 && circle.h == 40.0
+        let .Some(name) = w.rect_of(root("name")) else { assert false; return }
+        assert name.w == 120.0 && name.h == 30.0
+    }
+}
+
+test "the content takes the skeleton's place, and is only there once it has loaded" {
+    let busy = opened(App {})
+    assert busy.rect_of(root("name").child("in")).is_none()
+    let ready = opened(App { loading: false })
+    assert ready.a11y.speak(root("name").child("in")).contains("Ada")
+    assert ready.rect_of(root("line")).is_none()
+}
+
+test "a skeleton keeps the window drawing only while it pulses" {
+    let cases: [(App, bool); 4] = [(App {}, true), (App { animate: false }, false), (App { reduced: true }, false), (App { loading: false }, false)]
+    for i in 0..4 {
+        let (app, moving) = cases[i]
+        assert opened(app).wants_frame() == moving
+    }
+}

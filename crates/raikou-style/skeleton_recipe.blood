@@ -1,0 +1,21 @@
+/// How a Skeleton looks.
+namespace raikou.style
+
+/// `radius` is `.None` for the theme's. A box as tall as this draws its pulse as one thick line.
+pub fn skeleton_recipe(t: Theme, radius: Option<raikou.core.ControlSize>, pulsing: bool) -> ui.Style {
+    ui.Style {
+        // While it pulses, the line inside is all there is to see.
+        bg: if pulsing { .None } else { .Some(skeleton_color(t)) }
+        radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+        clip_children: true
+    }
+}
+
+/// The line that fades out and in, `height` points thick.
+pub fn skeleton_pulse(t: Theme, height: f32) -> ui.canvas.StrokeStyle {
+    ui.canvas.StrokeStyle { width: height, ink: skeleton_color(t), drift: .Breathe { period_ns: 1_500_000_000, low: 0.4 } }
+}
+
+priv fn skeleton_color(t: Theme) -> ui.Color {
+    match t.scheme { .Light => Palette.gray().shade(3), .Dark => Palette.dark().shade(4) }
+}
