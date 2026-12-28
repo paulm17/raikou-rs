@@ -8,14 +8,21 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| Text that can't be edited can't be selected either | Label, read-only TextInput | M10 |
+| A shortened text ends in "…" only if it is one line | Label | M10 |
+| Wrapping needs to be told the widths | Group | M10 |
+| Breakpoints follow the window's width, not the parent's | SimpleGrid, Grid, AppShell | M10 |
+| A link is one line, and screen readers call it a button | Anchor | M10 |
+| There is no calendar to pick a date from | DateInput | M10 |
+| An arrow can miss its control beside a panel much shorter than `expected_height` | Popover | M10 |
 | Code in the playground can be copied but not selected | Playground | M9 |
 | Slider marks have no labels | Slider | M9-pre |
-| Accordion panels open at once: `ui` can't say how tall a panel will be before drawing it | Accordion | M8 |
+| Accordion and Collapse open at once: `ui` can't say how tall content will be before drawing it | Accordion, Collapse | M8 |
 | VoiceOver calls radio buttons, pictures and progress bars groups, and sliders buttons | Radio, Icon, Image, ProgressBar, LoadingIndicator, Slider | M8 |
 | Some small text has less contrast than accessibility guidelines ask for, as in Mantine | Filled buttons, muted and error text | M8 |
 | A change to "Reduce motion" is only noticed when the app starts | Every app using raikou | M8 |
 | A gradient runs left to right or top to bottom only, and doesn't darken when pressed | Button, ActionIcon, Badge | M8 |
-| A table cell holds only text on one line, and all rows have the same height | Table, Tree | M7 |
+| In a scrolling table a cell holds only text on one line. There, and in a tree, all rows have the same height | Table, Tree | M7 |
 | A scrolling table or tree needs a fixed height | Table, Tree | M7 |
 | Every tab and option is a stop for the Tab key | Tabs, SegmentedControl | M7 |
 | The page can't be used while a popover or menu is open, and the first outside click only closes it | Popover, Select, menus | M6 |
@@ -31,7 +38,6 @@ These still apply today. Each is explained under the milestone that found it.
 | Arrow keys don't move between options | RadioGroup | M4 |
 | Screen readers call a checkbox a switch | Checkbox | M4 |
 | Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
-| Group can't wrap onto a second line | Group | M2 |
 | Shadows are single, and chosen by eye | Paper | M2 |
 | Icons only work on Apple systems | Icon | M2 |
 | Pictures need a custom window loop | Image | M2 |
@@ -305,7 +311,7 @@ Commit `M8: Polish`
 | Button, ActionIcon, menu items | button | Yes |
 | TextInput, StepInput | text field, with its text | Yes. The error is separate text |
 | Switch | switch, checked or not | Yes |
-| Modal | dialog, with its title | Yes |
+| Modal, Drawer | dialog, with its title | Yes |
 | Title | heading | Its level isn't given |
 | Checkbox | switch. VoiceOver says checkbox | Nearly |
 | Radio | radio button. VoiceOver says group, so the state is also given in words | No |
@@ -372,6 +378,41 @@ Run it with `blood run playground.main`.
 - The card doesn't stack on a narrow window as Mantine's does.
 - After changing what a page's code says, run `blood run playground.write_samples.main`. A test fails until you do.
 - Pages have only a configurator. More demos per component can be added later.
+
+## M10: Missing components
+
+One commit for each step, ending with `M10: Missing components`
+
+**Added**
+- Text: Label has weights, capitals, alignment, a monospace face, shortening and a line limit.
+- Layout: Box has a greatest width. Flex, Container, Card, SimpleGrid, Grid and AppShell are new, and Group can wrap. `raikou.core.Responsive` holds a number that changes at Mantine's breakpoints.
+- Buttons: UnstyledButton, CloseButton, Anchor and ActionIconGroup, and compact sizes for Button.
+- Small things: ThemeIcon and Avatar. A tab can have an icon or a Badge at its right.
+- Fields: TextInput can have an icon at the right, or be read-only. DateInput checks a typed `YYYY-MM-DD`. Select and Combobox can have a cross that empties them.
+- Table cells and Tree rows can hold any component, through `build_content`.
+- Alert, Collapse, LoadingOverlay and Pagination.
+- Floating: Popover can have an arrow, and Drawer opens on any side of the window, sharing its code with Modal.
+
+**Checked**
+- 266 tests. Check, lint and the layer check clean.
+- Every addition is in the gallery and looked over in both themes, and has a page or a setting in the playground. Those tests change every setting with the keyboard, and compile the code each page shows.
+- `polish_tests.blood` covers each new component: the window goes idle, controls have names, and text is readable.
+
+**Issues**
+- **None of this was tried by hand in a real window or with VoiceOver.** The tests drive `ui` without one, and the pictures were rendered straight to files.
+- **Shortened text:** `ui` draws "…" for one line only. With a limit of several lines, the rest is cut off without a sign. Screen readers still hear all of it.
+- **Capitals** reach screen readers as capitals. The monospace face has one weight.
+- **`Group.build_wrapped`** must be told the available width and each child's width.
+- **A Card is told its parts first,** because `ui` has no negative margins for a section to reach the edge with.
+- **Anchor** is one line. Its underline is a drawn line, and there is no link role, so screen readers call it a button.
+- **Read-only text can't be selected,** so it can't be copied from the field.
+- **DateInput** doesn't say when part of a date is missing. It empties the field when the keyboard leaves.
+- **Clearing a Select** is a press on its cross, or Delete. The cross isn't a stop for the Tab key.
+- **A scrolling table still holds only text,** and a tree's rows still share one height.
+- **Breakpoints** look at the window, as Mantine's do by default, even for a grid in a narrow panel.
+- **LoadingOverlay** marks its content as disabled, so screen readers call the controls in it dimmed.
+- **A Drawer fades** instead of sliding, and like Modal needs a ScrollArea for long content.
+- **An AppShell's rail** just goes away in a narrow window. `has_rail` tells the app when to offer a Drawer instead.
 
 ## Checking a milestone
 

@@ -70,9 +70,14 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.
 - A component with no visible text must ask for a label in its constructor, as ActionIcon does. It draws the label too small and faint to see, under the icon.
-- If a component also accepts custom content, add `build_content`, with the block as the last argument. Blood rejects passing one block through another, so open the containers in one function and close them in a second, as `open_frame` and `close_frame` do.
+- If a component also accepts custom content, add `build_content`, with the block as the last argument. Blood rejects passing one block through another, so open the containers in one function and close them in a second, as `open_frame` and `close_frame` do. The same goes for blocks that use local variables in a function generic over `M`.
 
 - Never give `v.describe` text to a button that takes its name from its content: the text replaces the name.
+
+### Layout
+
+- `ui` has no percentages, wrapping or negative margins. A component that needs to know a size must be told it, as `Group.build_wrapped` is.
+- For something that changes with the window's width, keep a `raikou.core.Responsive` and read it with `.at(v.width())`. `v.width()` makes `ui` draw again when the window is resized, and `v.vp()` doesn't.
 
 ### Arrow keys
 
@@ -112,9 +117,10 @@ raikou.widgets.window_root(mut v) { mut v =>
 }
 ```
 
-- `window_root` holds the whole window. Draw the page first, then popovers and modals, then call `Overlays.build`.
+- `window_root` holds the whole window. Draw the page first, then popovers, modals and drawers, then call `Overlays.build`.
 - `trigger` goes straight after the control it belongs to, with the same key. It opens a popover, modal, menu or context menu, and shows a tooltip.
 - Select, Combobox and MenuBar take the `Overlays` as the last argument of `build`.
+- A panel over a dimmed window starts with `open_dialog` and ends with `close_dialog`, as Modal and Drawer do.
 - A new floating component should add a kind of `Layer`, not its own state, so that Escape, outside clicks and returning focus keep working the same way.
 
 ## 6. Tests
