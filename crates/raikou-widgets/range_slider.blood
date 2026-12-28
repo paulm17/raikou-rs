@@ -1,0 +1,174 @@
+/// RangeSlider: picks a lowest and a highest number with two thumbs on one track.
+///
+/// The app keeps a `RangeValue`. Pass the id it is sent to `move_focus`, so that the arrow keys move
+/// the thumb that was last dragged:
+///
+/// ```blood
+/// .Price { value, id } => {
+///     s.price = value
+///     raikou.widgets.move_focus(id, mut cmds)
+/// }
+/// ```
+namespace raikou.widgets
+
+@derive(Copy, Eq)
+pub struct RangeValue {
+    pub from: f32
+    pub to: f32
+    /// The mouse holds the thumb at `to`, or held it last. `ui` tells a drag nothing about its start.
+    upper: bool = false
+}
+
+pub fn range_value(from: f32, to: f32) -> RangeValue { RangeValue { from, to } }
+
+pub struct RangeSlider {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    pub value: RangeValue
+    pub from_label: str = "lowest"
+    pub to_label: str = "highest"
+    pub min: f32 = 0.0
+    pub max: f32 = 100.0
+    pub step: f32 = 1.0
+    pub gap: f32 = 10.0
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` is fully rounded.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Fill
+    pub disabled: bool = false
+    pub marks: Vec<f32> = []
+}
+
+pub fn range_slider(label: str, value: RangeValue) -> RangeSlider { RangeSlider { label: label.clone(), value } }
+
+/// What screen readers say after the label for each thumb. Starts as "lowest" and "highest".
+pub fn RangeSlider.thumb_labels(move b: RangeSlider, from: str, to: str) -> RangeSlider { RangeSlider { from_label: from.clone(), to_label: to.clone(), ..b } }
+
+/// Lowest and highest value there is. Starts as 0 to 100.
+pub fn RangeSlider.range(move b: RangeSlider, min: f32, max: f32) -> RangeSlider { RangeSlider { min, max, ..b } }
+
+/// Values land on multiples of this, counted from the lowest. 0 allows any value.
+pub fn RangeSlider.step(move b: RangeSlider, step: f32) -> RangeSlider { RangeSlider { step, ..b } }
+
+/// The least there can be between the thumbs. One that comes closer pushes the other along. Use a
+/// multiple of the step. Starts at 10.
+pub fn RangeSlider.gap(move b: RangeSlider, gap: f32) -> RangeSlider { RangeSlider { gap, ..b } }
+
+pub fn RangeSlider.color(move b: RangeSlider, hue: raikou.style.Hue) -> RangeSlider { RangeSlider { hue, ..b } }
+
+pub fn RangeSlider.size(move b: RangeSlider, size: raikou.core.ControlSize) -> RangeSlider { RangeSlider { size, ..b } }
+
+pub fn RangeSlider.radius(move b: RangeSlider, size: raikou.core.ControlSize) -> RangeSlider { RangeSlider { radius: .Some(size), ..b } }
+
+pub fn RangeSlider.width(move b: RangeSlider, width: raikou.core.Length) -> RangeSlider { RangeSlider { width, ..b } }
+
+pub fn RangeSlider.disabled(move b: RangeSlider, disabled: bool) -> RangeSlider { RangeSlider { disabled, ..b } }
+
+/// Draws a dot at each of these values. The thumbs still stop at every `step`.
+pub fn RangeSlider.marks(move b: RangeSlider, marks: [f32]) -> RangeSlider {
+    let owned: Vec<f32> = []
+    for i in 0..marks.len() { owned.push(marks[i]) }
+    RangeSlider { marks: move owned, ..b }
+}
+
+/// The value after one thumb goes to `next`, pushing the other if it comes too close.
+fn RangeSlider.moved(b: RangeSlider, upper: bool, next: f32) -> RangeValue {
+    let gap = std.num.clamp(b.gap, 0.0, b.max - b.min)
+    if upper {
+        let to = std.num.clamp(next, b.min + gap, b.max)
+        RangeValue { from: std.num.min<f32>(b.value.from, to - gap), to, upper }
+    } else {
+        let from = std.num.clamp(next, b.min, b.max - gap)
+        RangeValue { from, to: std.num.max<f32>(b.value.to, from + gap), upper }
+    }
+}
+
+/// `on_change` is given the new value and an id for `move_focus`, and returns what to send.
+pub fn RangeSlider.build<M>(move b: RangeSlider, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |RangeValue, ui.Id| -> M) {
+    let spec = ui.kit.SliderSpec { min: b.min, max: b.max, step: b.step }
+    let look = raikou.style.slider_recipe(t, b.hue, b.size, b.radius, b.disabled)
+    let thumb = raikou.style.slider_thumb_size(b.size)
+    let low = ui.kit.slider_ratio(b.value.from, spec)
+    let high = ui.kit.slider_ratio(b.value.to, spec)
+    let root = v.open_stack(key, ui.Box { w: b.width.to_sizing(), h: .Fixed(thumb) })
+    let scope = v.scope_id()
+    let ids = [scope.child("from").child("action"), scope.child("to").child("action")]
+    let rtl = v.rtl()
+    for i in 0..2 {
+        let upper = i == 1
+        let at = if upper { b.value.to } else { b.value.from }
+        let (before, after) = split(if upper { high } else { low })
+        let place = v.open_grid(if upper { "to" } else { "from" }, ui.Box { h: .Fill }, [before, .Fixed { pt: thumb }, after])
+        v.spacer("before", .Fill, .Fill)
+        // Under the drag area, so the mouse never reaches it. It is for the keyboard and screen readers.
+        let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
+        v.button_box("action", "${b.label}, ${if upper { b.to_label } else { b.from_label }}", .Fill, .Fill, st, on_change(b.moved(upper, ui.kit.slider_step_by(at, 1, spec)), ids[i]))
+        let words: str = ""
+        std.text.push_f64_trimmed(mut words, at.to_f64(), 3)
+        v.describe(if b.disabled { ui.DISABLED } else { 0 }, words)
+        if !b.disabled {
+            let keys: [(ui.KeyIn, i64); 6] = [
+                (if rtl { .Left } else { .Right }, 1), (.Up, 1), (.PageUp, 10),
+                (if rtl { .Right } else { .Left }, -1), (.Down, -1), (.PageDown, -10),
+            ]
+            for j in 0..6 {
+                let (press, steps) = keys[j]
+                v.on_key(press, ui.Mods {}, on_change(b.moved(upper, ui.kit.slider_step_by(at, steps, spec)), ids[i]))
+            }
+            v.on_key(.Home, ui.Mods {}, on_change(b.moved(upper, b.min), ids[i]))
+            v.on_key(.End, ui.Mods {}, on_change(b.moved(upper, b.max), ids[i]))
+        }
+        v.spacer("after", .Fill, .Fill)
+        v.end(move place)
+    }
+    let face = v.open_stack("face", ui.Box { h: .Fill })
+    v.decorative()
+    draw_track(mut v, look, thumb / 2.0)
+    draw_between(mut v, look, thumb, low, high)
+    let dots: Vec<f32> = []
+    for i in 0..b.marks.len() { dots.push(ui.kit.slider_ratio(b.marks[i], spec)) }
+    draw_marks(mut v, look, thumb, dots, low, high)
+    if !b.disabled {
+        draw_thumb(mut v, "low", look, thumb, low, ids[0])
+        draw_thumb(mut v, "high", look, thumb, high, ids[1])
+    }
+    v.end(move face)
+    if !b.disabled {
+        v.on_drag { ev =>
+            let travel = ev.rect.w - thumb
+            if ev.kind is .Cancel || travel <= 0.0 { .None } else {
+                let along = ui.clamp01((ev.x - ev.rect.x - thumb / 2.0) / travel)
+                let ratio = if rtl { 1.0 - along } else { along }
+                let upper = if ev.kind is .Start { nearer_upper(ratio, low, high) } else { b.value.upper }
+                let next = b.moved(upper, ui.kit.slider_from_ratio(ratio, spec))
+                if next == b.value { .None } else { .Some(on_change(next, if upper { ids[1] } else { ids[0] })) }
+            }
+        }
+    }
+    v.end(move root)
+}
+
+/// Whether the upper thumb is the one to move. When both are at one place, it is the one that can.
+fn nearer_upper(ratio: f32, low: f32, high: f32) -> bool {
+    let (down, up) = ((ratio - low).abs(), (ratio - high).abs())
+    if down == up { ratio > high || low <= 0.0 } else { up < down }
+}
+
+/// The filled part, from the middle of one thumb to the middle of the other.
+priv fn draw_between<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: f32, low: f32, high: f32) {
+    if high <= low { return }
+    let bar = thumb / 2.0
+    let fill = v.open_grid("fill", ui.Box { h: .Fill }, [.Fixed { pt: bar }, share(low), share(high - low), share(1.0 - high), .Fixed { pt: bar }])
+    v.spacer("start", .Fill, .Fill)
+    v.spacer("before", .Fill, .Fill)
+    let middle = v.open_row("middle", ui.Box { h: .Fill, align: .Center })
+    v.rect("line", ui.Box { h: .Fixed(bar), style: v.style(look.fill) })
+    v.end(move middle)
+    v.spacer("after", .Fill, .Fill)
+    v.spacer("end", .Fill, .Fill)
+    v.end(move fill)
+}
+
+/// A column with this share of the width. `ui` can't share out width to a column of zero.
+priv fn share(part: f32) -> ui.GridTrack { if part > 0.0 { .Fr { n: part } } else { .Fixed { pt: 0.0 } } }

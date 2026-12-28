@@ -137,6 +137,7 @@ priv fn unseen(setting: str) -> bool {
     // A dot is painted over the edge of a box, and has none of its own.
     if setting.starts_with("Indicator:") { return true }
     // Changes what can be picked, not what is.
+    if setting.starts_with("RangeSlider: Smallest range") { return true }
     if setting.starts_with("Rating: Half stars") { return true }
     // Drawn as lines on a canvas that stays the same size.
     for name in ["RingProgress: First", "RingProgress: Second", "RingProgress: Thickness", "RingProgress: Round"] { if setting.starts_with(name) { return true } }
@@ -149,7 +150,7 @@ priv fn unseen(setting: str) -> bool {
     // A placeholder shows only in an empty field, and these have something in them.
     if setting.starts_with("StepInput: Placeholder") || setting.starts_with("FileInput: Placeholder") { return true }
     // Already as round as they can be, so the next size looks the same.
-    for name in ["Badge: Radius", "Chip: Radius", "ProgressBar: Radius", "Slider: Radius", "Switch: Radius"] { if setting.starts_with(name) { return true } }
+    for name in ["Badge: Radius", "Chip: Radius", "ProgressBar: Radius", "RangeSlider: Radius", "Slider: Radius", "Switch: Radius"] { if setting.starts_with(name) { return true } }
     false
 }
 

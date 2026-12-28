@@ -1,0 +1,119 @@
+namespace raikou.widgets.range_slider_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Moved { value: raikou.widgets.RangeValue, id: ui.Id } }
+
+@derive(Copy)
+priv struct App {
+    value: raikou.widgets.RangeValue = raikou.widgets.range_value(20.0, 60.0)
+    disabled: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            // The thumb is 16 wide, so a point is one step.
+            raikou.widgets.range_slider("Price", s.value).width(.Fixed(116.0)).disabled(s.disabled).build(mut v, "price", raikou.style.Theme.light()) { value, id => .Moved { value, id } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Moved { value, id } => {
+                s.value = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+        }
+    }
+}
+
+priv fn thumb(key: str) -> ui.Id { ui.Id.root().child("root").child("price").child(key).child("action") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 100.0)
+    step(mut w, app)
+    w
+}
+
+/// Presses at one value and drags through the others.
+priv fn drag(mut w: ui.Scene<Msg>, mut app: App, values: [f32]) {
+    let x = values[0] + 8.0
+    w.input(mut app, .Move { x, y: 8.0 })
+    w.input(mut app, .Down { x, y: 8.0 })
+    step(mut w, app)
+    for i in 1..values.len() {
+        x = values[i] + 8.0
+        w.input(mut app, .Move { x, y: 8.0 })
+        step(mut w, app)
+    }
+    w.input(mut app, .Up { x, y: 8.0 })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key })
+    step(mut w, app)
+}
+
+test "a click on the track moves the nearer thumb" {
+    let app = App {}
+    let w = opened(app)
+    drag(mut w, mut app, [30.0])
+    assert app.value.from == 30.0 && app.value.to == 60.0
+    drag(mut w, mut app, [80.0])
+    assert app.value.from == 30.0 && app.value.to == 80.0
+}
+
+test "a dragged thumb pushes the other along, and never changes places with it" {
+    let app = App {}
+    let w = opened(app)
+    drag(mut w, mut app, [20.0, 40.0, 75.0])
+    assert app.value.from == 75.0 && app.value.to == 85.0
+    drag(mut w, mut app, [85.0, 98.0, 50.0, 3.0])
+    assert app.value.from == 0.0 && app.value.to == 10.0
+    drag(mut w, mut app, [0.0, 300.0])
+    assert app.value.from == 90.0 && app.value.to == 100.0
+}
+
+test "arrow keys move the thumb that was dragged last" {
+    let app = App {}
+    let w = opened(app)
+    drag(mut w, mut app, [60.0, 70.0])
+    step(mut w, app)
+    assert w.focused() == thumb("to")
+    press(mut w, mut app, .Right)
+    assert app.value.from == 20.0 && app.value.to == 71.0
+}
+
+test "each thumb is a Tab stop of its own, and keeps the gap" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    assert w.focused() == thumb("from")
+    press(mut w, mut app, .End)
+    assert app.value.from == 90.0 && app.value.to == 100.0
+    press(mut w, mut app, .Tab)
+    assert w.focused() == thumb("to")
+    press(mut w, mut app, .PageDown)
+    assert app.value.from == 80.0 && app.value.to == 90.0
+}
+
+test "screen readers hear which thumb it is and its value" {
+    let w = opened(App {})
+    let from = w.a11y.speak(thumb("from"))
+    let to = w.a11y.speak(thumb("to"))
+    assert from.contains("Price, lowest") && from.contains("20")
+    assert to.contains("Price, highest") && to.contains("60")
+}
+
+test "a disabled one ignores the mouse" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    drag(mut w, mut app, [20.0, 40.0])
+    assert app.value.from == 20.0
+}

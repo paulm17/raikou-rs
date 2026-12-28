@@ -58,10 +58,11 @@ pub struct More {
     pub stars_over: Option<f32> = .None
     pub menu_open: bool = false
     pub story_open: bool = false
+    pub price: raikou.widgets.RangeValue = raikou.widgets.range_value(25.0, 60.0)
 }
 
 @derive(Copy, Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -76,6 +77,10 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         .PointAtStar { value } => s.stars_over = value
         .FoldMenu => s.menu_open = !s.menu_open
         .FoldStory => s.story_open = !s.story_open
+        .Price { value, id } => {
+            s.price = value
+            raikou.widgets.move_focus(id, mut cmds)
+        }
     }
 }
 
@@ -186,4 +191,11 @@ fn fold_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.spoiler<Msg>(s.story_open).height(48.0).size(.Sm).labels("Show all", "Hide").on_toggle(.More { change: .FoldStory }).build(mut v, "badges", t) { mut v =>
         for i in 0..4 { raikou.widgets.badge("Badge ${i + 1}").build(mut v, "$i", t) }
     }
+}
+
+fn range_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.range_slider("Price", s.price).thumb_labels("from", "to").build(mut v, "price", t) { value, id => .More { change: .Price { value, id } } }
+    raikou.widgets.range_slider("Price in steps", s.price).step(5.0).marks([0.0, 25.0, 50.0, 75.0, 100.0]).color(.Teal).size(.Lg)
+        .build(mut v, "stepped price", t) { value, id => .More { change: .Price { value, id } } }
+    raikou.widgets.range_slider("Off", s.price).disabled(true).build(mut v, "off price", t) { value, id => .More { change: .Price { value, id } } }
 }

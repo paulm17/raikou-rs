@@ -530,6 +530,7 @@ One commit for each step
 - Rating: stars or other symbols, whole or half, that show what a click would pick. It can also only show a value.
 - RingProgress: one or more coloured parts of a ring, with anything in the middle.
 - Burger: three lines that turn into a cross. Spoiler: hides text past a height, with a link that is there only when it is needed.
+- RangeSlider: a lowest and a highest value on one track. A thumb that comes too close pushes the other along. Slider draws exactly as before.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -543,6 +544,7 @@ One commit for each step
 - **A Rating** can't be split into parts other than halves.
 - **RingProgress sections** have no tooltips and no gaps between them, and a change of value isn't animated.
 - **A Spoiler** opens at once, without moving. It needs the width of its text in points; around anything other than text its link is always there.
+- **A RangeSlider's app** must pass on the id it is sent to `move_focus`, or the arrow keys won't move the thumb that was just dragged. Values aren't shown beside the thumbs, as with Slider.
 
 ## Checking a milestone
 

@@ -142,6 +142,8 @@ priv fn choices(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.rating<Msg>("Average", 3.0).build(mut v, "average", t)
         raikou.widgets.burger<Msg>("Menu", on).on_click(.Nothing).build(mut v, "burger", t)
         raikou.widgets.spoiler<Msg>(on).height(30.0).on_toggle(.Nothing).build_text(mut v, "spoiler", t, "Text that is much too long for one line", 90.0)
+        raikou.widgets.range_slider("Price", raikou.widgets.range_value(if on { 40.0 } else { 20.0 }, 70.0)).width(.Fixed(100.0)).marks([50.0])
+            .build(mut v, "range", t) { _value, _id => .Nothing }
         raikou.widgets.pill<Msg>("Pill").on_remove(.Nothing).build(mut v, "pill", t)
         raikou.widgets.progress_bar(if on { 0.9 } else { 0.2 }).width(.Fixed(100.0)).label("Upload").build(mut v, "progress", t)
     }

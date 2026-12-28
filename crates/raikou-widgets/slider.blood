@@ -96,14 +96,9 @@ priv fn draw_slider<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: 
     let action = v.scope_id().child("action")
     let bar = thumb / 2.0
     let center = ui.Box { h: .Fill, align: .Center }
-    let track_st = v.style(look.track)
-    v.row("track", center) { mut v =>
-        v.row("line", ui.Box { h: .Fixed(bar), style: track_st }) { mut _v => }
-    }
-    // The thumb's column stays whole, so the thumb never hangs over either end.
+    draw_track(mut v, look, bar)
     let (before, after) = split(ratio)
     let fill_st = v.style(look.fill)
-    let thumb_st = v.style(ui.Style { focus_for: action, ..look.thumb })
     if ratio > 0.0 {
         // Two overlapping pieces: the start, and the rest up to the middle of the thumb. Both are
         // rounded, because `ui` places square and rounded edges on different pixels.
@@ -120,8 +115,22 @@ priv fn draw_slider<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: 
             v.spacer("end", .Fill, .Fill)
         }
     }
+    draw_marks(mut v, look, thumb, dots, 0.0, ratio)
+    if !disabled { draw_thumb(mut v, "value", look, thumb, ratio, action) }
+}
+
+fn draw_track<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, bar: f32) {
+    let track_st = v.style(look.track)
+    v.row("track", ui.Box { h: .Fill, align: .Center }) { mut v =>
+        v.row("line", ui.Box { h: .Fixed(bar), style: track_st }) { mut _v => }
+    }
+}
+
+/// A dot at each ratio. Those from `low` to `high` are on the filled part.
+fn draw_marks<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: f32, dots: [f32], low: f32, high: f32) {
+    let bar = thumb / 2.0
     for i in 0..dots.len() {
-        let dot_st = v.style(if dots[i] <= ratio { look.mark_filled } else { look.mark })
+        let dot_st = v.style(if dots[i] >= low && dots[i] <= high { look.mark_filled } else { look.mark })
         let (left, right) = split(dots[i])
         let around: [ui.GridTrack; 3] = [left, .Fixed { pt: thumb }, right]
         v.grid("mark$i", ui.Box { h: .Fill }, around) { mut v =>
@@ -132,9 +141,14 @@ priv fn draw_slider<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: 
             v.spacer("after", .Fill, .Fill)
         }
     }
-    if disabled { return }
+}
+
+/// The thumb's column stays whole, so the thumb never hangs over either end. It has the focus ring of `action`.
+fn draw_thumb<M>(mut v: ui.View<M>, key: str, look: raikou.style.SliderLook, thumb: f32, ratio: f32, action: ui.Id) {
+    let thumb_st = v.style(ui.Style { focus_for: action, ..look.thumb })
+    let (before, after) = split(ratio)
     let cols: [ui.GridTrack; 3] = [before, .Fixed { pt: thumb }, after]
-    v.grid("value", ui.Box { h: .Fill }, cols) { mut v =>
+    v.grid(key, ui.Box { h: .Fill }, cols) { mut v =>
         v.spacer("before", .Fill, .Fill)
         v.row("thumb", ui.Box { w: .Fixed(thumb), h: .Fixed(thumb), style: thumb_st }) { mut _v => }
         v.spacer("after", .Fill, .Fill)
@@ -142,7 +156,7 @@ priv fn draw_slider<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: 
 }
 
 /// Columns before and after the thumb. `ui` can't share out width to a column of zero.
-priv fn split(ratio: f32) -> (ui.GridTrack, ui.GridTrack) {
+fn split(ratio: f32) -> (ui.GridTrack, ui.GridTrack) {
     let none = ui.GridTrack.Fixed { pt: 0.0 }
     if ratio <= 0.0 { return (none, .Fr { n: 1.0 }) }
     if ratio >= 1.0 { return (.Fr { n: 1.0 }, none) }

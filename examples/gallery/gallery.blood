@@ -332,6 +332,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 ring_section(mut v, t)
                 raikou.widgets.divider().label("Burger and Spoiler").build(mut v, "d0-burger", t)
                 fold_section(s.newer, mut v, t)
+                raikou.widgets.divider().label("RangeSlider").build(mut v, "d0-range", t)
+                range_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
                 raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)
