@@ -1,0 +1,94 @@
+/// The part Checkbox, Radio and Switch share: the clickable control and label, with a description
+/// and error under them. Apps don't use this directly.
+namespace raikou.widgets
+
+struct ChoiceRow {
+    label: str
+    description: str
+    error: str
+    size: raikou.core.ControlSize
+    label_left: bool
+    disabled: bool
+    /// Neither on nor off.
+    mixed: bool = false
+}
+
+@derive(Copy, Eq)
+enum ChoiceKind { Toggle, Radio }
+
+/// The containers `close_choice` must close.
+struct OpenChoice {
+    root: ui.Group
+    control: ui.Group
+    face: ui.Group
+    /// Draw the keyboard focus ring around the node with this `ui.Style.focus_for`.
+    action: ui.Id
+}
+
+/// Starts the row. Draw only the box, circle or track before calling `close_choice`.
+fn open_choice<M>(
+    row: ChoiceRow,
+    mut v: ui.View<M>,
+    key: str,
+    t: raikou.style.Theme,
+    kind: ChoiceKind,
+    on: bool,
+    move click: Option<M>,
+) -> OpenChoice {
+    let root = v.open_col(key, ui.Box { w: .Hug, gap: raikou.core.ControlSize.Xs.spacing() / 2.0 })
+    let control = v.open_stack("control", ui.Box { w: .Hug })
+    // The label on the button is only for screen readers, so its text takes no space.
+    let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
+    match move click {
+        .Some(msg) => {
+            v.button_box("action", row.label, .Fill, .Fill, st, move msg)
+            match kind {
+                .Toggle => v.describe_switch(on)
+                .Radio => v.describe_radio(on)
+            }
+            v.describe(if row.disabled { ui.DISABLED } else { 0 }, if row.mixed { "mixed" } else { "" })
+        }
+        .None => {
+            v.row("action", ui.Box { h: .Fill, style: st }) { mut _v => }
+            v.describe_image(row.label)
+        }
+    }
+    let action = v.last_id()
+    let face = v.open_row("face", ui.Box { w: .Hug, gap: raikou.core.ControlSize.Sm.spacing() })
+    v.decorative()
+    if row.label_left { choice_label(row, mut v, t) }
+    OpenChoice { root: move root, control: move control, face: move face, action }
+}
+
+/// Adds the text around the control. `control_width` lines the description up with the label.
+fn close_choice<M>(
+    row: ChoiceRow,
+    mut v: ui.View<M>,
+    move open: OpenChoice,
+    t: raikou.style.Theme,
+    control_width: f32,
+) {
+    let OpenChoice { root, control, face, .. } = move open
+    if !row.label_left { choice_label(row, mut v, t) }
+    v.end(move face)
+    v.end(move control)
+    let text = raikou.style.choice_text(t, row.size, row.disabled)
+    let indent = if row.label_left { 0.0 } else { control_width + raikou.core.ControlSize.Sm.spacing() }
+    choice_note(mut v, "description", row.description, text.description, indent)
+    choice_note(mut v, "error", row.error, text.error, indent)
+    v.end(move root)
+}
+
+priv fn choice_label<M>(row: ChoiceRow, mut v: ui.View<M>, t: raikou.style.Theme) {
+    if row.label.is_empty() { return }
+    let st = v.style(raikou.style.choice_text(t, row.size, row.disabled).label)
+    v.text("label", row.label, st)
+}
+
+priv fn choice_note<M>(mut v: ui.View<M>, key: str, words: str, look: ui.Style, indent: f32) {
+    if words.is_empty() { return }
+    let st = v.style(look)
+    let group = v.open_row(key, ui.Box { w: .Hug, pad: ui.Insets { left: indent } })
+    v.text("text", words, st)
+    v.end(move group)
+}

@@ -1,0 +1,55 @@
+namespace raikou.style.choice_recipe_tests
+
+priv fn look(t: raikou.style.Theme, variant: raikou.style.ChoiceVariant, state: raikou.style.ChoiceState) -> raikou.style.ChoiceLook {
+    raikou.style.checkbox_recipe(t, variant, .Red, .None, state)
+}
+
+test "a box is neutral when off and coloured when on" {
+    let t = raikou.style.Theme.dark()
+    let red = t.tones(.Red)
+    let off = look(t, .Filled, raikou.style.ChoiceState {})
+    assert off.frame.bg == .Some(t.surface)
+    assert off.frame.border == .Some(t.border)
+    let on = raikou.style.ChoiceState { on: true }
+    let filled = look(t, .Filled, on)
+    assert filled.frame.bg == .Some(red.filled)
+    assert filled.ink == red.on_filled
+    let light = look(t, .Light, on)
+    assert light.frame.bg == .Some(red.light)
+    assert light.ink == red.filled
+    let outline = look(t, .Outline, on)
+    assert outline.frame.bg == .Some(ui.Color.clear())
+    assert outline.frame.border == .Some(red.filled)
+}
+
+test "an error reddens the outline, and disabled wins over everything" {
+    let t = raikou.style.Theme.light()
+    assert look(t, .Filled, raikou.style.ChoiceState { error: true }).frame.border == .Some(t.error)
+    let off = look(t, .Filled, raikou.style.ChoiceState { on: true, disabled: true, error: true })
+    assert off.frame.bg == .Some(t.disabled_bg)
+    assert off.frame.border == .Some(t.disabled_border)
+    assert off.ink == t.disabled_text
+}
+
+test "a radio is a circle" {
+    let t = raikou.style.Theme.light()
+    assert raikou.style.radio_recipe(t, .Filled, .Red, .Xl, raikou.style.ChoiceState {}).frame.radius == 18.0
+}
+
+test "a switch's track shows its state, and its radius never exceeds a full round" {
+    let t = raikou.style.Theme.light()
+    let on = raikou.style.switch_recipe(t, .Teal, .Sm, .None, raikou.style.ChoiceState { on: true, disabled: false })
+    assert on.track.bg == .Some(t.tones(.Teal).filled)
+    assert on.dot.bg == on.track.bg
+    assert on.track.radius == 10.0
+    assert raikou.style.switch_recipe(t, .Teal, .Sm, .Some(.Xl), raikou.style.ChoiceState { on: true, disabled: false }).track.radius == 10.0
+    assert raikou.style.switch_recipe(t, .Teal, .Sm, .None, raikou.style.ChoiceState { on: false, disabled: false }).track.bg != on.track.bg
+    assert raikou.style.switch_recipe(t, .Teal, .Sm, .None, raikou.style.ChoiceState { on: true, disabled: true }).track.bg == .Some(t.disabled_bg)
+}
+
+test "a progress bar's ends are never rounder than half its height" {
+    let t = raikou.style.Theme.light()
+    let bar = raikou.style.progress_bar_recipe(t, .Primary, .Md, .None)
+    assert bar.track.radius == 4.0
+    assert bar.fill.bg == .Some(t.accent)
+}

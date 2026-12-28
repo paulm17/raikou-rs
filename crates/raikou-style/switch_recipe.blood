@@ -1,0 +1,66 @@
+/// How a Switch looks.
+namespace raikou.style
+
+@derive(Eq)
+pub struct SwitchLook {
+    pub track: ui.Style
+    pub thumb: ui.Style
+    /// The small dot inside the thumb, in the track's colour.
+    pub dot: ui.Style
+    /// Text inside the track.
+    pub label: ui.Style
+}
+
+/// Measurements in points.
+@derive(Copy, Eq)
+pub struct SwitchMetrics {
+    pub width: f32
+    pub height: f32
+    pub thumb: f32
+    /// Space between the thumb and the end of the track.
+    pub pad: f32
+    pub font: f32
+}
+
+pub fn switch_metrics(size: raikou.core.ControlSize) -> SwitchMetrics {
+    let height = choice_size(size)
+    match size {
+        .Xs => SwitchMetrics { width: 32.0, height, thumb: 12.0, pad: 2.0, font: 5.0 }
+        .Sm => SwitchMetrics { width: 38.0, height, thumb: 14.0, pad: 2.5, font: 6.0 }
+        .Md => SwitchMetrics { width: 46.0, height, thumb: 18.0, pad: 3.0, font: 7.0 }
+        .Lg => SwitchMetrics { width: 56.0, height, thumb: 22.0, pad: 3.0, font: 9.0 }
+        .Xl => SwitchMetrics { width: 72.0, height, thumb: 28.0, pad: 3.5, font: 11.0 }
+    }
+}
+
+pub fn switch_recipe(
+    t: Theme,
+    hue: Hue,
+    size: raikou.core.ControlSize,
+    radius: Option<raikou.core.ControlSize>,
+    state: ChoiceState,
+) -> SwitchLook {
+    let gray = Palette.gray()
+    let dark = Palette.dark()
+    let white = ui.Color.from_rgb(0xffffff, 1.0)
+    let (off_track, off_label, disabled_thumb) = match t.scheme {
+        .Light => (gray.shade(3), gray.shade(6), gray.shade(0))
+        .Dark => (dark.shade(5), dark.shade(1), dark.shade(3))
+    }
+    let track = if state.disabled { t.disabled_bg } else if state.on { t.tones(hue).filled } else { off_track }
+    let m = switch_metrics(size)
+    let round = match radius { .Some(r) => std.num.min<f32>(r.radius(), m.height / 2.0), .None => m.height / 2.0 }
+    SwitchLook {
+        track: ui.Style { bg: .Some(track), radius: round }
+        thumb: ui.Style {
+            bg: .Some(if state.disabled { disabled_thumb } else { white })
+            radius: std.num.min<f32>(round, m.thumb / 2.0)
+        }
+        dot: ui.Style { bg: .Some(track), radius: m.thumb * 0.2 }
+        label: ui.Style {
+            color: .Some(if state.on { white } else { off_label })
+            font: ui.Font.sized(m.font, ui.FACE_MEDIUM)
+            text_trim: .Cap
+        }
+    }
+}

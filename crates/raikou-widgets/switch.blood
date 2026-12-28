@@ -1,0 +1,92 @@
+/// Switch: turns one setting on or off. The app owns the state and passes it in on every draw.
+namespace raikou.widgets
+
+pub struct Switch<M> {
+    pub label: str
+    pub checked: bool
+    /// `.None` rounds the ends fully.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub on_label: str = ""
+    pub off_label: str = ""
+    pub thumb_dot: bool = true
+    pub description: str = ""
+    pub error: str = ""
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Sm
+    pub label_left: bool = false
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn switch<M>(label: str, checked: bool) -> Switch<M> { Switch { label: label.clone(), checked } }
+
+/// Short text inside the track for each state, such as "ON" and "OFF". The track widens to fit.
+pub fn Switch.track_labels<M>(move b: Switch<M>, on: str, off: str) -> Switch<M> {
+    Switch { on_label: on.clone(), off_label: off.clone(), ..b }
+}
+
+/// Whether the thumb has a dot in the track's colour. It does by default.
+pub fn Switch.thumb_dot<M>(move b: Switch<M>, shown: bool) -> Switch<M> { Switch { thumb_dot: shown, ..b } }
+
+/// Text under the label, for more detail.
+pub fn Switch.description<M>(move b: Switch<M>, description: str) -> Switch<M> {
+    Switch { description: description.clone(), ..b }
+}
+
+/// An error message under the label. Also marks the control as wrong.
+pub fn Switch.error<M>(move b: Switch<M>, error: str) -> Switch<M> { Switch { error: error.clone(), ..b } }
+
+pub fn Switch.color<M>(move b: Switch<M>, hue: raikou.style.Hue) -> Switch<M> { Switch { hue, ..b } }
+
+pub fn Switch.size<M>(move b: Switch<M>, size: raikou.core.ControlSize) -> Switch<M> { Switch { size, ..b } }
+
+pub fn Switch.radius<M>(move b: Switch<M>, size: raikou.core.ControlSize) -> Switch<M> { Switch { radius: .Some(size), ..b } }
+
+/// Puts the label before the control instead of after it.
+pub fn Switch.label_left<M>(move b: Switch<M>) -> Switch<M> { Switch { label_left: true, ..b } }
+
+pub fn Switch.disabled<M>(move b: Switch<M>, disabled: bool) -> Switch<M> { Switch { disabled, ..b } }
+
+/// `message` is given the new state and returns what to send.
+pub fn Switch.on_change<M>(move b: Switch<M>, message: |bool| -> M) -> Switch<M> {
+    Switch { click: .Some(message(!b.checked)), ..b }
+}
+
+pub fn Switch.build<M>(move b: Switch<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let Switch {
+        label, checked, radius, on_label, off_label, thumb_dot, description, error, hue, size, label_left, disabled, click
+    } = move b
+    let look = raikou.style.switch_recipe(t, hue, size, radius, raikou.style.ChoiceState { on: checked, disabled })
+    let m = raikou.style.switch_metrics(size)
+    let words = if checked { move on_label } else { move off_label }
+    let row = ChoiceRow { label, description, error, size, label_left, disabled }
+    let open = open_choice(row, mut v, key, t, .Toggle, checked, move click)
+    let track = v.style(ui.Style { focus_for: open.action, ..look.track })
+    let label_st = v.style(look.label)
+    let thumb_st = v.style(ui.Style { transition: .Curve(motion.SWIFT.enter), ..look.thumb })
+    let dot_st = v.style(look.dot)
+    let has_words = !words.is_empty()
+    let width: ui.Sizing = if has_words { .Hug } else { .Fixed(m.width) }
+    v.stack("track", ui.Box { w: width, min_w: m.width, h: .Fixed(m.height), style: track }) { mut v =>
+        if has_words {
+            // The thumb covers one end, so the text is centred in what is left.
+            let beside = m.thumb + 2.0 * m.pad
+            v.row("words", ui.Box {
+                w: .Hug, min_w: m.width, h: .Fill, align: .Center, justify: .Center
+                pad: ui.Insets { left: if checked { m.pad } else { beside }, right: if checked { beside } else { m.pad } }
+            }) { mut v => v.text("text", words, label_st) }
+        }
+        v.row("rail", ui.Box {
+            h: .Fill, align: .Center, justify: if checked { .End } else { .Start }, pad: ui.Insets.xy(m.pad, 0.0)
+        }) { mut v =>
+            let thumb = ui.Box { w: .Fixed(m.thumb), h: .Fixed(m.thumb), align: .Center, justify: .Center, style: thumb_st }
+            v.row("thumb", thumb) { mut v =>
+                if thumb_dot {
+                    let dot = m.thumb * 0.4
+                    v.row("dot", ui.Box { w: .Fixed(dot), h: .Fixed(dot), style: dot_st }) { mut _v => }
+                }
+            }
+        }
+    }
+    close_choice(row, mut v, move open, t, m.width)
+}

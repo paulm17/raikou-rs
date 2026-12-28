@@ -1,0 +1,193 @@
+/// Tests for Checkbox, Radio, RadioGroup, Switch and ProgressBar, which share one test app.
+namespace raikou.widgets.controls_tests
+
+@derive(Copy, Eq, Show)
+priv enum Msg {
+    Check { on: bool }
+    Switch { on: bool }
+    Radio
+    Pick { option: u64 }
+}
+
+@derive(Copy)
+priv struct App {
+    checked: bool = false
+    mixed: bool = false
+    on: bool = false
+    radio: bool = false
+    picked: Option<u64> = .None
+    progress: f32 = 0.5
+    disabled: bool = false
+    count: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.checkbox<Msg>("Terms", s.checked).indeterminate(s.mixed).disabled(s.disabled)
+                .description("More detail").on_change { on => .Check { on } }.build(mut v, "check", t)
+            raikou.widgets.switch<Msg>("Wi-Fi", s.on).disabled(s.disabled).on_change { on => .Switch { on } }.build(mut v, "switch", t)
+            raikou.widgets.radio<Msg>("Solo", s.radio).disabled(s.disabled).on_select(.Radio).build(mut v, "radio", t)
+            raikou.widgets.radio_group<Msg>(["A", "B", "C"], s.picked).disabled(s.disabled)
+                .on_change { option => .Pick { option } }.build(mut v, "group", t)
+            raikou.widgets.progress_bar(s.progress).label("Upload").width(.Fixed(200.0)).build(mut v, "bar", t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        s.count += 1
+        match msg {
+            .Check { on } => s.checked = on
+            .Switch { on } => s.on = on
+            .Radio => s.radio = true
+            .Pick { option } => s.picked = .Some(option)
+        }
+    }
+}
+
+priv fn root() -> ui.Id { ui.Id.root().child("root") }
+
+/// The clickable part of a control.
+priv fn action(key: str) -> ui.Id { root().child(key).child("control").child("action") }
+
+priv fn option(index: u64) -> ui.Id {
+    root().child("group").child("options").child("$index").child("control").child("action")
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(ix) = w.slab.shown.find(id) else {
+        assert false
+        return ui.Rect.zero()
+    }
+    w.slab.shown.presented[ix]
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    // Near the right edge, over the label rather than the box.
+    let x = r.x + r.w - 3.0
+    let y = r.y + r.h / 2.0
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key })
+    step(mut w, app)
+}
+
+test "clicking a checkbox or switch, or its label, flips it each time" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, action("check"))
+    assert app.checked
+    click(mut w, mut app, action("check"))
+    assert !app.checked
+    click(mut w, mut app, action("switch"))
+    assert app.on
+    click(mut w, mut app, action("switch"))
+    assert !app.on
+    assert app.count == 4
+}
+
+test "clicking picks a radio, and only one option in a group" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, action("radio"))
+    assert app.radio
+    click(mut w, mut app, option(2))
+    assert app.picked == .Some(2)
+    click(mut w, mut app, option(0))
+    assert app.picked == .Some(0)
+    assert w.a11y.speak(option(0)).contains("checked")
+    assert !w.a11y.speak(option(2)).contains("checked")
+}
+
+test "Tab reaches every control in order, and Space and Enter work them" {
+    let app = App {}
+    let w = opened(app)
+    for id in [action("check"), action("switch"), action("radio"), option(0), option(1)] {
+        press(mut w, mut app, .Tab)
+        assert w.focused() == id
+        press(mut w, mut app, .Space)
+    }
+    assert app.checked && app.on && app.radio
+    assert app.picked == .Some(1)
+    assert app.count == 5
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Enter)
+    assert app.picked == .Some(2)
+}
+
+test "disabled controls ignore the mouse and keyboard" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    for id in [action("check"), action("switch"), action("radio"), option(1)] {
+        click(mut w, mut app, id)
+        assert w.a11y.speak(id).contains("dimmed")
+    }
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Space)
+    assert app.count == 0
+}
+
+test "screen readers get each control's name and state" {
+    let app = App { checked: true, on: true, progress: 0.42 }
+    let w = opened(app)
+    assert w.a11y.speak(action("check")) == "Terms, switch, checked"
+    assert w.a11y.speak(action("switch")) == "Wi-Fi, switch, checked"
+    assert w.a11y.speak(action("radio")).starts_with("Solo, radio")
+    assert w.a11y.speak(root().child("bar")) == "Upload, image, 42%"
+    app.checked = false
+    app.mixed = true
+    step(mut w, app)
+    assert w.a11y.speak(action("check")) == "Terms, switch, mixed"
+}
+
+test "the thumb slides across the track instead of jumping" {
+    let app = App {}
+    let w = opened(app)
+    let thumb = root().child("switch").child("control").child("face").child("track").child("rail").child("thumb")
+    let off = rect(w, thumb).x
+    app.on = true
+    step(mut w, app)
+    let on = rect(w, thumb).x
+    // Mantine's small switch: 38 wide, 14 thumb, 2.5 at each end.
+    assert on - off == 19.0
+
+    w.prefer(.Full)
+    w.input(mut app, .Tick { now_ns: 1_000_000_000 })
+    step(mut w, app)
+    ui.dispatch(mut w, mut app, .Switch { on: false })
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    w.input(mut app, .Tick { now_ns: 1_050_000_000 })
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    let partway = rect(w, thumb).x
+    assert partway > off && partway < on
+}
+
+test "the bar fills in proportion, and out-of-range values are clamped" {
+    let fill = root().child("bar").child("fill")
+    let cases: [(f32, f32); 5] = [(0.5, 100.0), (0.25, 50.0), (0.0, 0.0), (1.0, 200.0), (7.0, 200.0)]
+    for i in 0..5 {
+        let (value, expected) = cases[i]
+        let w = opened(App { progress: value })
+        assert (rect(w, fill).w - expected).abs() < 0.6
+    }
+}

@@ -8,9 +8,12 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
-| The keyboard focus ring isn't Mantine's, and can't be restyled | Button, ActionIcon, every later control | M3 |
+| The keyboard focus ring isn't Mantine's, and can't be restyled | Every control | M3 |
 | A pressed button darkens instead of moving down | Button, ActionIcon | M3 |
 | A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button and ActionIcon | M3 |
+| Arrow keys don't move between options | RadioGroup | M4 |
+| Screen readers call a checkbox a switch | Checkbox | M4 |
+| Screen readers call a progress bar an image | ProgressBar | M4 |
 | Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
 | Group can't wrap onto a second line | Group | M2 |
 | Shadows are single, and chosen by eye | Paper | M2 |
@@ -136,6 +139,31 @@ Commits `fa710c8` (Button) and `M3: ActionIcon and Badge`. Paul approved Button'
 
 **Issues: fixed**
 - **A loading button lost its spoken name.** `ui` skips fully transparent text, so screen readers heard only "button, dimmed". A test caught it. The label is now almost transparent instead.
+
+## M4: Simple controls
+
+Commit `M4: Simple controls`
+
+**Added**
+- Checkbox, with a dash for partly ticked lists.
+- Switch, with a sliding thumb and optional text inside the track.
+- Radio, and RadioGroup for a whole set.
+- ProgressBar, which moves smoothly to a new value.
+- Checkbox, Switch and Radio share five sizes, a description, an error, and a label on either side.
+
+**Checked**
+- 68 tests. They cover the mouse, the keyboard, disabled controls and what screen readers hear. Check, lint and the layer check clean.
+- The page was rendered to an image and looked over in both themes.
+- The real window opened. It used 0% CPU while idle in a copy with the loading indicators taken out.
+
+**Issues: different from Mantine**
+- **Arrow keys don't move between a RadioGroup's options.** Use Tab, then Space or Enter. In Blood only the app can move keyboard focus, so a component that moved the choice would leave the focus ring behind. M7 needs arrow keys too, so settle it there.
+- **Ticks and dots appear at once.** Mantine fades them in over a tenth of a second. The switch's track colour also changes at once, while its thumb slides.
+- **ProgressBar has no stripes, sections or text inside.** The plan doesn't ask for them.
+
+**Issues: accessibility**
+- **A checkbox is announced as a switch, and a progress bar as an image.** Blood has no role for either. Names and states are right, such as "Terms, switch, checked" and "Upload, image, 42%".
+- **A control without a label has no spoken name.** Always give one. The gallery's rows of sizes leave it out only to show the shapes.
 
 ## Checking a milestone
 

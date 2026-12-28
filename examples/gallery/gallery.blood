@@ -13,6 +13,11 @@ pub enum Msg {
     ToggleLoading
     Confirmed
     Cancelled
+    Tick { item: u64, on: bool }
+    TickAll { on: bool }
+    SetWifi { on: bool }
+    Pick { option: u64 }
+    Progress { step: f32 }
 }
 
 /// What the Enter and Escape buttons last did.
@@ -26,6 +31,10 @@ pub struct State {
     pub clicks: u64 = 0
     pub loading: bool = false
     pub answer: Answer = .Waiting
+    pub ticks: [bool; 3] = [true, false, false]
+    pub wifi: bool = true
+    pub picked: Option<u64> = .Some(0)
+    pub progress: f32 = 0.4
 }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
@@ -41,6 +50,11 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         .ToggleLoading => s.loading = !s.loading
         .Confirmed => s.answer = .Confirmed
         .Cancelled => s.answer = .Cancelled
+        .Tick { item, on } => s.ticks[item] = on
+        .TickAll { on } => s.ticks = [on, on, on]
+        .SetWifi { on } => s.wifi = on
+        .Pick { option } => s.picked = .Some(option)
+        .Progress { step } => s.progress = ui.clamp01(s.progress + step)
     }
 }
 
@@ -50,6 +64,9 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
         v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                choice_section(s, mut v, t)
+                progress_section(s, mut v, t)
+                raikou.widgets.divider().label("Button").build(mut v, "d-2", t)
                 button_section(s, mut v, t)
                 raikou.widgets.divider().label("ActionIcon and Badge").build(mut v, "d-1", t)
                 small_section(mut v, t)
@@ -63,6 +80,64 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
                 image_section(s, mut v, t)
             }
         }
+    }
+}
+
+priv fn choice_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let items: [str; 3] = ["Email", "Text message", "Phone call"]
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    let looks: [raikou.style.ChoiceVariant; 3] = [.Filled, .Light, .Outline]
+    raikou.widgets.stack().gap(.Md).build(mut v, "choices") { mut v =>
+        raikou.widgets.stack().horizontal().gap(.Xl).build(mut v, "live") { mut v =>
+            raikou.widgets.stack().gap(.Xs).width(.Hug).build(mut v, "checks") { mut v =>
+                let count: u64 = 0
+                for i in 0..3 { if s.ticks[i] { count += 1 } }
+                raikou.widgets.checkbox<Msg>("Contact me", count == 3).indeterminate(count == 1 || count == 2)
+                    .on_change { on => .TickAll { on } }.build(mut v, "all", t)
+                for i in 0..3 {
+                    raikou.widgets.checkbox<Msg>(items[i], s.ticks[i]).on_change { on => .Tick { item: i, on } }.build(mut v, items[i], t)
+                }
+            }
+            raikou.widgets.radio_group<Msg>(["Daily", "Weekly", "Never"], s.picked).label("Digest")
+                .on_change { option => .Pick { option } }.build(mut v, "digest", t)
+            raikou.widgets.stack().gap(.Sm).width(.Hug).build(mut v, "switches") { mut v =>
+                raikou.widgets.switch<Msg>("Wi-Fi", s.wifi).description("Join known networks").on_change { on => .SetWifi { on } }.build(mut v, "wifi", t)
+                raikou.widgets.switch<Msg>("Label first", s.wifi).label_left().track_labels("ON", "OFF").size(.Lg).color(.Teal)
+                    .on_change { on => .SetWifi { on } }.build(mut v, "left", t)
+            }
+        }
+        for kind in 0..3 {
+            raikou.widgets.group().gap(.Md).build(mut v, "sizes$kind") { mut v =>
+                for i in 0..5 {
+                    if kind == 0 { raikou.widgets.checkbox<Msg>("", s.wifi).size(sizes[i]).on_change { on => .SetWifi { on } }.build(mut v, "$i", t) }
+                    if kind == 1 { raikou.widgets.radio<Msg>("", s.wifi).size(sizes[i]).on_select(.SetWifi { on: !s.wifi }).build(mut v, "$i", t) }
+                    if kind == 2 { raikou.widgets.switch<Msg>("", s.wifi).size(sizes[i]).on_change { on => .SetWifi { on } }.build(mut v, "$i", t) }
+                }
+            }
+        }
+        raikou.widgets.group().gap(.Md).build(mut v, "looks") { mut v =>
+            for i in 0..3 {
+                raikou.widgets.checkbox<Msg>("", true).variant(looks[i]).color(.Grape).on_change { _on => .Clicked }.build(mut v, "c$i", t)
+                raikou.widgets.radio<Msg>("", true).variant(looks[i]).color(.Grape).on_select(.Clicked).build(mut v, "r$i", t)
+            }
+            raikou.widgets.checkbox<Msg>("Off", true).disabled(true).on_change { _on => .Clicked }.build(mut v, "dc", t)
+            raikou.widgets.radio<Msg>("Off", true).disabled(true).on_select(.Clicked).build(mut v, "dr", t)
+            raikou.widgets.switch<Msg>("Off", true).disabled(true).on_change { _on => .Clicked }.build(mut v, "ds", t)
+        }
+        raikou.widgets.checkbox<Msg>("I accept the terms", false).description("You can read them later").error("You must accept to continue")
+            .on_change { _on => .Clicked }.build(mut v, "terms", t)
+    }
+}
+
+priv fn progress_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Sm).build(mut v, "progress") { mut v =>
+        raikou.widgets.progress_bar(s.progress).label("Upload").build(mut v, "live", t)
+        raikou.widgets.group().gap(.Xs).build(mut v, "steps") { mut v =>
+            raikou.widgets.button<Msg>("Less").size(.Xs).variant(.Default).on_click(.Progress { step: -0.2 }).build(mut v, "less", t)
+            raikou.widgets.button<Msg>("More").size(.Xs).variant(.Default).on_click(.Progress { step: 0.2 }).build(mut v, "more", t)
+        }
+        raikou.widgets.progress_bar(0.25).size(.Xs).color(.Red).build(mut v, "xs", t)
+        raikou.widgets.progress_bar(0.7).size(.Xl).radius(.Xl).color(.Teal).build(mut v, "xl", t)
     }
 }
 

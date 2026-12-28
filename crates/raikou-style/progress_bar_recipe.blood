@@ -1,0 +1,27 @@
+/// How a ProgressBar looks.
+namespace raikou.style
+
+@derive(Eq)
+pub struct ProgressBarLook {
+    pub track: ui.Style
+    pub fill: ui.Style
+}
+
+pub fn progress_bar_recipe(
+    t: Theme,
+    hue: Hue,
+    size: raikou.core.ControlSize,
+    radius: Option<raikou.core.ControlSize>,
+) -> ProgressBarLook {
+    let half = progress_bar_height(size) / 2.0
+    let round = std.num.min<f32>(match radius { .Some(r) => r.radius(), .None => t.radius }, half)
+    let track = match t.scheme { .Light => Palette.gray().shade(2), .Dark => Palette.dark().shade(4) }
+    ProgressBarLook {
+        track: ui.Style { bg: .Some(track), radius: round, clip_children: true }
+        fill: ui.Style { bg: .Some(t.tones(hue).filled), radius: round }
+    }
+}
+
+pub fn progress_bar_height(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 3.0, .Sm => 5.0, .Md => 8.0, .Lg => 12.0, .Xl => 16.0 }
+}

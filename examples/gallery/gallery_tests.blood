@@ -35,3 +35,15 @@ test "the gallery's buttons change its state" {
     assert s.loading
     assert s.answer == .Cancelled
 }
+
+test "ticking all, picking and progress update the gallery" {
+    let s = gallery.State {}
+    let cmds = ui.Cmds.new<gallery.Msg>()
+    gallery.on(mut s, .TickAll { on: true }, mut cmds)
+    gallery.on(mut s, .Tick { item: 1, on: false }, mut cmds)
+    assert s.ticks == [true, false, true]
+    gallery.on(mut s, .Pick { option: 2 }, mut cmds)
+    assert s.picked == .Some(2)
+    for _ in 0..9 { gallery.on(mut s, .Progress { step: 0.2 }, mut cmds) }
+    assert s.progress == 1.0
+}

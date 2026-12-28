@@ -1,0 +1,54 @@
+/// ProgressBar: how much of a task is done.
+namespace raikou.widgets
+
+pub struct ProgressBar {
+    /// From 0 to 1. Values outside that are clamped.
+    pub value: f32
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Fill
+    /// What a screen reader says before the percentage.
+    pub label: str = "Progress"
+}
+
+/// `value` runs from 0 to 1.
+pub fn progress_bar(value: f32) -> ProgressBar { ProgressBar { value } }
+
+pub fn ProgressBar.color(move b: ProgressBar, hue: raikou.style.Hue) -> ProgressBar { ProgressBar { hue, ..b } }
+
+/// Sets the bar's height.
+pub fn ProgressBar.size(move b: ProgressBar, size: raikou.core.ControlSize) -> ProgressBar { ProgressBar { size, ..b } }
+
+pub fn ProgressBar.radius(move b: ProgressBar, size: raikou.core.ControlSize) -> ProgressBar {
+    ProgressBar { radius: .Some(size), ..b }
+}
+
+pub fn ProgressBar.width(move b: ProgressBar, width: raikou.core.Length) -> ProgressBar { ProgressBar { width, ..b } }
+
+pub fn ProgressBar.label(move b: ProgressBar, label: str) -> ProgressBar { ProgressBar { label: label.clone(), ..b } }
+
+pub fn ProgressBar.build<M>(move b: ProgressBar, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.progress_bar_recipe(t, b.hue, b.size, b.radius)
+    let height = raikou.style.progress_bar_height(b.size)
+    let track = v.style(look.track)
+    let fill = v.style(look.fill)
+    let target = ui.clamp01(b.value)
+    let shown = ui.clamp01(v.spring(key, target, motion.SWIFT))
+    // `ui` can't share out width to a column of zero, so an empty or full bar is special.
+    let cols: [ui.GridTrack; 2] = if shown <= 0.0 {
+        [.Fixed { pt: 0.0 }, .Fr { n: 1.0 }]
+    } else if shown >= 1.0 {
+        [.Fr { n: 1.0 }, .Fixed { pt: 0.0 }]
+    } else {
+        [.Fr { n: shown }, .Fr { n: 1.0 - shown }]
+    }
+    v.grid(key, ui.Box { w: b.width.to_sizing(), h: .Fixed(height), style: track }, cols) { mut v =>
+        v.row("fill", ui.Box { h: .Fixed(height), style: fill }) { mut _v => }
+        v.spacer("rest", .Fill, .Fixed { pt: height })
+    }
+    let percent = (target * 100.0 + 0.5).to_u64()
+    v.describe_image(b.label)
+    v.describe(0, "$percent%")
+}

@@ -1,0 +1,12 @@
+/// How a Checkbox looks.
+namespace raikou.style
+
+pub fn checkbox_recipe(
+    t: Theme,
+    variant: ChoiceVariant,
+    hue: Hue,
+    radius: Option<raikou.core.ControlSize>,
+    state: ChoiceState,
+) -> ChoiceLook {
+    choice_recipe(t, variant, hue, state, match radius { .Some(r) => r.radius(), .None => t.radius })
+}

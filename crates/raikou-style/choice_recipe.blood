@@ -1,0 +1,67 @@
+/// What Checkbox, Radio and Switch share: sizes, colours, and the text beside them.
+namespace raikou.style
+
+/// Mantine's checkbox and radio variants.
+@derive(Copy, Eq, Show)
+pub enum ChoiceVariant {
+    /// Solid colour with a white mark when on.
+    Filled
+    /// A pale tint with a coloured mark when on.
+    Light
+    /// A coloured outline and mark when on, with no fill.
+    Outline
+}
+
+@derive(Copy, Eq)
+pub struct ChoiceState {
+    pub on: bool = false
+    pub disabled: bool = false
+    pub error: bool = false
+}
+
+@derive(Eq)
+pub struct ChoiceLook {
+    /// The box or circle.
+    pub frame: ui.Style
+    /// Colour of the tick, dash or dot.
+    pub ink: ui.Color
+}
+
+@derive(Eq)
+pub struct ChoiceText {
+    pub label: ui.Style
+    pub description: ui.Style
+    pub error: ui.Style
+}
+
+/// Height of a checkbox, radio or switch, which is also the height of its label's line.
+pub fn choice_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 16.0, .Sm => 20.0, .Md => 24.0, .Lg => 30.0, .Xl => 36.0 }
+}
+
+pub fn choice_text(t: Theme, size: raikou.core.ControlSize, disabled: bool) -> ChoiceText {
+    let label = size.font_size()
+    let small = label - 2.0
+    ChoiceText {
+        label: text_style(if disabled { t.disabled_text } else { t.text }, label, choice_size(size) / label, ui.FACE_REGULAR)
+        description: text_style(t.text_muted, small, 1.2, ui.FACE_REGULAR)
+        error: text_style(t.error, small, 1.2, ui.FACE_REGULAR)
+    }
+}
+
+/// The box or circle, and the colour of the mark in it.
+fn choice_recipe(t: Theme, variant: ChoiceVariant, hue: Hue, state: ChoiceState, radius: f32) -> ChoiceLook {
+    let c = t.tones(hue)
+    let (bg, border, ink) = if state.disabled {
+        (t.disabled_bg, t.disabled_border, t.disabled_text)
+    } else if !state.on {
+        (t.surface, if state.error { t.error } else { t.border }, c.on_filled)
+    } else {
+        match variant {
+            .Filled => (c.filled, c.filled, c.on_filled)
+            .Light => (c.light, c.light, c.filled)
+            .Outline => (ui.Color.clear(), c.filled, c.filled)
+        }
+    }
+    ChoiceLook { frame: ui.Style { bg: .Some(bg), border: .Some(border), border_w: 1.0, radius }, ink }
+}

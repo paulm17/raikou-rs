@@ -1,0 +1,73 @@
+/// RadioGroup: a set of options where only one can be chosen.
+namespace raikou.widgets
+
+pub struct RadioGroup<M> {
+    pub options: Vec<str>
+    /// Index of the chosen option. `.None` means nothing is chosen yet.
+    pub selected: Option<u64>
+    pub label: str = ""
+    pub variant: raikou.style.ChoiceVariant = .Filled
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Sm
+    pub gap: f32 = 10.0
+    pub horizontal: bool = false
+    pub disabled: bool = false
+    /// The message for each option, in order. Empty until `on_change`.
+    pub clicks: Vec<M>
+}
+
+pub fn radio_group<M>(options: [str], selected: Option<u64>) -> RadioGroup<M> {
+    let owned: Vec<str> = []
+    for i in 0..options.len() { owned.push(options[i].clone()) }
+    RadioGroup { options: move owned, selected, clicks: [] }
+}
+
+/// A heading above the options.
+pub fn RadioGroup.label<M>(move b: RadioGroup<M>, label: str) -> RadioGroup<M> {
+    RadioGroup { label: label.clone(), ..b }
+}
+
+pub fn RadioGroup.variant<M>(move b: RadioGroup<M>, variant: raikou.style.ChoiceVariant) -> RadioGroup<M> {
+    RadioGroup { variant, ..b }
+}
+
+pub fn RadioGroup.color<M>(move b: RadioGroup<M>, hue: raikou.style.Hue) -> RadioGroup<M> { RadioGroup { hue, ..b } }
+
+pub fn RadioGroup.size<M>(move b: RadioGroup<M>, size: raikou.core.ControlSize) -> RadioGroup<M> {
+    RadioGroup { size, ..b }
+}
+
+/// Space between options. Starts at `Xs`.
+pub fn RadioGroup.gap<M>(move b: RadioGroup<M>, size: raikou.core.ControlSize) -> RadioGroup<M> {
+    RadioGroup { gap: size.spacing(), ..b }
+}
+
+pub fn RadioGroup.horizontal<M>(move b: RadioGroup<M>) -> RadioGroup<M> { RadioGroup { horizontal: true, ..b } }
+
+pub fn RadioGroup.disabled<M>(move b: RadioGroup<M>, disabled: bool) -> RadioGroup<M> { RadioGroup { disabled, ..b } }
+
+/// `message` is given the index of the chosen option and returns what to send.
+pub fn RadioGroup.on_change<M>(move b: RadioGroup<M>, message: |u64| -> M) -> RadioGroup<M> {
+    let clicks: Vec<M> = []
+    for i in 0..b.options.len() { clicks.push(message(i)) }
+    RadioGroup { clicks: move clicks, ..b }
+}
+
+pub fn RadioGroup.build<M: std.Clone>(move b: RadioGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let root = v.open_col(key, ui.Box { w: .Hug, gap: raikou.core.ControlSize.Xs.spacing() })
+    if !b.label.is_empty() {
+        let st = v.style(raikou.style.radio_group_recipe(t, b.size))
+        v.text("label", b.label, st)
+    }
+    let layout = ui.Box { w: .Hug, gap: b.gap }
+    let list = if b.horizontal { v.open_row("options", layout) } else { v.open_col("options", layout) }
+    for i in 0..b.options.len() {
+        let option = Radio<M> {
+            label: b.options[i].clone(), selected: b.selected == .Some(i), variant: b.variant
+            hue: b.hue, size: b.size, disabled: b.disabled, click: b.clicks.get_cloned(i)
+        }
+        option.build(mut v, "$i", t)
+    }
+    v.end(move list)
+    v.end(move root)
+}

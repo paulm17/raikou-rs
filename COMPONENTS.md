@@ -62,6 +62,8 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 `build(mut v, key, theme)` draws with the recipe, then attaches the message and accessibility information.
 
 - Attach the message with `v.on_click`. It handles the mouse, Tab, Space and Enter, and gives the button its accessibility role.
+- If the component reports a value, its constructor takes the current value and `on_change` takes a block: `.on_change { on => .SetWifi { on } }`. The block runs straight away with the next value, so it can use local variables. The app owns the state.
+- A control with a label beside it starts with `open_choice` and ends with `close_choice`, as Checkbox does.
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.
 - A component with no visible text must ask for a label in its constructor, as ActionIcon does. It gives the label to `v.button_box` at size zero and draws the icon on top.

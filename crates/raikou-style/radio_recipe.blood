@@ -1,0 +1,22 @@
+/// How a Radio looks.
+namespace raikou.style
+
+pub fn radio_recipe(
+    t: Theme,
+    variant: ChoiceVariant,
+    hue: Hue,
+    size: raikou.core.ControlSize,
+    state: ChoiceState,
+) -> ChoiceLook {
+    choice_recipe(t, variant, hue, state, choice_size(size) / 2.0)
+}
+
+/// Width and height of the dot.
+pub fn radio_dot_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 6.0, .Sm => 8.0, .Md => 10.0, .Lg => 14.0, .Xl => 16.0 }
+}
+
+/// The heading above a RadioGroup.
+pub fn radio_group_recipe(t: Theme, size: raikou.core.ControlSize) -> ui.Style {
+    text_style(t.text, size.font_size(), 1.55, ui.FACE_MEDIUM)
+}

@@ -1,0 +1,91 @@
+/// Checkbox: a tick box with a label. The app owns the state and passes it in on every draw.
+namespace raikou.widgets
+
+pub struct Checkbox<M> {
+    pub label: str
+    pub checked: bool
+    pub indeterminate: bool = false
+    pub variant: raikou.style.ChoiceVariant = .Filled
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub description: str = ""
+    pub error: str = ""
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Sm
+    pub label_left: bool = false
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn checkbox<M>(label: str, checked: bool) -> Checkbox<M> { Checkbox { label: label.clone(), checked } }
+
+/// Shows a dash, for a box that stands for a list where only some items are ticked.
+pub fn Checkbox.indeterminate<M>(move b: Checkbox<M>, indeterminate: bool) -> Checkbox<M> {
+    Checkbox { indeterminate, ..b }
+}
+
+/// Text under the label, for more detail.
+pub fn Checkbox.description<M>(move b: Checkbox<M>, description: str) -> Checkbox<M> {
+    Checkbox { description: description.clone(), ..b }
+}
+
+/// An error message under the label. Also marks the control as wrong.
+pub fn Checkbox.error<M>(move b: Checkbox<M>, error: str) -> Checkbox<M> { Checkbox { error: error.clone(), ..b } }
+
+pub fn Checkbox.color<M>(move b: Checkbox<M>, hue: raikou.style.Hue) -> Checkbox<M> { Checkbox { hue, ..b } }
+
+pub fn Checkbox.size<M>(move b: Checkbox<M>, size: raikou.core.ControlSize) -> Checkbox<M> { Checkbox { size, ..b } }
+
+pub fn Checkbox.variant<M>(move b: Checkbox<M>, variant: raikou.style.ChoiceVariant) -> Checkbox<M> { Checkbox { variant, ..b } }
+
+pub fn Checkbox.radius<M>(move b: Checkbox<M>, size: raikou.core.ControlSize) -> Checkbox<M> { Checkbox { radius: .Some(size), ..b } }
+
+/// Puts the label before the control instead of after it.
+pub fn Checkbox.label_left<M>(move b: Checkbox<M>) -> Checkbox<M> { Checkbox { label_left: true, ..b } }
+
+pub fn Checkbox.disabled<M>(move b: Checkbox<M>, disabled: bool) -> Checkbox<M> { Checkbox { disabled, ..b } }
+
+/// `message` is given the new state and returns what to send.
+pub fn Checkbox.on_change<M>(move b: Checkbox<M>, message: |bool| -> M) -> Checkbox<M> {
+    Checkbox { click: .Some(message(!b.checked)), ..b }
+}
+
+pub fn Checkbox.build<M>(move b: Checkbox<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let Checkbox {
+        label, checked, indeterminate, variant, radius, description, error, hue, size, label_left, disabled, click
+    } = move b
+    let on = checked || indeterminate
+    let state = raikou.style.ChoiceState { on, disabled, error: !error.is_empty() }
+    let look = raikou.style.checkbox_recipe(t, variant, hue, radius, state)
+    let side = raikou.style.choice_size(size)
+    let row = ChoiceRow { label, description, error, size, label_left, disabled, mixed: indeterminate }
+    let open = open_choice(row, mut v, key, t, .Toggle, checked, move click)
+    let frame = v.style(ui.Style { focus_for: open.action, ..look.frame })
+    v.row("box", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
+        if on {
+            let ink = look.ink
+            let w = side * 0.6
+            v.canvas_static("mark", ui.Size { w, h: w }) { mut c =>
+                if indeterminate { draw_dash(mut c, w, ink) } else { draw_tick(mut c, w, ink) }
+            }
+        }
+    }
+    close_choice(row, mut v, move open, t, side)
+}
+
+/// Mantine's tick, which it draws on a 10 by 7 grid.
+priv fn draw_tick(mut c: ui.canvas.Ctx, size: f32, ink: ui.Color) {
+    let unit = size / 10.0
+    let top = (size - 7.0 * unit) / 2.0
+    let st = ui.canvas.StrokeStyle { width: 2.0 * unit, ink, caps: ui.CAP_ROUND }
+    let corner = ui.canvas.Pt.new(4.0 * unit, top + 6.0 * unit)
+    c.line(ui.canvas.Pt.new(unit, top + 3.0 * unit), corner, st)
+    c.line(corner, ui.canvas.Pt.new(9.0 * unit, top + unit), st)
+}
+
+/// Mantine's dash, which it draws on a 32 by 6 grid.
+priv fn draw_dash(mut c: ui.canvas.Ctx, size: f32, ink: ui.Color) {
+    let unit = size / 32.0
+    let st = ui.canvas.StrokeStyle { width: 6.0 * unit, ink, caps: ui.CAP_ROUND }
+    c.line(ui.canvas.Pt.new(3.0 * unit, size / 2.0), ui.canvas.Pt.new(29.0 * unit, size / 2.0), st)
+}
