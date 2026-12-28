@@ -5,7 +5,7 @@ namespace raikou.widgets.layout_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells, Grids }
+priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells, Grids, Shell }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -15,7 +15,7 @@ priv fn block(mut v: ui.View<Msg>, key: str, w: f32, h: f32) { v.rect(key, ui.Bo
 
 impl ui.App<Msg> for App {
     fn draw(s: App, mut v: ui.View<Msg>) {
-        v.col("root", ui.Box {}) { mut v =>
+        v.col("root", ui.Box { h: .Fill }) { mut v =>
             match s.scene {
                 .Boxes => {
                     raikou.widgets.box().max_width(120.0).build(mut v, "limited") { mut v => block(mut v, "in", 10.0, 10.0) }
@@ -42,6 +42,11 @@ impl ui.App<Msg> for App {
                 .Containers => {
                     raikou.widgets.container().size(.Xs).build(mut v, "narrow") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
                     raikou.widgets.container().size(.Xs).fluid(true).pad(.Xl).build(mut v, "fluid") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                }
+                .Shell => {
+                    raikou.widgets.app_shell().header(50.0).rail(0.0).rail_above(.Sm, 200.0).build(mut v, "shell", raikou.style.Theme.light()) { mut v, _part =>
+                        v.rect("in", ui.Box { h: .Fill })
+                    }
                 }
                 .Grids => {
                     raikou.widgets.simple_grid().cols(2).cols_above(.Sm, 4).gap(.Xl).build(mut v, "simple") { mut v =>
@@ -193,4 +198,15 @@ test "grid cells take their share of twelve columns, and the columns line up bet
     let second = at(wide, "grid/line2/3/in")
     assert near(second.x, 408.0) && near(second.w, 392.0)
     assert near(second.y - at(wide, "grid/line0/0/in").y, 26.0)
+}
+
+test "an app shell fills the window, and its rail needs a wide one" {
+    let wide = drawn_at(.Shell, 800.0)
+    assert at(wide, "shell/header/in") == ui.Rect { x: 0.0, y: 0.0, w: 800.0, h: 49.0 }
+    assert at(wide, "shell/rest/rail/in") == ui.Rect { x: 0.0, y: 50.0, w: 199.0, h: 550.0 }
+    assert at(wide, "shell/rest/main") == ui.Rect { x: 200.0, y: 50.0, w: 600.0, h: 550.0 }
+    assert at(wide, "shell/rest/main/in") == ui.Rect { x: 216.0, y: 66.0, w: 568.0, h: 518.0 }
+    let slim = drawn_at(.Shell, 700.0)
+    assert slim.rect_of(ui.Id.root().child("root").child("shell").child("rest").child("rail")).is_none()
+    assert at(slim, "shell/rest/main").x == 0.0
 }

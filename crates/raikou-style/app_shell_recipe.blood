@@ -1,0 +1,11 @@
+/// How the parts of an AppShell look.
+namespace raikou.style
+
+@derive(Copy, Eq)
+pub struct AppShellLook {
+    pub bg: ui.Color
+    /// The line between two parts.
+    pub line: ui.Color
+}
+
+pub fn app_shell_recipe(t: Theme) -> AppShellLook { AppShellLook { bg: t.bg, line: t.border_subtle } }

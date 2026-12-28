@@ -1,0 +1,67 @@
+namespace playground.app_shell_panel
+
+@derive(Copy)
+pub struct State {
+    pub header: f32 = 60.0
+    pub rail: f32 = 120.0
+    pub pad: raikou.core.ControlSize = .Md
+    pub border: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Header { value: f32 }
+    Rail { value: f32 }
+    Pad { value: raikou.core.ControlSize }
+    Border { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        // The shell fills its parent, which is the window in a real app.
+        raikou.widgets.box().height(.Fixed(260.0)).build(mut v, "window") { mut v =>
+            raikou.widgets.app_shell()
+                .header(s.header).rail(s.rail).pad(s.pad).border(s.border)
+                .build(mut v, "shell", t) { mut v, part =>
+                    let name = match part { .Header => "Header", .Rail => "Rail", .Main => "Main" }
+                    raikou.widgets.label(name).build(mut v, "name", t)
+                }
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "header", t, "Header height", s.header, raikou.playground.Range { min: 0.0, max: 100.0, step: 5.0 }) { value => Msg.Header { value } }
+        raikou.playground.number_control(mut v, "rail", t, "Rail width", s.rail, raikou.playground.Range { min: 0.0, max: 240.0, step: 10.0 }) { value => Msg.Rail { value } }
+        raikou.playground.size_control(mut v, "pad", t, "Padding", s.pad) { value => Msg.Pad { value } }
+        raikou.widgets.switch<Msg>("Lines", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Header { value } => s.header = value
+            .Rail { value } => s.rail = value
+            .Pad { value } => s.pad = value
+            .Border { on } => s.border = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        let shell = raikou.playground.code("raikou.widgets.app_shell()")
+            .option(s.header != 60.0, "header", raikou.playground.number(s.header))
+            .option(true, "rail", raikou.playground.number(s.rail))
+            .variant(true, "pad", raikou.playground.size_name(s.pad))
+            .option(!s.border, "border", "false")
+            .line(".build(mut v, \"shell\", t) { mut v, part =>")
+            .line("    let name = match part { .Header => \"Header\", .Rail => \"Rail\", .Main => \"Main\" }")
+            .line("    raikou.widgets.label(name).build(mut v, \"name\", t)")
+            .line("}").done()
+        raikou.playground.code("raikou.widgets.box().height(.Fixed(260.0)).build(mut v, \"window\") { mut v =>")
+            .line(shell.replace("\n", "\n    ")).below("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { header: 80.0, rail: 0.0, pad: .Xl, border: false } }
+}

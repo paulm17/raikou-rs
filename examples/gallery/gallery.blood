@@ -202,6 +202,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
         v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                shell_section(s, mut v, t)
+                raikou.widgets.divider().label("Table and Tree").build(mut v, "d-8", t)
                 list_section(s, mut v, t)
                 raikou.widgets.divider().label("Tabs and Accordion").build(mut v, "d-7", t)
                 panel_section(s, mut v, t)
@@ -268,6 +270,55 @@ priv fn sample_files() -> Vec<raikou.widgets.TreeNode> {
     ]
     for i in 1..=1000 { out.push(raikou.widgets.tree_node("Picture $i", 1).icon("photo")) }
     out
+}
+
+/// A small app, made of many of the components at once.
+priv fn shell_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.paper().border().height(.Fixed(330.0)).build(mut v, "app", t) { mut v =>
+        // Kept clear of the Paper's border and rounded corners, which the shell would cover.
+        let round = v.style(ui.Style { radius: t.radius - 1.0, clip_children: true })
+        v.col("inside", ui.Box { h: .Fill, pad: ui.Insets.all(1.0) }) { mut v =>
+            v.col("round", ui.Box { h: .Fill, style: round }) { mut v =>
+                raikou.widgets.app_shell().header(52.0).rail(0.0).rail_above(.Md, 170.0).build(mut v, "shell", t) { mut v, part => shell_part(s, mut v, t, part) }
+            }
+        }
+    }
+}
+
+priv fn shell_part(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: raikou.widgets.ShellPart) {
+    match part {
+        .Header => raikou.widgets.box().pad(.Xs).build(mut v, "bar") { mut v =>
+            raikou.widgets.group().gap(.Sm).justify(.SpaceBetween).build(mut v, "row") { mut v =>
+                raikou.widgets.group().gap(.Xs).width(.Hug).build(mut v, "name") { mut v =>
+                    raikou.widgets.theme_icon("cloud.fill").build(mut v, "logo", t)
+                    raikou.widgets.label("Station").weight(.Semibold).build(mut v, "title", t)
+                }
+                raikou.widgets.avatar("Ada Lovelace").size(.Sm).color_from_name().build(mut v, "who", t)
+            }
+        }
+        .Rail => raikou.widgets.box().pad(.Xs).build(mut v, "nav") { mut v =>
+            raikou.widgets.tabs([
+                raikou.widgets.tab("Today").icon("star"), raikou.widgets.tab("Inbox").icon("bell").badge(raikou.widgets.badge("3").size(.Sm).circle())
+                raikou.widgets.tab("Settings").icon("gearshape")
+            ], s.tab % 3).variant(.Pills).vertical().build(mut v, "tabs", t) { index, id => .ShowTab { index, id } }
+        }
+        .Main => raikou.widgets.stack().gap(.Sm).build(mut v, "content") { mut v =>
+            raikou.widgets.title(["Today", "Inbox", "Settings"][s.tab % 3]).level(.H4).build(mut v, "title", t)
+            raikou.widgets.simple_grid().cols(2).gap(.Sm).build(mut v, "cards") { mut v =>
+                for i in 0..2 {
+                    let parts: Vec<raikou.widgets.CardPart> = [raikou.widgets.card_content()]
+                    raikou.widgets.card(move parts).border().pad(.Sm).build(mut v, "$i", t) { mut v, _part =>
+                        raikou.widgets.stack().gap(.Xs).build(mut v, "in") { mut v =>
+                            raikou.widgets.label(["Rain", "Wind"][i]).capitals().size(.Xs).muted().build(mut v, "name", t)
+                            raikou.widgets.label(["12 mm", "24 km/h"][i]).weight(.Bold).size(.Lg).build(mut v, "value", t)
+                        }
+                    }
+                }
+            }
+            raikou.widgets.alert<Msg>("Rain from four o'clock").icon("cloud.fill").build(mut v, "news", t)
+            raikou.widgets.pagination(3, (s.page - 1) % 3 + 1).size(.Sm).build(mut v, "pages", t) { page => .GoTo { page } }
+        }
+    }
 }
 
 priv const TEAM: [(str, str, str, raikou.style.Hue); 3] = [

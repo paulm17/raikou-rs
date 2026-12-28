@@ -321,3 +321,12 @@ test "keyboard focus stays in the list while its rows come and go" {
     assert w.focused() == body()
     assert app.rows.selected == .Some(32)
 }
+
+test "a badge and icon don't squeeze the label in a column of tabs" {
+    let w = opened(App { vertical: true })
+    let content = tab(2).child("content")
+    assert rect(w, content.child("label")).h == rect(w, tab(0).child("content").child("label")).h
+    // The gap after the label, the space, and the gap after that.
+    let label = rect(w, content.child("label"))
+    assert rect(w, content.child("badge")).x >= label.x + label.w + 19.9
+}

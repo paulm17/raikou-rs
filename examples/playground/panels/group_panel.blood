@@ -23,7 +23,7 @@ impl raikou.widgets.OverlayMsg for Msg {
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        let widths: [f32; 4] = [90.0, 120.0, 90.0, 150.0]
+        let widths: [f32; 4] = [100.0, 120.0, 100.0, 150.0]
         raikou.widgets.group()
             .gap(s.gap).justify(s.justify)
             .build_wrapped(mut v, "group", s.room, widths) { mut v, i =>
@@ -49,7 +49,7 @@ impl raikou.playground.Panel<Msg> for State {
     }
 
     fn code(s: State) -> str {
-        raikou.playground.code("let widths: [f32; 4] = [90.0, 120.0, 90.0, 150.0]")
+        raikou.playground.code("let widths: [f32; 4] = [100.0, 120.0, 100.0, 150.0]")
             .below("raikou.widgets.group()")
             .variant(true, "gap", raikou.playground.size_name(s.gap))
             .variant(s.justify != .Start, "justify", raikou.playground.name_of(JUSTIFIES, s.justify))

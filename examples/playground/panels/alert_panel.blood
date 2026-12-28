@@ -12,18 +12,24 @@ pub struct State {
     pub radius: raikou.core.ControlSize = .Md
     pub with_icon: bool = true
     pub closable: bool = true
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("alert floats")
 }
 
 @derive(Eq)
 pub enum Msg {
     Message { text: str }
     Title { text: str }
-    Variant { value: raikou.style.Variant, id: ui.Id }
+    Variant { value: raikou.style.Variant }
     Hue { value: raikou.style.Hue }
     Radius { value: raikou.core.ControlSize }
     WithIcon { on: bool }
     Closable { on: bool }
     Closed
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -38,28 +44,26 @@ impl raikou.playground.Panel<Msg> for State {
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.text_input<Msg>("Message", s.message).build(mut v, "message", t) { move text => .Message { text } }
         raikou.widgets.text_input<Msg>("Title", s.title).build(mut v, "title", t) { move text => .Title { text } }
-        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.list_control(mut v, "variant", t, s.floats, "Variant", VARIANTS, s.variant) { value => Msg.Variant { value } }
         raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Icon", s.with_icon).on_change { on => .WithIcon { on } }.build(mut v, "with_icon", t)
         raikou.widgets.switch<Msg>("Can be closed", s.closable).on_change { on => .Closable { on } }.build(mut v, "closable", t)
     }
 
-    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
 
     fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         match move msg {
             .Message { text } => s.message = text
             .Title { text } => s.title = text
-            .Variant { value, id } => {
-                s.variant = value
-                raikou.widgets.move_focus(id, mut cmds)
-            }
+            .Variant { value } => s.variant = value
             .Hue { value } => s.hue = value
             .Radius { value } => s.radius = value
             .WithIcon { on } => s.with_icon = on
             .Closable { on } => s.closable = on
             .Closed => {}
+            .Float { change } => s.floats.apply(change, mut cmds)
         }
     }
 
