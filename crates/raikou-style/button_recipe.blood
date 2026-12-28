@@ -139,3 +139,15 @@ priv fn veiled(t: Theme, bg: ui.Color) -> ui.Color {
     }
     if bg.a > 0.0 { ui.Color.over_srgb(bg, veil, 0.15) } else { veil.with_alpha(0.15) }
 }
+
+/// Height in points. Compact buttons fit beside text.
+pub fn button_height(size: raikou.core.ControlSize, compact: bool) -> f32 {
+    if !compact { return size.height() }
+    match size { .Xs => 22.0, .Sm => 26.0, .Md => 30.0, .Lg => 34.0, .Xl => 40.0 }
+}
+
+/// Padding on the left and right of the label.
+pub fn button_padding_x(size: raikou.core.ControlSize, compact: bool) -> f32 {
+    if !compact { return size.padding_x() }
+    match size { .Xs => 7.0, .Sm => 8.0, .Md => 10.0, .Lg => 12.0, .Xl => 14.0 }
+}

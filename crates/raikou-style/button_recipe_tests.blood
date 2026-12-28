@@ -76,3 +76,15 @@ test "a loading indicator doesn't spin with reduced motion" {
     assert raikou.style.loading_indicator_recipe(ink, 36.0, false).drift is .Spin { .. }
     assert raikou.style.loading_indicator_recipe(ink, 36.0, true).drift is .Breathe { .. }
 }
+
+test "compact buttons are Mantine's sizes, and others keep the ladder's" {
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    let heights: [f32; 5] = [22.0, 26.0, 30.0, 34.0, 40.0]
+    let paddings: [f32; 5] = [7.0, 8.0, 10.0, 12.0, 14.0]
+    for i in 0..5 {
+        assert raikou.style.button_height(sizes[i], true) == heights[i]
+        assert raikou.style.button_padding_x(sizes[i], true) == paddings[i]
+        assert raikou.style.button_height(sizes[i], false) == sizes[i].height()
+        assert raikou.style.button_padding_x(sizes[i], false) == sizes[i].padding_x()
+    }
+}

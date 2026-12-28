@@ -395,6 +395,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .color(.Teal)
         .size(.Lg)
         .radius(.Xl)
+        .compact(true)
         .disabled(true)
         .loading(true)
         .on_click(.Clicked)
@@ -1669,8 +1670,8 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     let items: Vec<raikou.widgets.Tab> = [
         raikou.widgets.tab("Gallery").icon("photo")
-        raikou.widgets.tab("Messages").icon("bubble.left")
-        raikou.widgets.tab("Settings").icon("gearshape")
+        raikou.widgets.tab("Messages").icon("bubble.left").badge(raikou.widgets.badge("3").size(.Sm).circle())
+        raikou.widgets.tab("Settings").icon("gearshape").right_icon("lock")
     ]
     raikou.widgets.tabs(move items, s.active)
         .color(.Teal)

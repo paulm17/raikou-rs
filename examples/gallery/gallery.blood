@@ -263,8 +263,8 @@ priv fn list_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 priv fn sample_tabs() -> Vec<raikou.widgets.Tab> {
     [
-        raikou.widgets.tab("Gallery").icon("photo"), raikou.widgets.tab("Messages").icon("bubble.left")
-        raikou.widgets.tab("Settings").icon("gearshape"), raikou.widgets.tab("Off").disabled(true)
+        raikou.widgets.tab("Gallery").icon("photo"), raikou.widgets.tab("Messages").icon("bubble.left").badge(raikou.widgets.badge("3").color(.Red).size(.Sm).circle())
+        raikou.widgets.tab("Settings").icon("gearshape").right_icon("lock"), raikou.widgets.tab("Off").disabled(true)
     ]
 }
 
@@ -527,6 +527,11 @@ priv fn button_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 .Cancelled => "Cancelled"
             }
             raikou.widgets.label(answer).size(.Sm).muted().build(mut v, "answer", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "compact") { mut v =>
+            for size in [raikou.core.ControlSize.Xs, .Sm, .Md, .Lg, .Xl] {
+                raikou.widgets.button<Msg>("Compact").size(size).compact(true).on_click(.Clicked).build(mut v, "$size", t)
+            }
         }
         raikou.widgets.button<Msg>("").variant(.Outline).width(.Fill).size(.Lg).on_click(.Clicked)
             .build_content(mut v, "custom", t) { mut v, move ink =>

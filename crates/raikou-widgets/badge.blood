@@ -61,3 +61,17 @@ pub fn Badge.build<M>(move b: Badge, mut v: ui.View<M>, key: str, t: raikou.styl
         if !b.right_icon.is_empty() { icon(b.right_icon).points(icon_size).ink(look.ink).build(mut v, "right", t) }
     }
 }
+
+/// The width it takes when nothing limits it.
+fn Badge.natural_width<M>(b: Badge, mut v: ui.View<M>) -> f32 {
+    let height = raikou.style.badge_height(b.size)
+    if b.circle { return height }
+    if b.width is .Fixed(pt) { return pt }
+    let font_size = raikou.style.badge_font_size(b.size)
+    let gap = if b.variant == .Dot { height / 3.4 } else { raikou.core.ControlSize.Xs.spacing() / 2.0 }
+    let w = v.measure_text(std.text.upper(b.label), ui.Font.sized(font_size, ui.FACE_BOLD)).ceil() + raikou.style.badge_padding_x(b.size) * 2.0
+    if b.variant == .Dot { w += gap * 2.0 }
+    if !b.left_icon.is_empty() { w += font_size + 1.0 + gap }
+    if !b.right_icon.is_empty() { w += font_size + 1.0 + gap }
+    w
+}

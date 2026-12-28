@@ -4,6 +4,8 @@ namespace raikou.widgets
 pub struct Tab {
     pub label: str
     pub icon: str = ""
+    pub right_icon: str = ""
+    pub badge: Option<Badge> = .None
     pub disabled: bool = false
 }
 
@@ -11,6 +13,12 @@ pub fn tab(label: str) -> Tab { Tab { label: label.clone() } }
 
 /// An SF Symbol before the label.
 pub fn Tab.icon(move b: Tab, symbol: str) -> Tab { Tab { icon: symbol.clone(), ..b } }
+
+/// An SF Symbol after the label.
+pub fn Tab.right_icon(move b: Tab, symbol: str) -> Tab { Tab { right_icon: symbol.clone(), ..b } }
+
+/// A Badge after the label, such as a count. Screen readers say it after the label.
+pub fn Tab.badge(move b: Tab, move badge: Badge) -> Tab { Tab { badge: .Some(move badge), ..b } }
 
 pub fn Tab.disabled(move b: Tab, disabled: bool) -> Tab { Tab { disabled, ..b } }
 
@@ -65,7 +73,10 @@ pub fn Tabs.build<M>(move b: Tabs, mut v: ui.View<M>, key: str, t: raikou.style.
     if b.vertical {
         for i in 0..count {
             let w = v.measure_text(b.items[i].label, ui.Font.sized(14.0, ui.FACE_REGULAR)) + 34.0 + line
-            let full = if b.items[i].icon.is_empty() { w } else { w + 26.0 }
+            let full = w
+            if !b.items[i].icon.is_empty() { full += 26.0 }
+            if !b.items[i].right_icon.is_empty() { full += 26.0 }
+            if b.items[i].badge is .Some(badge) { full += badge.natural_width(mut v) + 10.0 }
             if full > widest { widest = full }
         }
     }
@@ -87,6 +98,11 @@ pub fn Tabs.build<M>(move b: Tabs, mut v: ui.View<M>, key: str, t: raikou.style.
         })
         if !item.icon.is_empty() { icon(item.icon).points(16.0).ink(look.ink).build(mut v, "icon", t) }
         v.text("label", item.label, label_st)
+        let has_right = !item.right_icon.is_empty() || item.badge.is_some()
+        // In a column of tabs, what is on the right lines up at the right.
+        if b.vertical && has_right { v.rect("space", ui.Box { h: .Fixed(0.0) }) }
+        if item.badge is .Some(badge) { badge.clone().build(mut v, "badge", t) }
+        if !item.right_icon.is_empty() { icon(item.right_icon).points(16.0).ink(look.ink).build(mut v, "right", t) }
         v.end(move content)
         if state.active && line > 0.0 {
             let bar = v.style(ui.Style { bg: .Some(look.bar) })

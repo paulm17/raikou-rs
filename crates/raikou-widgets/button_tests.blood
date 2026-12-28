@@ -146,6 +146,31 @@ test "size sets the height, and loading keeps the width" {
     assert rect(w, "save") == before
 }
 
+@derive(Copy)
+priv struct Compact {}
+
+impl ui.App<Msg> for Compact {
+    fn draw(_s: Compact, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            for compact in [false, true] {
+                raikou.widgets.button<Msg>("Save").compact(compact).on_click(.Save).build(mut v, "$compact", t)
+            }
+        }
+    }
+    fn on(mut _s: Compact, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+test "a compact button is shorter and narrower" {
+    let w = ui.Scene.open<Msg>(64, 400.0, 300.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(Compact {}, mut shell, ui.OutlineText {})
+    let plain = rect(w, "false")
+    let compact = rect(w, "true")
+    assert compact.h == 26.0
+    assert plain.w - compact.w == 20.0
+}
+
 test "screen readers get a role, a name and the disabled state" {
     let app = App { loading: true }
     let w = opened(app)

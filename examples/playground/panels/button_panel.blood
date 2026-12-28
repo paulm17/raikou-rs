@@ -7,6 +7,7 @@ pub struct State {
     pub hue: raikou.style.Hue = .Blue
     pub size: raikou.core.ControlSize = .Sm
     pub radius: raikou.core.ControlSize = .Md
+    pub compact: bool = false
     pub disabled: bool = false
     pub loading: bool = false
     pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("button floats")
@@ -19,6 +20,7 @@ pub enum Msg {
     Color { value: raikou.style.Hue }
     Size { value: raikou.core.ControlSize }
     Radius { value: raikou.core.ControlSize }
+    Compact { on: bool }
     Disabled { on: bool }
     Loading { on: bool }
     Float { change: raikou.widgets.OverlayChange<Msg> }
@@ -31,7 +33,7 @@ impl raikou.widgets.OverlayMsg for Msg {
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         let b = raikou.widgets.button<Msg>("Button")
-            .variant(s.variant).color(s.hue).size(s.size).radius(s.radius).disabled(s.disabled)
+            .variant(s.variant).color(s.hue).size(s.size).radius(s.radius).compact(s.compact).disabled(s.disabled)
             .loading(s.loading)
         b.on_click(.Clicked)
             .build(mut v, "button", t)
@@ -42,6 +44,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Compact", s.compact).on_change { on => .Compact { on } }.build(mut v, "compact", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
         raikou.widgets.switch<Msg>("Loading", s.loading).on_change { on => .Loading { on } }.build(mut v, "loading", t)
     }
@@ -55,6 +58,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Color { value } => s.hue = value
             .Size { value } => s.size = value
             .Radius { value } => s.radius = value
+            .Compact { on } => s.compact = on
             .Disabled { on } => s.disabled = on
             .Loading { on } => s.loading = on
             .Float { change } => s.floats.apply(change, mut cmds)
@@ -67,6 +71,7 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .option(s.compact, "compact", "true")
             .option(s.disabled, "disabled", "true")
             .option(s.loading, "loading", "true")
             .line(".on_click(.Clicked)")
@@ -75,5 +80,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { variant: .Light, hue: .Teal, size: .Lg, radius: .Xl, disabled: true, loading: true } }
+    fn changed(_s: State) -> State { State { variant: .Light, hue: .Teal, size: .Lg, radius: .Xl, disabled: true, loading: true, compact: true } }
 }

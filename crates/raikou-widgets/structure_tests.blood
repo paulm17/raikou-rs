@@ -33,7 +33,7 @@ impl ui.App<Msg> for App {
     fn draw(s: App, mut v: ui.View<Msg>) {
         let t = raikou.style.Theme.light()
         v.col("root", ui.Box { h: .Fill }) { mut v =>
-            let items: Vec<raikou.widgets.Tab> = [raikou.widgets.tab("One"), raikou.widgets.tab("Two").disabled(true), raikou.widgets.tab("Three")]
+            let items: Vec<raikou.widgets.Tab> = [raikou.widgets.tab("One"), raikou.widgets.tab("Two").disabled(true), raikou.widgets.tab("Three").badge(raikou.widgets.badge("7")).right_icon("star")]
             let tabs = raikou.widgets.tabs(move items, s.tab)
             let shaped = if s.vertical { tabs.vertical() } else { tabs }
             shaped.build(mut v, "tabs", t) { index, id => .Tab { index, id } }
@@ -133,13 +133,17 @@ test "tabs open with a click, and the arrow keys move, skip disabled tabs and go
     assert app.tab == 0
     press(mut w, mut app, .End)
     assert app.tab == 2
-    assert w.a11y.speak(tab(2)) == "Three, button, selected"
+    assert w.a11y.speak(tab(2)) == "Three 7, button, selected"
 }
 
 test "vertical tabs use up and down" {
     let app = App { vertical: true }
     let w = opened(app)
     assert rect(w, tab(2)).y > rect(w, tab(0)).y && rect(w, tab(2)).w == rect(w, tab(0)).w
+    // The badge and icon end where the tab's padding starts.
+    let icon = rect(w, tab(2).child("content").child("right"))
+    let edge = rect(w, tab(2))
+    assert (edge.x + edge.w - icon.x - icon.w - 16.0).abs() < 2.1
     click(mut w, mut app, tab(0))
     press(mut w, mut app, .Right)
     assert app.tab == 0
