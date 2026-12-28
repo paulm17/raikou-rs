@@ -1,0 +1,86 @@
+/// CopyButton: copies something, and shows a tick for a moment.
+///
+/// `ui` lets only the window loop write to the clipboard, so the app keeps a `CopyState` and its
+/// loop writes what was copied:
+///
+/// ```blood
+/// .Copy => s.link.keep("https://mantine.dev", mut cmds, .CopyDone)
+/// .CopyDone => s.link.done()
+///
+/// // In the window loop:
+/// if s.link.take() is .Some(text) { let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), text) }
+/// ```
+namespace raikou.widgets
+
+/// What was copied, until the window loop takes it, and whether to show the tick.
+@derive(Eq)
+pub struct CopyState {
+    waiting: Option<str> = .None
+    /// Timers still running. `ui` can't cancel one, so the tick stays until the last is done.
+    timers: u64 = 0
+}
+
+/// Remembers `text` for the window loop, and sends `done` after a second.
+pub fn CopyState.keep<M>(mut s: CopyState, text: str, mut cmds: ui.Cmds<M>, move done: M) {
+    s.waiting = .Some(text.clone())
+    s.timers += 1
+    cmds.after(std.time.millis(1000), move done)
+}
+
+pub fn CopyState.done(mut s: CopyState) { if s.timers > 0 { s.timers -= 1 } }
+
+/// Something was copied a moment ago.
+pub fn CopyState.copied(s: CopyState) -> bool { s.timers > 0 }
+
+/// What to write to the clipboard, once.
+pub fn CopyState.take(mut s: CopyState) -> Option<str> { std.mem.replace(mut s.waiting, .None) }
+
+pub struct CopyButton<M> {
+    pub copied: bool
+    pub label: str = "Copy"
+    pub copied_label: str = "Copied"
+    pub icon_only: bool = false
+    pub variant: raikou.style.Variant = .Filled
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+/// `copied` shows the tick. Pass it `CopyState.copied`.
+pub fn copy_button<M>(copied: bool) -> CopyButton<M> { CopyButton { copied } }
+
+/// The label before and after a click. Starts as "Copy" and "Copied".
+pub fn CopyButton.labels<M>(move b: CopyButton<M>, before: str, after: str) -> CopyButton<M> {
+    CopyButton { label: before.clone(), copied_label: after.clone(), ..b }
+}
+
+/// Only an icon. Screen readers still say the label.
+pub fn CopyButton.icon_only<M>(move b: CopyButton<M>) -> CopyButton<M> { CopyButton { icon_only: true, ..b } }
+
+pub fn CopyButton.variant<M>(move b: CopyButton<M>, variant: raikou.style.Variant) -> CopyButton<M> { CopyButton { variant, ..b } }
+
+/// The colour before a click. After it the button is teal.
+pub fn CopyButton.color<M>(move b: CopyButton<M>, hue: raikou.style.Hue) -> CopyButton<M> { CopyButton { hue, ..b } }
+
+pub fn CopyButton.size<M>(move b: CopyButton<M>, size: raikou.core.ControlSize) -> CopyButton<M> { CopyButton { size, ..b } }
+
+pub fn CopyButton.radius<M>(move b: CopyButton<M>, size: raikou.core.ControlSize) -> CopyButton<M> { CopyButton { radius: .Some(size), ..b } }
+
+pub fn CopyButton.disabled<M>(move b: CopyButton<M>, disabled: bool) -> CopyButton<M> { CopyButton { disabled, ..b } }
+
+pub fn CopyButton.on_copy<M>(move b: CopyButton<M>, move msg: M) -> CopyButton<M> { CopyButton { click: .Some(move msg), ..b } }
+
+pub fn CopyButton.build<M: std.Clone>(move b: CopyButton<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let CopyButton { copied, label, copied_label, icon_only, variant, hue, size, radius, disabled, click } = move b
+    let words = if copied { copied_label } else { label }
+    let symbol = if copied { "checkmark" } else { "doc.on.doc" }
+    let color: raikou.style.Hue = if copied { .Teal } else { hue }
+    if icon_only {
+        ActionIcon<M> { symbol: symbol.clone(), label: move words, variant, hue: color, size, radius, disabled, click: move click }.build(mut v, key, t)
+    } else {
+        Button<M> { label: move words, left_icon: symbol.clone(), variant, hue: color, size, radius, disabled, click: move click }.build(mut v, key, t)
+    }
+}

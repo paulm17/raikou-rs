@@ -25,6 +25,7 @@ pub fn main() -> u8 {
                 raikou.system.take_keyboard()
                 r.invalidate(ui.app.MAIN)
             }
+            if s.copy_button.link.take() is .Some(text) { let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), text) }
             if !s.to_copy.is_empty() {
                 let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), s.to_copy)
                 s.to_copy = ""

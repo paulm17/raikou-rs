@@ -1,0 +1,78 @@
+namespace playground.copy_button_panel
+
+const VARIANTS: [(str, raikou.style.Variant); 4] = [("Filled", .Filled), ("Light", .Light), ("Outline", .Outline), ("Default", .Default)]
+
+pub struct State {
+    /// The window loop writes what was copied to the clipboard.
+    pub link: raikou.widgets.CopyState = raikou.widgets.CopyState {}
+    pub icon_only: bool = false
+    pub variant: raikou.style.Variant = .Filled
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Md
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Copy
+    CopyDone
+    IconOnly { on: bool }
+    Variant { value: raikou.style.Variant, id: ui.Id }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.copy_button<Msg>(s.link.copied()).variant(s.variant).color(s.hue).size(s.size).radius(s.radius).disabled(s.disabled)
+        if s.icon_only { b = b.icon_only() }
+        b.on_copy(.Copy)
+            .build(mut v, "copy", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Icon only", s.icon_only).on_change { on => .IconOnly { on } }.build(mut v, "icon_only", t)
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Copy => s.link.keep("https://mantine.dev", mut cmds, .CopyDone)
+            .CopyDone => s.link.done()
+            .IconOnly { on } => s.icon_only = on
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.copy_button<Msg>(s.link.copied())")
+            .option(s.icon_only, "icon_only", "")
+            .variant(s.variant != .Filled, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .option(s.disabled, "disabled", "true")
+            .line(".on_copy(.Copy)")
+            .line(".build(mut v, \"copy\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { icon_only: true, variant: .Outline, hue: .Teal, size: .Lg, radius: .Xl, disabled: true } }
+}

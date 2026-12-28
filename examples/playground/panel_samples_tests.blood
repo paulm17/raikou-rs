@@ -1174,6 +1174,53 @@ test "the code shown for playground.context_menu_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.copy_button_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.copy_button<Msg>(s.link.copied())
+        .on_copy(.Copy)
+        .build(mut v, "copy", t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.copy_button<Msg>(s.link.copied())
+        .icon_only()
+        .variant(.Outline)
+        .color(.Teal)
+        .size(.Lg)
+        .radius(.Xl)
+        .disabled(true)
+        .on_copy(.Copy)
+        .build(mut v, "copy", t)
+}
+
+
+test "the code shown for playground.copy_button_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.date_input_panel
 
 priv struct Page {

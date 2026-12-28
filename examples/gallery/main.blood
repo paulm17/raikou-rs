@@ -2,7 +2,7 @@ namespace gallery
 
 /// Opens the component gallery. Returns `0` on a clean exit, `2` if no window could be opened.
 ///
-/// It runs its own window loop, not `ui.app.run`, because uploading a picture and the file picker need it.
+/// It runs its own window loop, not `ui.app.run`, because uploading a picture, the clipboard and the file picker need it.
 pub fn main() -> u8 {
     provide { ui.WindowHost, raikou.system.Settings, ui.desktop.Host.Live } {
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
@@ -18,6 +18,7 @@ pub fn main() -> u8 {
                 s.picture = ui.ImageId { raw: raw.to_u32() }
                 r.invalidate(ui.app.MAIN)
             }
+            if s.newer.copy.take() is .Some(text) { let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), text) }
             if s.form.asked {
                 s.form.asked = false
                 let picked = try ui.desktop.open_files(ui.desktop.OpenFileOptions { allows_multiple: true })

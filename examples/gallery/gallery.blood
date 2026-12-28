@@ -324,6 +324,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 history_section(mut v, t)
                 raikou.widgets.divider().label("NavLink").build(mut v, "d0-nav", t)
                 nav_section(s.newer, mut v, t)
+                raikou.widgets.divider().label("CopyButton").build(mut v, "d0-copy", t)
+                copy_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
                 raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)

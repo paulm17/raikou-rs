@@ -53,18 +53,21 @@ pub struct More {
     /// The active link, and whether the ones inside another are shown.
     pub link: u64 = 0
     pub links_open: bool = true
+    pub copy: raikou.widgets.CopyState = raikou.widgets.CopyState {}
 }
 
 @derive(Copy, Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone }
 
-fn change_more(mut s: More, move msg: MoreMsg, mut _cmds: ui.Cmds<Msg>) {
+fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Topic { option } => raikou.widgets.toggle_option(mut s.topics, option)
         .Plan { option } => s.plan = option
         .RemovePill { index } => raikou.widgets.toggle_option(mut s.pills, index)
         .Link { index } => s.link = index
         .FoldLinks => s.links_open = !s.links_open
+        .Copy => s.copy.keep("Copied from Raikou", mut cmds, .More { change: .CopyDone })
+        .CopyDone => s.copy.done()
     }
 }
 
@@ -130,5 +133,14 @@ fn nav_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
             raikou.widgets.nav_link<Msg>("Teal and round").color(.Teal).radius(.Md).active(true).on_click(.More { change: .Link { index: 3 } }).build(mut v, "teal", t)
         }
         raikou.widgets.nav_link<Msg>("Can't be opened").left_icon("nosign").disabled(true).on_click(.Clicked).build(mut v, "off", t)
+    }
+}
+
+fn copy_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Sm).build(mut v, "copy") { mut v =>
+        raikou.widgets.copy_button<Msg>(s.copy.copied()).on_copy(.More { change: .Copy }).build(mut v, "words", t)
+        raikou.widgets.copy_button<Msg>(true).on_copy(.More { change: .Copy }).build(mut v, "copied", t)
+        raikou.widgets.copy_button<Msg>(s.copy.copied()).icon_only().variant(.Subtle).color(.Gray).on_copy(.More { change: .Copy }).build(mut v, "icon", t)
+        raikou.widgets.copy_button<Msg>(true).icon_only().variant(.Subtle).on_copy(.More { change: .Copy }).build(mut v, "icon copied", t)
     }
 }

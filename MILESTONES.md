@@ -526,6 +526,7 @@ One commit for each step
 - Pill: a small label with an optional cross; MultiSelect now draws its choices with it, exactly as before. Chip: a rounded button that is on or off. ChipGroup: one or several of a set.
 - Indicator: a dot or a count over any edge or corner. Breadcrumbs: links in a line. Timeline: events joined by a line, with the ones reached in colour.
 - NavLink: a sidebar link with an icon, a description, text or an icon on the right, and links inside it.
+- CopyButton: asks the app to copy something, then shows a tick for a second. Words and an icon, or an icon alone.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -535,6 +536,7 @@ One commit for each step
 - **A Pill in dark** is one shade lighter than Mantine's, which has the page's own colour there and can't be seen.
 - **An Indicator** can't pulse, because a window with something moving in it never goes idle. Its dot is cut off by a ScrollArea or anything else that clips.
 - **A Timeline** has its line on the left only, and always solid.
+- **A CopyButton can't copy by itself.** `ui` lets only the window loop write to the clipboard, so the app adds one line there. Its comment shows the line.
 
 ## Checking a milestone
 

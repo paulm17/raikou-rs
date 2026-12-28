@@ -1,0 +1,61 @@
+namespace raikou.widgets.copy_button_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Copy, Done }
+
+priv struct App { copy: raikou.widgets.CopyState = raikou.widgets.CopyState {} }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+            raikou.widgets.copy_button<Msg>(s.copy.copied()).labels("Copy link", "Link copied").on_copy(.Copy).build(mut v, "words", t)
+            raikou.widgets.copy_button<Msg>(s.copy.copied()).icon_only().on_copy(.Copy).build(mut v, "icon", t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg { .Copy => s.copy.keep("the link", mut cmds, .Done), .Done => s.copy.done() }
+    }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, key: str) {
+    let .Some(r) = w.rect_of(id(key)) else { assert false; return }
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn wait(mut w: ui.Scene<Msg>, mut app: App, ms: u64) {
+    w.input(mut app, .Tick { now_ns: w.now_ns + ms * 1_000_000 })
+    step(mut w, app)
+}
+
+test "a click hands the text over once, and shows a tick for a second" {
+    let app = App {}
+    let w = ui.Scene.open<Msg>(128, 400.0, 200.0)
+    w.now_ns = 1_000_000_000
+    step(mut w, app)
+    assert w.a11y.speak(id("words")).contains("Copy link")
+    click(mut w, mut app, "words")
+    assert app.copy.take() == .Some("the link") && app.copy.take() == .None
+    assert w.a11y.speak(id("words")).contains("Link copied")
+    assert w.a11y.speak(id("icon")).contains("Copied")
+    wait(mut w, mut app, 900)
+    assert app.copy.copied()
+    // A second click starts the second again.
+    click(mut w, mut app, "icon")
+    wait(mut w, mut app, 200)
+    assert app.copy.copied()
+    wait(mut w, mut app, 900)
+    assert !app.copy.copied() && w.a11y.speak(id("words")).contains("Copy link")
+}
