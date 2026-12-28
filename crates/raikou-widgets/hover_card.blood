@@ -1,0 +1,57 @@
+/// HoverCard: a panel that opens while the pointer or the keyboard is on a control, such as a
+/// preview of a person's profile. Unlike a Popover it doesn't stop the page from being used.
+///
+/// Open it with `trigger().hover_card(name)`, and draw it inside `window_root`, after the page.
+/// The keyboard can open it but not move into it, so put nothing in it that is found nowhere else.
+namespace raikou.widgets
+
+pub struct HoverCard {
+    pub panel: Popover
+}
+
+/// `name` is the one its trigger opens.
+pub fn hover_card(name: str) -> HoverCard { HoverCard { panel: popover(name) } }
+
+/// Width in points.
+pub fn HoverCard.width(move b: HoverCard, width: f32) -> HoverCard { HoverCard { panel: (move b.panel).width(width) } }
+
+/// The side it opens on, unless there is more room on the other.
+pub fn HoverCard.side(move b: HoverCard, side: raikou.core.Side) -> HoverCard { HoverCard { panel: (move b.panel).side(side) } }
+
+pub fn HoverCard.align(move b: HoverCard, align: raikou.core.Align) -> HoverCard { HoverCard { panel: (move b.panel).align(align) } }
+
+pub fn HoverCard.radius(move b: HoverCard, size: raikou.core.ControlSize) -> HoverCard { HoverCard { panel: (move b.panel).radius(size) } }
+
+/// Space between the things in it.
+pub fn HoverCard.gap(move b: HoverCard, size: raikou.core.ControlSize) -> HoverCard { HoverCard { panel: (move b.panel).gap(size) } }
+
+/// Roughly how tall the content is. It decides when to open on the other side.
+pub fn HoverCard.expected_height(move b: HoverCard, height: f32) -> HoverCard { HoverCard { panel: (move b.panel).expected_height(height) } }
+
+/// Adds an arrow, with the same limit as a Popover's.
+pub fn HoverCard.arrow(move b: HoverCard) -> HoverCard { HoverCard { panel: (move b.panel).arrow() } }
+
+/// Draws nothing while closed.
+pub fn HoverCard.build<M: std.Clone + OverlayMsg>(move b: HoverCard, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
+    let .Some(card) = o.card else { return }
+    if !card.shown || card.name != b.panel.name { return }
+    // Clicks beside the panel go straight through to the page.
+    let st = v.style(ui.Style { overlay: true, blocks_input: false, ..fading() })
+    let layer = v.open_stack("hover card ${b.panel.name}", ui.Box { h: .Fill, style: st })
+    v.key(.Escape, ui.Mods {}, o.msg(OverlayChange.HideCard))
+    let open = b.panel.open_beside(mut v, t, card.anchor, ui.Id.none())
+    body(mut v)
+    let OpenBeside { inside, at, look } = move open
+    let OpenPanel { spot, panel } = move inside
+    v.end(move panel)
+    v.on_input { move ev =>
+        match ev.kind {
+            .Move if !card.over => ui.Reply.Send(o.msg(OverlayChange.PointAt { card: HoverState { over: true, ..card.clone() } }))
+            .Leave => .Send(o.msg(OverlayChange.PointAway { owner: card.owner, pointer: true }))
+            _ => .Pass
+        }
+    }
+    v.end(move spot)
+    b.panel.arrow_at(mut v, card.anchor, at, look)
+    v.end(move layer)
+}

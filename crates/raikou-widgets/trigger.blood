@@ -1,4 +1,4 @@
-/// Trigger: makes a control show a tooltip, or open a popover, modal, menu or context menu.
+/// Trigger: makes a control show a tooltip or HoverCard, or open a popover, modal, menu or context menu.
 ///
 /// Attach it straight after building the control:
 ///
@@ -12,6 +12,12 @@ pub struct Trigger<M> {
     pub context_menu: Vec<MenuItem<M>> = []
     pub tooltip: str = ""
     pub tooltip_side: raikou.core.Side = .Top
+    /// Name of the HoverCard it shows.
+    pub hover_card: str = ""
+    /// Milliseconds before the HoverCard opens.
+    pub open_after: u64 = 0
+    /// Milliseconds before it closes.
+    pub close_after: u64 = 150
 }
 
 pub fn trigger<M>() -> Trigger<M> { Trigger {} }
@@ -33,6 +39,14 @@ pub fn Trigger.tooltip<M>(move b: Trigger<M>, text: str) -> Trigger<M> { Trigger
 
 pub fn Trigger.tooltip_side<M>(move b: Trigger<M>, side: raikou.core.Side) -> Trigger<M> { Trigger { tooltip_side: side, ..b } }
 
+/// Shows the HoverCard with this name while the pointer or the keyboard is on the control, in place
+/// of any tooltip.
+pub fn Trigger.hover_card<M>(move b: Trigger<M>, name: str) -> Trigger<M> { Trigger { hover_card: name.clone(), ..b } }
+
+/// Milliseconds before the HoverCard opens, and before it closes. Starts as 0 and 150. The second
+/// gives the pointer time to cross from the control to the card.
+pub fn Trigger.hover_delay<M>(move b: Trigger<M>, open: u64, close: u64) -> Trigger<M> { Trigger { open_after: open, close_after: close, ..b } }
+
 /// `key` is the key the control was just built with. Skip this for a disabled control.
 pub fn Trigger.attach<M: std.Clone + OverlayMsg>(move b: Trigger<M>, mut v: ui.View<M>, key: str, o: Overlays<M>) {
     let owner = v.scope_id().child(key)
@@ -40,8 +54,9 @@ pub fn Trigger.attach<M: std.Clone + OverlayMsg>(move b: Trigger<M>, mut v: ui.V
     // A press from a screen reader doesn't say where the control is.
     if opens { v.on_click(o.msg(OverlayChange.Open { layer: b.layer(owner, ui.Rect.zero()) })) }
     v.on_input { move ev =>
+        if !b.hover_card.is_empty() && !o.any_open() && b.hover(owner, ev, o) is .Some(change) { return .Send(o.msg(move change)) }
         let mine = o.shows_tip(owner)
-        let show = !b.tooltip.is_empty() && !mine && !o.any_open()
+        let show = !b.tooltip.is_empty() && b.hover_card.is_empty() && !mine && !o.any_open()
         match ev.kind {
             .Down { button: .Left, .. } if opens => ui.Reply.Send(o.msg(OverlayChange.Open { layer: b.layer(owner, ev.rect) }))
             .Down { button: .Right, .. } if !b.context_menu.is_empty() =>
@@ -61,6 +76,19 @@ pub fn Trigger.attach<M: std.Clone + OverlayMsg>(move b: Trigger<M>, mut v: ui.V
             .Leave | .Blur if mine => .Send(o.msg(OverlayChange.HideTip { owner }))
             _ => .Pass
         }
+    }
+}
+
+/// What the pointer or keyboard coming or going means for the HoverCard.
+priv fn Trigger.hover<M>(b: Trigger<M>, owner: ui.Id, ev: ui.InputEvent, o: Overlays<M>) -> Option<OverlayChange<M>> {
+    let (over, focused) = match o.card { .Some(card) if card.owner == owner => (card.over, card.focused), _ => (false, false) }
+    let card = HoverState { name: b.hover_card.clone(), owner, anchor: ev.rect, open_after: b.open_after, close_after: b.close_after }
+    match ev.kind {
+        .Move if !over => .Some(OverlayChange.PointAt { card: HoverState { over: true, ..card } })
+        .Focus if !focused => .Some(OverlayChange.PointAt { card: HoverState { focused: true, ..card } })
+        .Leave if over || focused => .Some(OverlayChange.PointAway { owner, pointer: true })
+        .Blur if over || focused => .Some(OverlayChange.PointAway { owner, pointer: false })
+        _ => .None
     }
 }
 

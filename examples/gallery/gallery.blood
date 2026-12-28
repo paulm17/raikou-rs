@@ -134,6 +134,13 @@ priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.w
             for i in 1..=4 { raikou.widgets.label("More below $i").size(.Sm).muted().build(mut v, "more$i", t) }
         }
     }
+    raikou.widgets.hover_card("person").arrow().expected_height(110.0).build(mut v, t, o) { mut v =>
+        raikou.widgets.group().gap(.Sm).build(mut v, "who") { mut v =>
+            raikou.widgets.avatar("Ada Lovelace").color_from_name().build(mut v, "face", t)
+            raikou.widgets.label("Ada Lovelace").weight(.Semibold).build(mut v, "name", t)
+        }
+        raikou.widgets.button<Msg>("Follow").size(.Xs).on_click(.Did { what: "Follow" }).build(mut v, "follow", t)
+    }
     raikou.widgets.modal("sign up").title("Join the list").build(mut v, t, o) { mut v =>
         raikou.widgets.text_input<Msg>("Name", s.form.name).placeholder("Ada Lovelace")
             .build(mut v, "name", t) { move text => .Fill { change: .Name { text } } }
@@ -437,6 +444,8 @@ priv fn float_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: r
             raikou.widgets.trigger<Msg>().opens("sign up").attach(mut v, "modal", o)
             raikou.widgets.button<Msg>("Menu").variant(.Default).right_icon("chevron.down").build(mut v, "menu", t)
             raikou.widgets.trigger<Msg>().menu([act("Rename"), act("Duplicate"), act("Archive")]).attach(mut v, "menu", o)
+            raikou.widgets.button<Msg>("Hover card").variant(.Default).build(mut v, "card", t)
+            raikou.widgets.trigger<Msg>().hover_card("person").attach(mut v, "card", o)
             raikou.widgets.action_icon<Msg>("info", "Help").variant(.Default).build(mut v, "help", t)
             raikou.widgets.trigger<Msg>().tooltip("A tooltip on an icon").attach(mut v, "help", o)
         }

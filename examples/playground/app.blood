@@ -7,24 +7,24 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Avatar, Badge, Box
     Button, Card, Checkbox, CloseButton, Collapse, Combobox, Container, ContextMenu, DateInput
-    Drawer, Flex, Grid, Group, Image, Label, LoadingIndicator, LoadingOverlay, Menu
-    Modal, Notification, Pagination, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl
-    Select, SimpleGrid, Skeleton, Slider, StepInput, Stepper, Switch, Table, Tabs
-    TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
+    Drawer, Flex, Grid, Group, HoverCard, Image, Label, LoadingIndicator, LoadingOverlay
+    Menu, Modal, Notification, Pagination, Paper, Popover, ProgressBar, Radio, ScrollArea
+    SegmentedControl, Select, SimpleGrid, Skeleton, Slider, StepInput, Stepper, Switch, Table
+    Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 51] = [
+pub const PAGES: [(str, Page); 52] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box), ("Button", .Button),
     ("Card", .Card), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Collapse", .Collapse), ("Combobox", .Combobox),
     ("Container", .Container), ("ContextMenu", .ContextMenu), ("DateInput", .DateInput), ("Drawer", .Drawer), ("Flex", .Flex),
-    ("Grid", .Grid), ("Group", .Group), ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator),
-    ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal), ("Notification", .Notification), ("Pagination", .Pagination),
-    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
-    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider),
-    ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs),
-    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
-    ("UnstyledButton", .UnstyledButton),
+    ("Grid", .Grid), ("Group", .Group), ("HoverCard", .HoverCard), ("Image", .Image), ("Label", .Label),
+    ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal), ("Notification", .Notification),
+    ("Pagination", .Pagination), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
+    ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton),
+    ("Slider", .Slider), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table),
+    ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip),
+    ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -56,6 +56,7 @@ pub enum Msg {
     Flex { msg: playground.flex_panel.Msg }
     Grid { msg: playground.grid_panel.Msg }
     Group { msg: playground.group_panel.Msg }
+    HoverCard { msg: playground.hover_card_panel.Msg }
     Image { msg: playground.image_panel.Msg }
     Label { msg: playground.label_panel.Msg }
     LoadingIndicator { msg: playground.loading_indicator_panel.Msg }
@@ -117,6 +118,7 @@ pub struct State {
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
     pub grid: playground.grid_panel.State = playground.grid_panel.State {}
     pub group: playground.group_panel.State = playground.group_panel.State {}
+    pub hover_card: playground.hover_card_panel.State = playground.hover_card_panel.State {}
     pub image: playground.image_panel.State = playground.image_panel.State {}
     pub label: playground.label_panel.State = playground.label_panel.State {}
     pub loading_indicator: playground.loading_indicator_panel.State = playground.loading_indicator_panel.State {}
@@ -221,6 +223,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
         .Grid => show(s.grid, mut v, t, part, { move msg => .Grid { msg } })
         .Group => show(s.group, mut v, t, part, { move msg => .Group { msg } })
+        .HoverCard => show(s.hover_card, mut v, t, part, { move msg => .HoverCard { msg } })
         .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
         .Label => show(s.label, mut v, t, part, { move msg => .Label { msg } })
         .LoadingIndicator => show(s.loading_indicator, mut v, t, part, { move msg => .LoadingIndicator { msg } })
@@ -278,6 +281,7 @@ pub fn State.code(s: State) -> str {
         .Flex => s.flex.code()
         .Grid => s.grid.code()
         .Group => s.group.code()
+        .HoverCard => s.hover_card.code()
         .Image => s.image.code()
         .Label => s.label.code()
         .LoadingIndicator => s.loading_indicator.code()
@@ -343,6 +347,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
         .Grid { msg } => raikou.playground.tell_panel(mut s.grid, msg, mut cmds, { move msg => .Grid { msg } })
         .Group { msg } => raikou.playground.tell_panel(mut s.group, msg, mut cmds, { move msg => .Group { msg } })
+        .HoverCard { msg } => raikou.playground.tell_panel(mut s.hover_card, msg, mut cmds, { move msg => .HoverCard { msg } })
         .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
         .Label { msg } => raikou.playground.tell_panel(mut s.label, msg, mut cmds, { move msg => .Label { msg } })
         .LoadingIndicator { msg } => raikou.playground.tell_panel(mut s.loading_indicator, msg, mut cmds, { move msg => .LoadingIndicator { msg } })

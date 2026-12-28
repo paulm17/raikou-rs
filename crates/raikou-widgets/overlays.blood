@@ -20,6 +20,10 @@ pub struct Overlays<M> {
     /// What is open, from the bottom up.
     layers: Vec<Layer<M>> = []
     tip: Option<Tip> = .None
+    /// The HoverCard that is open, or about to open.
+    card: Option<HoverState> = .None
+    /// Counts what the pointer has done, so that a delay that is no longer wanted does nothing.
+    turn: u64 = 0
 }
 
 /// Something open. Only the top one hears the keyboard.
@@ -66,6 +70,22 @@ pub struct Tip {
     side: raikou.core.Side
 }
 
+/// A HoverCard and the control it belongs to.
+@derive(Eq)
+pub struct HoverState {
+    name: str
+    owner: ui.Id
+    anchor: ui.Rect
+    /// The pointer is on the control or the card.
+    over: bool = false
+    /// The keyboard is on the control.
+    focused: bool = false
+    shown: bool = false
+    /// Delays in milliseconds.
+    open_after: u64
+    close_after: u64
+}
+
 /// Something that happened to an overlay. Apps pass it to `Overlays.apply` and needn't look inside.
 @derive(Eq)
 pub enum OverlayChange<M> {
@@ -80,6 +100,13 @@ pub enum OverlayChange<M> {
     SwitchMenu { index: u64 }
     ShowTip { tip: Tip }
     HideTip { owner: ui.Id }
+    /// The pointer or keyboard came to a HoverCard or its control.
+    PointAt { card: HoverState }
+    /// It left again.
+    PointAway { owner: ui.Id, pointer: bool }
+    /// A HoverCard's delay is over.
+    HoverDue { turn: u64 }
+    HideCard
 }
 
 /// `name` must differ between the overlays of one window.
@@ -104,7 +131,7 @@ pub fn Overlays.close<M>(mut o: Overlays<M>, mut cmds: ui.Cmds<M>) {
 }
 
 /// Call this with every `OverlayChange` the app is sent.
-pub fn Overlays.apply<M: std.Clone + std.Storable>(mut o: Overlays<M>, change: OverlayChange<M>, mut cmds: ui.Cmds<M>) {
+pub fn Overlays.apply<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<M>, change: OverlayChange<M>, mut cmds: ui.Cmds<M>) {
     match change {
         .Open { layer } => o.push(layer.clone(), mut cmds)
         .Close => o.close(mut cmds)
@@ -148,6 +175,10 @@ pub fn Overlays.apply<M: std.Clone + std.Storable>(mut o: Overlays<M>, change: O
         }
         .ShowTip { tip } => o.tip = .Some(tip.clone())
         .HideTip { owner } => if o.shows_tip(owner) { o.tip = .None }
+        .PointAt { card } => o.point_at(card.clone(), mut cmds)
+        .PointAway { owner, pointer } => o.point_away(owner, pointer, mut cmds)
+        .HoverDue { turn } => if turn == o.turn { o.hover_due() }
+        .HideCard => o.card = .None
     }
 }
 
@@ -155,6 +186,44 @@ pub fn Overlays.apply<M: std.Clone + std.Storable>(mut o: Overlays<M>, change: O
 fn Overlays.msg<M: OverlayMsg>(o: Overlays<M>, move change: OverlayChange<M>) -> M { M.from_overlay(o.name, move change) }
 
 fn Overlays.shows_tip<M>(o: Overlays<M>, owner: ui.Id) -> bool { o.tip is .Some(tip) && tip.owner == owner }
+
+priv fn Overlays.point_at<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<M>, move card: HoverState, mut cmds: ui.Cmds<M>) {
+    let next = move card
+    if o.card is .Some(old) && old.owner == next.owner {
+        next.shown = old.shown
+        next.over = next.over || old.over
+        next.focused = next.focused || old.focused
+    }
+    let wait: Option<u64> = if next.shown { .None } else { .Some(next.open_after) }
+    o.card = .Some(move next)
+    // Also stops a close that is on its way.
+    o.turn += 1
+    if wait is .Some(ms) { o.after(ms, mut cmds) }
+}
+
+priv fn Overlays.point_away<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<M>, owner: ui.Id, pointer: bool, mut cmds: ui.Cmds<M>) {
+    let .Some(old) = o.card else { return }
+    if old.owner != owner { return }
+    // A click leaves the keyboard on the control, which shouldn't keep the card open.
+    let next = HoverState { over: old.over && !pointer, focused: false, ..old.clone() }
+    let wait = next.close_after
+    let stays = next.over
+    let shown = next.shown
+    o.card = if shown || stays { .Some(move next) } else { .None }
+    if stays { return }
+    o.turn += 1
+    if shown { o.after(wait, mut cmds) }
+}
+
+priv fn Overlays.after<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<M>, ms: u64, mut cmds: ui.Cmds<M>) {
+    if ms == 0 { o.hover_due() } else { cmds.after(std.time.millis(ms.to_i64()), o.msg(OverlayChange.HoverDue { turn: o.turn })) }
+}
+
+/// Opens the card if the pointer or keyboard is still there, and closes it if not.
+priv fn Overlays.hover_due<M>(mut o: Overlays<M>) {
+    let .Some(old) = o.card else { return }
+    o.card = if old.over || old.focused { .Some(HoverState { shown: true, ..old.clone() }) } else { .None }
+}
 
 /// Whether something `owner` opened is still open.
 fn Overlays.has_open<M>(o: Overlays<M>, owner: ui.Id) -> bool {
@@ -180,6 +249,7 @@ fn first_match<M>(items: [MenuItem<M>], query: str) -> Option<u64> from {} {
 
 priv fn Overlays.push<M: std.Clone + std.Storable>(mut o: Overlays<M>, move layer: Layer<M>, mut cmds: ui.Cmds<M>) {
     o.tip = .None
+    o.card = .None
     if !layer.name.is_empty() && o.is_open(layer.name) { return }
     let searching = layer.list is .Search
     o.layers.push(move layer)

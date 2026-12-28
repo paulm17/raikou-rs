@@ -1,0 +1,168 @@
+namespace raikou.widgets.hover_card_tests
+
+@derive(Eq)
+priv enum Msg { Over { change: raikou.widgets.OverlayChange<Msg> }, Clicked, Followed }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    open_after: u64 = 0
+    clicks: u64 = 0
+    follows: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, gap: 200.0, pad: ui.Insets.all(40.0) }) { mut v =>
+                raikou.widgets.button<Msg>("Ada").build(mut v, "ada", t)
+                raikou.widgets.trigger<Msg>().hover_card("person").hover_delay(s.open_after, 150).tooltip("Never shown").attach(mut v, "ada", s.over)
+                raikou.widgets.button<Msg>("Other").on_click(.Clicked).build(mut v, "other", t)
+            }
+            raikou.widgets.hover_card("person").width(200.0).align(.Start).build(mut v, t, s.over) { mut v =>
+                raikou.widgets.button<Msg>("Follow").on_click(.Followed).build(mut v, "follow", t)
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .Clicked => s.clicks += 1
+            .Followed => s.follows += 1
+        }
+    }
+}
+
+priv const MS: u64 = 1_000_000
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn button(key: str) -> ui.Id { window().child("page").child(key) }
+
+priv fn panel() -> ui.Id { window().child("hover card person").child("spot").child("panel") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 500.0, 500.0)
+    w.prefer(.Instant)
+    w.now_ns = 1000 * MS
+    step(mut w, app)
+    w
+}
+
+priv fn wait(mut w: ui.Scene<Msg>, mut app: App, ms: u64) {
+    w.input(mut app, .Tick { now_ns: w.now_ns + ms * MS })
+    step(mut w, app)
+}
+
+priv fn point(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) -> (f32, f32) {
+    let .Some(r) = w.rect_of(id) else { assert false; return (0.0, 0.0) }
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    step(mut w, app)
+    (x, y)
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let (x, y) = point(mut w, mut app, id)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn away(mut w: ui.Scene<Msg>, mut app: App) {
+    w.input(mut app, .Move { x: 490.0, y: 490.0 })
+    step(mut w, app)
+}
+
+priv fn shown(w: ui.Scene<Msg>) -> bool { w.rect_of(panel()).is_some() }
+
+test "a hover card opens under the pointer, and closes a moment after it leaves" {
+    let app = App {}
+    let w = opened(app)
+    assert !shown(w)
+    let _ = point(mut w, mut app, button("ada"))
+    assert shown(w)
+    // Its tooltip stays away.
+    assert app.over.tip.is_none()
+    away(mut w, mut app)
+    wait(mut w, mut app, 100)
+    assert shown(w)
+    wait(mut w, mut app, 100)
+    assert !shown(w)
+}
+
+test "a hover card stays open while the pointer crosses to it, and what is in it works" {
+    let app = App {}
+    let w = opened(app)
+    let _ = point(mut w, mut app, button("ada"))
+    away(mut w, mut app)
+    wait(mut w, mut app, 100)
+    let _ = point(mut w, mut app, panel())
+    wait(mut w, mut app, 1000)
+    assert shown(w)
+    click(mut w, mut app, panel().child("follow"))
+    wait(mut w, mut app, 1000)
+    assert app.follows == 1
+    assert shown(w)
+    away(mut w, mut app)
+    wait(mut w, mut app, 200)
+    assert !shown(w)
+}
+
+test "the page can be used while a hover card is open" {
+    let app = App {}
+    let w = opened(app)
+    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut w, app)
+    step(mut w, app)
+    assert shown(w)
+    click(mut w, mut app, button("other"))
+    assert app.clicks == 1
+    wait(mut w, mut app, 200)
+    assert !shown(w)
+}
+
+test "a hover card waits before it opens, and doesn't if the pointer has gone" {
+    let app = App { open_after: 300 }
+    let w = opened(app)
+    let _ = point(mut w, mut app, button("ada"))
+    wait(mut w, mut app, 200)
+    assert !shown(w)
+    away(mut w, mut app)
+    wait(mut w, mut app, 400)
+    assert !shown(w)
+    let _ = point(mut w, mut app, button("ada"))
+    wait(mut w, mut app, 200)
+    assert !shown(w)
+    wait(mut w, mut app, 200)
+    assert shown(w)
+}
+
+test "the keyboard opens a hover card, and Tab or Escape closes it" {
+    for key in [ui.KeyIn.Escape, ui.KeyIn.Tab] {
+        let app = App {}
+        let w = opened(app)
+        w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+        step(mut w, app)
+        step(mut w, app)
+        assert w.focused() == button("ada")
+        assert shown(w)
+        w.input(mut app, .Key { key, mods: ui.Mods {} })
+        step(mut w, app)
+        wait(mut w, mut app, 200)
+        assert !shown(w)
+    }
+}
