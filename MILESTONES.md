@@ -1,0 +1,121 @@
+# Milestones
+
+What each finished milestone added, how it was checked, and the issues it left behind.
+
+## Open issues
+
+These still apply today. Each is explained under the milestone that found it.
+
+| Issue | Affects | Found in |
+|---|---|---|
+| Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
+| Group can't wrap onto a second line | Group | M2 |
+| Shadows are single, and chosen by eye | Paper | M2 |
+| Icons only work on Apple systems | Icon | M2 |
+| Pictures need a custom window loop | Image | M2 |
+| Screen readers aren't told a heading's level | Title | M2 |
+| Icon sizes are our own, not Mantine's | Icon, later Button | M1 |
+| The `unwired_export` lint rule is off | Whole project | M1 |
+| Apps must approve the C code in Blood's `ui` | Every app using raikou | M1b |
+| Blood doesn't enforce which package may use which | Library packages | M1b |
+
+## M0: Project and first window
+
+Commit `69eb512`
+
+**Added**
+- Blood's `ui` and `ui.app` packages, with Blood pinned to 0.0.25.
+- A gallery app that opens a 960 by 640 window showing one line of text.
+
+**Checked**
+- 1 headless test. Check and lint clean.
+- The real window opened and used 0% CPU while idle. The full redraw test is in M8.
+
+**Issues**
+- **Blood refused to load the project.** `mantine/` contains symbolic links, and the manifest's `unloaded` setting didn't skip them. Fixed by moving the code into `src/`. M1b replaced that with a workspace, which also avoids the problem.
+- **The first render had near-white text on white.** A window has no background of its own, so every app must paint one. Fixed in the gallery.
+- **The live window can't be captured in a screenshot from here.** macOS blocked it, most likely for lack of Screen Recording permission. Renders come from the app's own `--headless-render` option instead (see "Checking a milestone").
+- **Library and app shared one package.** This wasn't noticed until after M1. Fixed in M1b.
+
+## M1: Values and theme
+
+Commit `dd7b1c7`
+
+**Added**
+- Sizes `Xs` to `Xl`: heights, padding, font sizes, line heights, spacing and corner radius.
+- All 14 Mantine palettes, with 10 shades each.
+- Light and dark themes, a primary colour that apps can swap, and a colour option for components.
+
+**Checked**
+- 9 tests. Check and lint clean.
+- 258 colours compared with the CSS that Mantine generates, and all matched. This was a one-off check outside the project. The tests here cover a smaller set.
+
+**Issues**
+- **Icon sizes are our own.** Mantine doesn't set a size for icons beside labels. Ours run from 14 to 22 points, two above the text size. Review them with Button in M3.
+- **The `unwired_export` lint rule is off**, in `blood-lint.json`. It warns about public functions that nothing calls, which is normal for a young library. Turn it back on at M9 to find anything still unused.
+- **No percentage lengths.** `ui` can't lay them out, so `Length` has only `Hug`, `Fill` and `Fixed`.
+
+## M1b: Split into library packages
+
+Commit `b8f9399`
+
+**Added**
+- A workspace of separate packages: `raikou.core`, `raikou.style` and `raikou.widgets` in `crates/`, and the gallery in `examples/`.
+- Label, the first component.
+- `scripts/check_layers.sh`, which fails if a library package uses one above it.
+
+**Checked**
+- 13 tests. Check, lint and the layer check clean.
+- The layer check failed, as it should, on a copy with a deliberate violation.
+- A separate app outside this folder added the library from a local Git copy, built, and drew a Label.
+
+**Issues**
+- **Apps must approve the C code in Blood's `ui`.** Blood requires this of every app that uses `ui`. It belongs in raikou's install instructions, which aren't written yet.
+- **Blood doesn't enforce the package layers.** A package can use one it hasn't declared and still pass `blood check`. Run `scripts/check_layers.sh` at every milestone.
+- **There is no single `raikou` import.** Blood can't re-export names, so apps write `raikou.widgets.label(...)` and `raikou.style.Theme.dark()`.
+
+## M2: Basic primitives
+
+Commit `222a3ad`
+
+**Added**
+- Title, Box, Paper, Stack, Group, Divider, Icon, Image and ThemeScope.
+- A gallery page showing them nested, with light and dark side by side.
+
+**Checked**
+- 28 tests. Check, lint and the layer check clean.
+- The page was rendered to an image and looked over in both themes.
+- The real window opened and used almost no CPU while idle.
+
+**Issues: different from Mantine**
+- **Wrapped lines are tighter.** On the Mac, Blood 0.0.25 ignores a custom line height when text wraps, which first showed as a gap under wrapped labels. We now use the font's own spacing plus padding. A single line is the right height, but wrapped lines sit closer together than Mantine's. Check again when Blood is upgraded.
+- **Group stays on one line.** Mantine's wraps when it runs out of room. Blood's rows can't.
+- **Children don't stretch by default.** Mantine's Stack stretches them. Blood has no stretch alignment, so give a child `.Fill` instead.
+- **Shadows are approximate.** Mantine layers two or three. Blood draws one, so the values were chosen by eye.
+- **Icons are Apple's SF Symbols.** Windows and Linux would need another icon set.
+
+**Issues: to know when building apps**
+- **Pictures must be uploaded to the window first.** `ui.app.run` gives no access to the window, so the app needs its own loop. See `examples/gallery/main.blood`.
+- **An Image needs a size in points.** It can't yet fill the width of its container.
+- **Heading levels are visual only.** Screen readers are told that a Title is a heading, but not which level.
+- **ThemeScope's block takes its theme with `move`**, as in `{ mut v, move t => ... }`. Blood rejected a borrowed theme there.
+
+**Issues: to know when writing tests**
+- **`ui.FakeShell.quads` counts every container, painted or not.** It can't show that a background was drawn. Render an image for that.
+
+## Checking a milestone
+
+```sh
+blood check
+blood test
+blood lint
+sh scripts/check_layers.sh
+blood run gallery.main
+```
+
+To save the gallery as an image without opening a window:
+
+```sh
+blood build gallery.main -o /tmp/gallery
+/tmp/gallery --headless-render /tmp/gallery.png --frames 4
+```
