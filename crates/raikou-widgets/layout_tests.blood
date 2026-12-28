@@ -5,7 +5,7 @@ namespace raikou.widgets.layout_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells }
+priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells, Grids }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -42,6 +42,16 @@ impl ui.App<Msg> for App {
                 .Containers => {
                     raikou.widgets.container().size(.Xs).build(mut v, "narrow") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
                     raikou.widgets.container().size(.Xs).fluid(true).pad(.Xl).build(mut v, "fluid") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                }
+                .Grids => {
+                    raikou.widgets.simple_grid().cols(2).cols_above(.Sm, 4).gap(.Xl).build(mut v, "simple") { mut v =>
+                        for i in 0..5 { v.rect("$i", ui.Box { h: .Fixed(10.0) }) }
+                    }
+                    let cells: Vec<raikou.widgets.GridCell> = [
+                        raikou.widgets.grid_cell(3), raikou.widgets.grid_cell(9), raikou.widgets.grid_cell(6)
+                        raikou.widgets.grid_cell(12).span_above(.Sm, 6)
+                    ]
+                    raikou.widgets.grid(move cells).build(mut v, "grid") { mut v, _i => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
                 }
                 .Cells => {
                     let columns: Vec<raikou.widgets.Column> = [raikou.widgets.column("A").width(100.0), raikou.widgets.column("B").align(.End)]
@@ -157,4 +167,30 @@ test "a table row is as tall as its tallest cell, and never shorter than asked" 
     assert at(w, "table/1/0/in").y - at(w, "table/1").y == 42.0
     assert at(w, "table/1/1/in").x == 370.0
     assert at(w, "table/1/line1").h == 94.0
+}
+
+priv fn near(a: f32, b: f32) -> bool { (a - b).abs() < 0.01 }
+
+test "a simple grid has equal columns, and more of them in a wider window" {
+    let w = drawn(.Grids)
+    assert at(w, "simple/0").w == 184.0
+    assert at(w, "simple/1").x == 216.0
+    assert at(w, "simple/2").y == 42.0
+    let wide = drawn_at(.Grids, 800.0)
+    assert at(wide, "simple/3").w == 176.0
+    assert at(wide, "simple/3").y == 0.0
+    assert at(wide, "simple/4").y == 42.0
+}
+
+test "grid cells take their share of twelve columns, and the columns line up between rows" {
+    let w = drawn(.Grids)
+    // Mantine's sum: a span's share of the width and one gap, less a gap.
+    assert near(at(w, "grid/line0/0/in").w, 3.0 / 12.0 * 416.0 - 16.0)
+    assert near(at(w, "grid/line0/1/in").w, 9.0 / 12.0 * 416.0 - 16.0)
+    assert near(at(w, "grid/line2/2/in").w, 192.0)
+    assert near(at(w, "grid/line3/3/in").w, 400.0)
+    let wide = drawn_at(.Grids, 800.0)
+    let second = at(wide, "grid/line2/3/in")
+    assert near(second.x, 408.0) && near(second.w, 392.0)
+    assert near(second.y - at(wide, "grid/line0/0/in").y, 26.0)
 }

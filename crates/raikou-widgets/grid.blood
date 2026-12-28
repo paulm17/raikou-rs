@@ -1,0 +1,59 @@
+/// Grid: rows of twelve columns, where each cell says how many it takes.
+namespace raikou.widgets
+
+/// A cell of a Grid.
+@derive(Copy, Eq)
+pub struct GridCell { span: raikou.core.Responsive }
+
+/// Takes `span` of the twelve columns.
+pub fn grid_cell(span: u64) -> GridCell { GridCell { span: raikou.core.responsive(span.to_f32()) } }
+
+/// Takes `span` columns when the window is at least as wide as a breakpoint: 576, 768, 992, 1200
+/// or 1408 points. A larger breakpoint wins over a smaller one.
+pub fn GridCell.span_above(b: GridCell, size: raikou.core.ControlSize, span: u64) -> GridCell {
+    GridCell { span: b.span.above(size, span.to_f32()) }
+}
+
+pub struct Grid {
+    pub cells: Vec<GridCell>
+    pub gap: f32 = 16.0
+}
+
+/// Cells go to a new row when the twelve columns are used up.
+pub fn grid(move cells: Vec<GridCell>) -> Grid { Grid { cells: move cells } }
+
+/// Space between columns, and between rows.
+pub fn Grid.gap(move b: Grid, size: raikou.core.ControlSize) -> Grid { Grid { gap: size.spacing(), ..b } }
+
+priv const COLUMNS: f32 = 12.0
+
+/// `body` draws the content of each cell, given its index.
+pub fn Grid.build<M>(move b: Grid, mut v: ui.View<M>, key: str, body: |mut ui.View<M>, u64| -> ()) {
+    let window = v.width()
+    let spans: Vec<f32> = []
+    for i in 0..b.cells.len() { spans.push(std.num.clamp(b.cells[i].span.at(window), 1.0, COLUMNS)) }
+    let root = v.open_col(key, ui.Box { gap: b.gap })
+    let from: u64 = 0
+    for end in wrap_lines(COLUMNS, spans.view_of(), 0.0) {
+        let tracks: Vec<ui.GridTrack> = []
+        let used: f32 = 0.0
+        for i in from..end {
+            tracks.push(ui.GridTrack.fr(spans[i]))
+            used += spans[i]
+        }
+        if used < COLUMNS { tracks.push(ui.GridTrack.fr(COLUMNS - used)) }
+        let line = v.open_grid("line$from", ui.Box {}, tracks.view_of())
+        // The gap is shared out as padding, so that the columns of every row line up.
+        let at: f32 = 0.0
+        for i in from..end {
+            let left = b.gap * at / COLUMNS
+            at += spans[i]
+            let cell = v.open_col("$i", ui.Box { pad: ui.Insets { left, right: b.gap * (1.0 - at / COLUMNS) } })
+            body(mut v, i)
+            v.end(move cell)
+        }
+        v.end(move line)
+        from = end
+    }
+    v.end(move root)
+}

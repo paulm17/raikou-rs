@@ -1,0 +1,31 @@
+/// SimpleGrid: columns of equal width, filled row by row. For columns of other widths use Grid.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct SimpleGrid {
+    pub cols: raikou.core.Responsive = raikou.core.responsive(1.0)
+    pub gap: f32 = 16.0
+}
+
+/// One column, until told otherwise.
+pub fn simple_grid() -> SimpleGrid { SimpleGrid {} }
+
+pub fn SimpleGrid.cols(b: SimpleGrid, count: u64) -> SimpleGrid {
+    SimpleGrid { cols: raikou.core.Responsive { base: count.to_f32(), ..b.cols }, ..b }
+}
+
+/// Uses `count` columns when the window is at least as wide as a breakpoint: 576, 768, 992, 1200
+/// or 1408 points. A larger breakpoint wins over a smaller one.
+pub fn SimpleGrid.cols_above(b: SimpleGrid, size: raikou.core.ControlSize, count: u64) -> SimpleGrid {
+    SimpleGrid { cols: b.cols.above(size, count.to_f32()), ..b }
+}
+
+/// Space between columns, and between rows.
+pub fn SimpleGrid.gap(b: SimpleGrid, size: raikou.core.ControlSize) -> SimpleGrid { SimpleGrid { gap: size.spacing(), ..b } }
+
+/// Each thing `body` draws directly takes the next cell. Give it a `.Fill` width to fill the cell.
+pub fn SimpleGrid.build<M>(b: SimpleGrid, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let count = b.cols.at(v.width()).to_u64()
+    let tracks = Vec.filled<ui.GridTrack>(if count == 0 { 1 } else { count }, ui.GridTrack.fr(1.0))
+    v.grid(key, ui.Box { gap: b.gap }, tracks.view_of(), body)
+}

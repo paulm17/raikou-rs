@@ -1,0 +1,36 @@
+/// Values that change with the width of the window.
+namespace raikou.core
+
+/// Mantine's breakpoints: the window widths, in points, at which a layout may change.
+pub fn breakpoint(size: ControlSize) -> f32 {
+    match size { .Xs => 576.0, .Sm => 768.0, .Md => 992.0, .Lg => 1200.0, .Xl => 1408.0 }
+}
+
+/// A number for narrow windows, and others that take over from a breakpoint up.
+@derive(Copy, Eq)
+pub struct Responsive {
+    pub base: f32
+    /// One for each breakpoint, from `Xs` to `Xl`.
+    steps: [Option<f32>; 5] = [.None, .None, .None, .None, .None]
+}
+
+pub fn responsive(base: f32) -> Responsive { Responsive { base } }
+
+/// Uses `value` in windows at least as wide as the breakpoint, until a larger one takes over.
+pub fn Responsive.above(r: Responsive, size: ControlSize, value: f32) -> Responsive {
+    let next = r
+    next.steps[size.step()] = .Some(value)
+    next
+}
+
+/// The number for a window this wide.
+pub fn Responsive.at(r: Responsive, window: f32) -> f32 {
+    let out = r.base
+    let sizes: [ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    for i in 0..5 { if window >= breakpoint(sizes[i]) && r.steps[i] is .Some(value) { out = value } }
+    out
+}
+
+priv fn ControlSize.step(s: ControlSize) -> u64 {
+    match s { .Xs => 0, .Sm => 1, .Md => 2, .Lg => 3, .Xl => 4 }
+}

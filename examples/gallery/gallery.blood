@@ -212,6 +212,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 layout_section(mut v, t)
                 raikou.widgets.divider().label("Container and Card").build(mut v, "d1c", t)
                 container_section(mut v, t)
+                raikou.widgets.divider().label("SimpleGrid and Grid").build(mut v, "d1d", t)
+                grid_section(mut v, t)
                 raikou.widgets.divider().label("Icon and Group").label_position(.Left).build(mut v, "d2", t)
                 icon_section(mut v, t)
                 raikou.widgets.divider().label("Image").label_position(.Right).build(mut v, "d3", t)
@@ -730,6 +732,28 @@ priv fn container_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 2 => raikou.widgets.label("A bordered section, with padding").size(.Sm).build(mut v, "l", t)
                 _ => raikou.widgets.label("Ordinary content").size(.Sm).muted().build(mut v, "l", t)
             }
+        }
+    }
+}
+
+priv fn grid_block(mut v: ui.View<Msg>, t: raikou.style.Theme, text: str) {
+    raikou.widgets.box().pad(.Xs).fill(t.tones(.Primary).light).radius(.Sm).build(mut v, text) { mut v =>
+        raikou.widgets.label(text).size(.Sm).build(mut v, "text", t)
+    }
+}
+
+/// Widen the window to see more columns.
+priv fn grid_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().build(mut v, "grids") { mut v =>
+        raikou.widgets.simple_grid().cols(2).cols_above(.Md, 3).cols_above(.Xl, 6).gap(.Sm).build(mut v, "simple") { mut v =>
+            for i in 1..=6 { grid_block(mut v, t, "Item $i") }
+        }
+        let cells: Vec<raikou.widgets.GridCell> = [
+            raikou.widgets.grid_cell(3), raikou.widgets.grid_cell(9), raikou.widgets.grid_cell(6), raikou.widgets.grid_cell(6)
+            raikou.widgets.grid_cell(12).span_above(.Lg, 4)
+        ]
+        raikou.widgets.grid(move cells).gap(.Sm).build(mut v, "grid") { mut v, i =>
+            grid_block(mut v, t, ["3 of 12", "9 of 12", "6 of 12", "6 of 12", "12 of 12, or 4 in a wide window"][i])
         }
     }
 }

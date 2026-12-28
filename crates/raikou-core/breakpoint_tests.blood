@@ -1,0 +1,11 @@
+namespace raikou.core.breakpoint_tests
+
+test "a value holds until the next breakpoint that has one" {
+    let r = raikou.core.responsive(1.0).above(.Lg, 4.0).above(.Sm, 2.0)
+    assert r.at(0.0) == 1.0
+    assert r.at(767.0) == 1.0
+    assert r.at(768.0) == 2.0
+    assert r.at(1199.0) == 2.0
+    assert r.at(1200.0) == 4.0
+    assert r.at(5000.0) == 4.0
+}
