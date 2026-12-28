@@ -11,3 +11,25 @@ test "an action icon has a button's colours and radius" {
         assert icon.ink == button.ink
     }
 }
+
+test "a close button is grey, and dimmed without a hover when disabled" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.close_button_recipe(t, .None, false)
+        assert look.frame.bg == .Some(ui.Color.clear())
+        assert look.frame.hover_bg != look.frame.bg
+        assert look.frame.radius == t.radius
+        let off = raikou.style.close_button_recipe(t, .Some(.Xl), true)
+        assert off.frame.hover_bg == off.frame.bg
+        assert off.frame.opacity == 0.6
+        assert off.frame.radius == 32.0
+    }
+}
+
+test "a link's underline follows the pointer unless told otherwise" {
+    let ink = raikou.style.Theme.light().link
+    assert raikou.style.underline_recipe(ink, .Hover).opacity == 0.0
+    assert raikou.style.underline_recipe(ink, .Hover).hover_opacity == .Some(1.0)
+    assert raikou.style.underline_recipe(ink, .NotHover).hover_opacity == .Some(0.0)
+    assert raikou.style.underline_recipe(ink, .Always).opacity == 1.0
+    assert raikou.style.underline_recipe(ink, .Never).hover_opacity == .Some(0.0)
+}

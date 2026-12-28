@@ -1,0 +1,59 @@
+namespace playground.close_button_panel
+
+pub struct State {
+    pub label: str = "Close settings"
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Md
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Label { text: str }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Disabled { on: bool }
+    Clicked
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.close_button<Msg>()
+            .label(s.label).size(s.size).radius(s.radius).disabled(s.disabled)
+            .on_click(.Clicked)
+            .build(mut v, "close", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Label { text } => s.label = text
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Disabled { on } => s.disabled = on
+            .Clicked => {}
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.close_button<Msg>()")
+            .words(!s.label.is_empty(), "label", s.label)
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.disabled, "disabled", "true")
+            .line(".on_click(.Clicked)")
+            .line(".build(mut v, \"close\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { label: "Dismiss", size: .Xl, radius: .Xl, disabled: true } }
+}

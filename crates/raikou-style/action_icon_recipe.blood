@@ -25,3 +25,24 @@ pub fn action_icon_recipe(
 pub fn action_icon_size(size: raikou.core.ControlSize) -> f32 {
     match size { .Xs => 18.0, .Sm => 22.0, .Md => 28.0, .Lg => 34.0, .Xl => 44.0 }
 }
+
+/// A CloseButton: grey, with no fill until hovered. Mantine dims a disabled one.
+pub fn close_button_recipe(t: Theme, radius: Option<raikou.core.ControlSize>, disabled: bool) -> ActionIconLook {
+    let clear = ui.Color.clear()
+    let hover = if disabled { clear } else { close_hover(t) }
+    ActionIconLook {
+        frame: ui.Style {
+            bg: .Some(clear)
+            hover_bg: .Some(hover)
+            pressed_bg: .Some(if disabled { clear } else { darker(hover) })
+            radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+            opacity: if disabled { 0.6 } else { 1.0 }
+            font: ui.Font.sized(0.0, ui.FACE_REGULAR)
+        }
+        ink: match t.scheme { .Light => Palette.gray().shade(7), .Dark => Palette.dark().shade(1) }
+    }
+}
+
+priv fn close_hover(t: Theme) -> ui.Color {
+    match t.scheme { .Light => Palette.gray().shade(0), .Dark => Palette.dark().shade(6) }
+}

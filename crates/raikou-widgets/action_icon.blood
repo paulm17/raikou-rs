@@ -1,4 +1,4 @@
-/// ActionIcon: a square button that shows only an icon.
+/// ActionIcon: a square button that shows only an icon. An ActionIconGroup joins several together.
 namespace raikou.widgets
 
 pub struct ActionIcon<M> {
@@ -51,9 +51,20 @@ pub fn ActionIcon.on_click<M>(move b: ActionIcon<M>, move msg: M) -> ActionIcon<
 }
 
 pub fn ActionIcon.build<M>(move b: ActionIcon<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let ActionIcon { symbol, label, variant, hue, size, radius, disabled, loading, click } = move b
-    let state: raikou.style.ButtonState = if loading { .Loading } else if disabled { .Disabled } else { .Ready }
-    let look = raikou.style.action_icon_recipe(t, variant, hue, radius, state)
+    let look = b.look(t)
+    draw_action_icon(move b, mut v, key, t, look)
+}
+
+fn ActionIcon.look<M>(b: ActionIcon<M>, t: raikou.style.Theme) -> raikou.style.ActionIconLook {
+    let state: raikou.style.ButtonState = if b.loading { .Loading } else if b.disabled { .Disabled } else { .Ready }
+    raikou.style.action_icon_recipe(t, b.variant, b.hue, b.radius, state)
+}
+
+/// Draws the button in any look, for the components built on it.
+fn draw_action_icon<M>(
+    move b: ActionIcon<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, look: raikou.style.ActionIconLook,
+) {
+    let ActionIcon { symbol, label, size, disabled, loading, click, .. } = move b
     let side = raikou.style.action_icon_size(size)
     let st = v.style(look.frame)
     let root = v.open_stack(key, ui.Box { w: .Fixed(side), h: .Fixed(side), style: st })

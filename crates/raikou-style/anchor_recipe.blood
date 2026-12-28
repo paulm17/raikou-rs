@@ -1,0 +1,24 @@
+/// How an Anchor's underline looks. Its text is a Label's.
+namespace raikou.style
+
+/// When a link is underlined.
+@derive(Copy, Eq, Show)
+pub enum Underline { Hover, NotHover, Always, Never }
+
+/// `ui` can't underline text, so this is a line drawn under it.
+pub fn underline_recipe(ink: ui.Color, underline: Underline) -> ui.Style {
+    let (rest, hovered): (f32, f32) = match underline {
+        .Hover => (0.0, 1.0)
+        .NotHover => (1.0, 0.0)
+        .Always => (1.0, 1.0)
+        .Never => (0.0, 0.0)
+    }
+    ui.Style { bg: .Some(ink), opacity: rest, hover_opacity: .Some(hovered), inherit_hover: true }
+}
+
+/// Space between the bottom of a one-line Label and the underline: its padding and part of the
+/// room for letters like "g".
+pub fn underline_inset(size: raikou.core.ControlSize) -> f32 {
+    let text = text_height(size, 1)
+    (size.font_size() * size.line_height() - text) / 2.0 + text * 0.1
+}

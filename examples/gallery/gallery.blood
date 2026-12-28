@@ -561,6 +561,25 @@ priv fn small_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
             raikou.widgets.action_icon<Msg>("plus", "Add").size(.Lg).on_click(.Clicked).build(mut v, "lg", t)
             raikou.widgets.action_icon<Msg>("plus", "Add").size(.Xl).radius(.Xl).color(.Teal).on_click(.Clicked).build(mut v, "xl", t)
         }
+        raikou.widgets.group().build(mut v, "joined") { mut v =>
+            for variant in [raikou.style.Variant.Default, .Filled, .Outline] {
+                raikou.widgets.action_icon_group<Msg>([
+                    raikou.widgets.action_icon<Msg>("textformat.size.smaller", "Smaller").variant(variant).on_click(.Clicked)
+                    raikou.widgets.action_icon<Msg>("textformat", "Normal").variant(variant).on_click(.Clicked)
+                    raikou.widgets.action_icon<Msg>("textformat.size.larger", "Larger").variant(variant).on_click(.Clicked)
+                ]).build(mut v, "$variant", t)
+            }
+            raikou.widgets.close_button<Msg>().on_click(.Clicked).build(mut v, "close", t)
+            raikou.widgets.close_button<Msg>().size(.Lg).disabled(true).on_click(.Clicked).build(mut v, "closed", t)
+        }
+        raikou.widgets.group().build(mut v, "links") { mut v =>
+            raikou.widgets.anchor<Msg>("Underlined on hover").on_click(.Clicked).build(mut v, "hover", t)
+            raikou.widgets.anchor<Msg>("Always underlined").underline(.Always).color(.Teal).on_click(.Clicked).build(mut v, "always", t)
+            raikou.widgets.anchor<Msg>("Small").underline(.NotHover).size(.Xs).on_click(.Clicked).build(mut v, "small", t)
+            raikou.widgets.unstyled_button<Msg>().on_click(.Clicked).build(mut v, "plain", t) { mut v =>
+                raikou.widgets.badge("Clickable badge").variant(.Light).build(mut v, "b", t)
+            }
+        }
         raikou.widgets.group().gap(.Xs).build(mut v, "badges") { mut v =>
             for i in 0..7 {
                 let (name, variant) = badges[i]

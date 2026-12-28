@@ -129,7 +129,7 @@ fn variant_colors(t: Theme, variant: Variant, hue: Hue) -> VariantColors {
 }
 
 /// Mantine nudges a pressed button down a point. `ui` can't, so a pressed button darkens instead.
-priv fn darker(c: ui.Color) -> ui.Color { ui.Color.mix_srgb(c, ui.Color.from_rgb(0x000000, 1.0), 0.08) }
+fn darker(c: ui.Color) -> ui.Color { ui.Color.mix_srgb(c, ui.Color.from_rgb(0x000000, 1.0), 0.08) }
 
 /// The fill behind a loading indicator: paler in light, darker in dark, as Mantine's.
 priv fn veiled(t: Theme, bg: ui.Color) -> ui.Color {

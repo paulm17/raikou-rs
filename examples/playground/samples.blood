@@ -9,11 +9,14 @@ pub fn samples() -> str {
     let out = "// Written by `blood run playground.write_samples.main`. Don't edit it by hand.\n"
     out.push(raikou.playground.sample_tests("playground.accordion_panel", s.accordion, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.action_icon_panel", s.action_icon, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.action_icon_group_panel", s.action_icon_group, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.anchor_panel", s.anchor, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.badge_panel", s.badge, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.box_panel", s.box, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.button_panel", s.button, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.card_panel", s.card, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.checkbox_panel", s.checkbox, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.close_button_panel", s.close_button, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.combobox_panel", s.combobox, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.container_panel", s.container, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.context_menu_panel", s.context_menu, raikou.playground.PanelKind { overlays: true }))
@@ -40,5 +43,6 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.title_panel", s.title, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.tooltip_panel", s.tooltip, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.tree_panel", s.tree, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.unstyled_button_panel", s.unstyled_button, raikou.playground.PanelKind { plain_messages: true }))
     out
 }

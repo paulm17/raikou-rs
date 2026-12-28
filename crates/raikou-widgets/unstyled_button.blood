@@ -1,0 +1,47 @@
+/// UnstyledButton: makes any content clickable, and draws nothing of its own but the focus ring.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct UnstyledButton<M> {
+    pub width: raikou.core.Length = .Hug
+    pub height: raikou.core.Length = .Hug
+    /// Corners of the focus ring. `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn unstyled_button<M>() -> UnstyledButton<M> { UnstyledButton {} }
+
+pub fn UnstyledButton.width<M>(move b: UnstyledButton<M>, width: raikou.core.Length) -> UnstyledButton<M> { UnstyledButton { width, ..b } }
+
+pub fn UnstyledButton.height<M>(move b: UnstyledButton<M>, height: raikou.core.Length) -> UnstyledButton<M> { UnstyledButton { height, ..b } }
+
+pub fn UnstyledButton.radius<M>(move b: UnstyledButton<M>, size: raikou.core.ControlSize) -> UnstyledButton<M> { UnstyledButton { radius: .Some(size), ..b } }
+
+/// Ignores clicks. It looks the same, so dim the content yourself.
+pub fn UnstyledButton.disabled<M>(move b: UnstyledButton<M>, disabled: bool) -> UnstyledButton<M> { UnstyledButton { disabled, ..b } }
+
+pub fn UnstyledButton.on_click<M>(move b: UnstyledButton<M>, move msg: M) -> UnstyledButton<M> { UnstyledButton { click: .Some(move msg), ..b } }
+
+/// Text in `body` becomes the button's spoken name.
+pub fn UnstyledButton.build<M>(move b: UnstyledButton<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let root = open_unstyled(b, mut v, key, t)
+    body(mut v)
+    close_unstyled(move b, mut v, move root)
+}
+
+/// What is drawn next, until `close_unstyled`, is the button's content.
+fn open_unstyled<M>(b: UnstyledButton<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) -> ui.Group {
+    let radius = match b.radius { .Some(size) => size.radius(), .None => t.radius }
+    let st = v.style(ui.Style { radius })
+    v.open_col(key, ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), style: st })
+}
+
+fn close_unstyled<M>(move b: UnstyledButton<M>, mut v: ui.View<M>, move root: ui.Group) {
+    let UnstyledButton { disabled, click, .. } = move b
+    v.end(move root)
+    let .Some(msg) = move click else { return }
+    v.on_click(move msg)
+    if disabled { v.describe(ui.DISABLED, "") }
+}

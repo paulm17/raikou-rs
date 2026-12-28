@@ -1,0 +1,124 @@
+/// Tests for UnstyledButton, CloseButton, Anchor and ActionIconGroup, which share one test app.
+namespace raikou.widgets.small_buttons_tests
+
+@derive(Copy, Eq, Show)
+priv enum Msg { Plain, Close, Open, First, Second, Third }
+
+priv struct App {
+    sent: Vec<Msg> = []
+    disabled: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.unstyled_button<Msg>().disabled(s.disabled).on_click(.Plain).build(mut v, "plain", t) { mut v =>
+                raikou.widgets.label("Plain").build(mut v, "l", t)
+            }
+            raikou.widgets.close_button<Msg>().label("Close settings").disabled(s.disabled).on_click(.Close).build(mut v, "close", t)
+            raikou.widgets.anchor<Msg>("Read more").on_click(.Open).build(mut v, "link", t)
+            for vertical in [false, true] {
+                raikou.widgets.action_icon_group<Msg>([
+                    raikou.widgets.action_icon<Msg>("plus", "First").variant(.Default).on_click(.First)
+                    raikou.widgets.action_icon<Msg>("minus", "Second").variant(.Default).on_click(.Second)
+                    raikou.widgets.action_icon<Msg>("trash", "Third").on_click(.Third)
+                ]).vertical(vertical).build(mut v, if vertical { "column" } else { "row" }, t)
+            }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { s.sent.push(msg) }
+}
+
+priv fn id(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split("/") { id = id.child(key) }
+    id
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 400.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn at(w: ui.Scene<Msg>, path: str) -> ui.Rect {
+    let .Some(r) = w.rect_of(id(path)) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, path: str) {
+    let r = at(w, path)
+    let x = r.x + r.w / 2.0
+    let y = r.y + r.h / 2.0
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "each one sends its message to the mouse, and to Tab with Space" {
+    let app = App {}
+    let w = opened(app)
+    let paths: [str; 6] = ["plain", "close", "link", "row/slot0/0", "row/slot1/1", "row/slot2/2"]
+    let all: Vec<Msg> = [.Plain, .Close, .Open, .First, .Second, .Third]
+    for path in paths { click(mut w, mut app, path) }
+    assert app.sent == all
+    let keyed = App {}
+    let k = opened(keyed)
+    for path in paths {
+        k.input(mut keyed, .Key { key: .Tab })
+        step(mut k, keyed)
+        assert k.focused() == id(path)
+        k.input(mut keyed, .Key { key: .Space })
+        step(mut k, keyed)
+    }
+    assert keyed.sent == all
+}
+
+test "disabled ones send nothing" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    click(mut w, mut app, "plain")
+    click(mut w, mut app, "close")
+    assert app.sent.is_empty()
+    w.input(mut app, .Key { key: .Tab })
+    step(mut w, app)
+    assert w.focused() == id("link")
+}
+
+test "screen readers hear a name for each" {
+    let w = opened(App {})
+    assert w.a11y.speak(id("plain")) == "Plain, button"
+    assert w.a11y.speak(id("close")) == "Close settings, button"
+    assert w.a11y.speak(id("link")) == "Read more, button"
+    assert w.a11y.speak(id("row/slot1/1")) == "Second, button"
+}
+
+/// The same length but for rounding.
+priv fn near(a: f32, b: f32) -> bool { (a - b).abs() < 0.01 }
+
+test "joined icons share a line where both are outlined" {
+    let w = opened(App {})
+    let left = at(w, "row").x
+    assert near(at(w, "row/slot1/1").x, left + 27.0)
+    // The third has no outline, so nothing is shared with it.
+    assert near(at(w, "row/slot2/2").x, left + 55.0)
+    assert near(at(w, "row").w, 83.0)
+    assert near(at(w, "column/slot1/1").y - at(w, "column").y, 27.0)
+}
+
+test "only the ends of a joined bar are rounded" {
+    assert raikou.widgets.joined_corners(8.0, 0, 3, false) == ui.CornerRadii.new(8.0, 0.0, 0.0, 8.0)
+    assert raikou.widgets.joined_corners(8.0, 1, 3, false) == ui.CornerRadii.new(0.0, 0.0, 0.0, 0.0)
+    assert raikou.widgets.joined_corners(8.0, 2, 3, false) == ui.CornerRadii.new(0.0, 8.0, 8.0, 0.0)
+    assert raikou.widgets.joined_corners(8.0, 0, 3, true) == ui.CornerRadii.new(8.0, 8.0, 0.0, 0.0)
+    assert raikou.widgets.joined_corners(8.0, 0, 1, true) == ui.CornerRadii.new(8.0, 8.0, 8.0, 8.0)
+}

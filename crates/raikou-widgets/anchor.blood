@@ -1,0 +1,39 @@
+/// Anchor: a text link on one line. What it opens is up to the app.
+///
+/// `ui` has no link role, so screen readers call it a button.
+namespace raikou.widgets
+
+pub struct Anchor<M> {
+    pub text: str
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    pub weight: raikou.style.TextWeight = .Regular
+    pub underline: raikou.style.Underline = .Hover
+    pub click: Option<M> = .None
+}
+
+pub fn anchor<M>(text: str) -> Anchor<M> { Anchor { text: text.clone() } }
+
+pub fn Anchor.color<M>(move b: Anchor<M>, hue: raikou.style.Hue) -> Anchor<M> { Anchor { hue, ..b } }
+
+pub fn Anchor.size<M>(move b: Anchor<M>, size: raikou.core.ControlSize) -> Anchor<M> { Anchor { size, ..b } }
+
+pub fn Anchor.weight<M>(move b: Anchor<M>, weight: raikou.style.TextWeight) -> Anchor<M> { Anchor { weight, ..b } }
+
+pub fn Anchor.underline<M>(move b: Anchor<M>, underline: raikou.style.Underline) -> Anchor<M> { Anchor { underline, ..b } }
+
+pub fn Anchor.on_click<M>(move b: Anchor<M>, move msg: M) -> Anchor<M> { Anchor { click: .Some(move msg), ..b } }
+
+pub fn Anchor.build<M>(move b: Anchor<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let Anchor { text, hue, size, weight, underline, click } = move b
+    let shell = UnstyledButton { radius: .Some(.Xs), click: move click }
+    let root = open_unstyled(shell, mut v, key, t)
+    let both = v.open_stack("both", ui.Box { w: .Hug, h: .Hug })
+    label(text).color(hue).size(size).weight(weight).truncate().build(mut v, "text", t)
+    let line = v.style(raikou.style.underline_recipe(raikou.style.tone_color(t, .Colored { hue }), underline))
+    let under = v.open_col("under", ui.Box { h: .Fill, justify: .End, pad: ui.Insets { bottom: raikou.style.underline_inset(size) } })
+    v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+    v.end(move under)
+    v.end(move both)
+    close_unstyled(move shell, mut v, move root)
+}

@@ -1,0 +1,50 @@
+namespace playground.unstyled_button_panel
+
+@derive(Copy)
+pub struct State {
+    pub radius: raikou.core.ControlSize = .Md
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Radius { value: raikou.core.ControlSize }
+    Disabled { on: bool }
+    Clicked
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.unstyled_button<Msg>()
+            .radius(s.radius).disabled(s.disabled)
+            .on_click(.Clicked)
+            .build(mut v, "plain", t) { mut v => raikou.widgets.badge("Click me").size(.Xl).build(mut v, "badge", t) }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "radius", t, "Focus ring radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Radius { value } => s.radius = value
+            .Disabled { on } => s.disabled = on
+            .Clicked => {}
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.unstyled_button<Msg>()")
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.disabled, "disabled", "true")
+            .line(".on_click(.Clicked)")
+            .line(".build(mut v, \"plain\", t) { mut v => raikou.widgets.badge(\"Click me\").size(.Xl).build(mut v, \"badge\", t) }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { radius: .Xl, disabled: true } }
+}

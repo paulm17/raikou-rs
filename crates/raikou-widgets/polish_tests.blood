@@ -65,6 +65,11 @@ priv fn buttons(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         for i in 0..8 { raikou.widgets.button<Msg>("Button $i").variant(looks[i]).on_click(.Nothing).build(mut v, "$i", t) }
         raikou.widgets.button<Msg>("Off").disabled(true).on_click(.Nothing).build(mut v, "off", t)
         raikou.widgets.action_icon<Msg>("plus", "Add").on_click(.Nothing).build(mut v, "add", t)
+        raikou.widgets.close_button<Msg>().on_click(.Nothing).build(mut v, "close", t)
+        raikou.widgets.anchor<Msg>("Link").on_click(.Nothing).build(mut v, "link", t)
+        raikou.widgets.unstyled_button<Msg>().on_click(.Nothing).build(mut v, "unstyled", t) { mut v => raikou.widgets.label("Plain").build(mut v, "l", t) }
+        raikou.widgets.action_icon_group<Msg>([raikou.widgets.action_icon<Msg>("plus", "More").on_click(.Nothing), raikou.widgets.action_icon<Msg>("minus", "Less").on_click(.Nothing)])
+            .build(mut v, "joined", t)
         for i in 0..4 {
             let name = OPENERS[i]
             let plain = raikou.widgets.button<Msg>(name)

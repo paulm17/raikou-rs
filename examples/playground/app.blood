@@ -5,20 +5,22 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 
 @derive(Copy, Eq)
 pub enum Page {
-    Accordion, ActionIcon, Badge, Box, Button, Card, Checkbox, Combobox, Container
-    ContextMenu, Flex, Group, Image, Label, LoadingIndicator, Menu, Modal, Paper
-    Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select, Slider, StepInput, Switch
-    Table, Tabs, TextInput, Title, Tooltip, Tree
+    Accordion, ActionIcon, ActionIconGroup, Anchor, Badge, Box, Button, Card, Checkbox
+    CloseButton, Combobox, Container, ContextMenu, Flex, Group, Image, Label, LoadingIndicator
+    Menu, Modal, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select
+    Slider, StepInput, Switch, Table, Tabs, TextInput, Title, Tooltip, Tree
+    UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 33] = [
-    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("Badge", .Badge), ("Box", .Box), ("Button", .Button),
-    ("Card", .Card), ("Checkbox", .Checkbox), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
-    ("Flex", .Flex), ("Group", .Group), ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator),
-    ("Menu", .Menu), ("Modal", .Modal), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar),
-    ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider),
-    ("StepInput", .StepInput), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
-    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
+pub const PAGES: [(str, Page); 37] = [
+    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Anchor", .Anchor), ("Badge", .Badge),
+    ("Box", .Box), ("Button", .Button), ("Card", .Card), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton),
+    ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu), ("Flex", .Flex), ("Group", .Group),
+    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal),
+    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
+    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider), ("StepInput", .StepInput), ("Switch", .Switch),
+    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("Title", .Title), ("Tooltip", .Tooltip),
+    ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -30,11 +32,14 @@ pub enum Msg {
     Fold
     Accordion { msg: playground.accordion_panel.Msg }
     ActionIcon { msg: playground.action_icon_panel.Msg }
+    ActionIconGroup { msg: playground.action_icon_group_panel.Msg }
+    Anchor { msg: playground.anchor_panel.Msg }
     Badge { msg: playground.badge_panel.Msg }
     Box { msg: playground.box_panel.Msg }
     Button { msg: playground.button_panel.Msg }
     Card { msg: playground.card_panel.Msg }
     Checkbox { msg: playground.checkbox_panel.Msg }
+    CloseButton { msg: playground.close_button_panel.Msg }
     Combobox { msg: playground.combobox_panel.Msg }
     Container { msg: playground.container_panel.Msg }
     ContextMenu { msg: playground.context_menu_panel.Msg }
@@ -61,6 +66,7 @@ pub enum Msg {
     Title { msg: playground.title_panel.Msg }
     Tooltip { msg: playground.tooltip_panel.Msg }
     Tree { msg: playground.tree_panel.Msg }
+    UnstyledButton { msg: playground.unstyled_button_panel.Msg }
 }
 
 pub struct State {
@@ -73,11 +79,14 @@ pub struct State {
     pub reduced_motion: bool = false
     pub accordion: playground.accordion_panel.State = playground.accordion_panel.State {}
     pub action_icon: playground.action_icon_panel.State = playground.action_icon_panel.State {}
+    pub action_icon_group: playground.action_icon_group_panel.State = playground.action_icon_group_panel.State {}
+    pub anchor: playground.anchor_panel.State = playground.anchor_panel.State {}
     pub badge: playground.badge_panel.State = playground.badge_panel.State {}
     pub box: playground.box_panel.State = playground.box_panel.State {}
     pub button: playground.button_panel.State = playground.button_panel.State {}
     pub card: playground.card_panel.State = playground.card_panel.State {}
     pub checkbox: playground.checkbox_panel.State = playground.checkbox_panel.State {}
+    pub close_button: playground.close_button_panel.State = playground.close_button_panel.State {}
     pub combobox: playground.combobox_panel.State = playground.combobox_panel.State {}
     pub container: playground.container_panel.State = playground.container_panel.State {}
     pub context_menu: playground.context_menu_panel.State = playground.context_menu_panel.State {}
@@ -104,6 +113,7 @@ pub struct State {
     pub title: playground.title_panel.State = playground.title_panel.State {}
     pub tooltip: playground.tooltip_panel.State = playground.tooltip_panel.State {}
     pub tree: playground.tree_panel.State = playground.tree_panel.State {}
+    pub unstyled_button: playground.unstyled_button_panel.State = playground.unstyled_button_panel.State {}
 }
 
 pub fn State.page(s: State) -> Page { PAGES[s.sidebar.page].1 }
@@ -159,11 +169,14 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
     match s.page() {
         .Accordion => show(s.accordion, mut v, t, part, { move msg => .Accordion { msg } })
         .ActionIcon => show(s.action_icon, mut v, t, part, { move msg => .ActionIcon { msg } })
+        .ActionIconGroup => show(s.action_icon_group, mut v, t, part, { move msg => .ActionIconGroup { msg } })
+        .Anchor => show(s.anchor, mut v, t, part, { move msg => .Anchor { msg } })
         .Badge => show(s.badge, mut v, t, part, { move msg => .Badge { msg } })
         .Box => show(s.box, mut v, t, part, { move msg => .Box { msg } })
         .Button => show(s.button, mut v, t, part, { move msg => .Button { msg } })
         .Card => show(s.card, mut v, t, part, { move msg => .Card { msg } })
         .Checkbox => show(s.checkbox, mut v, t, part, { move msg => .Checkbox { msg } })
+        .CloseButton => show(s.close_button, mut v, t, part, { move msg => .CloseButton { msg } })
         .Combobox => show(s.combobox, mut v, t, part, { move msg => .Combobox { msg } })
         .Container => show(s.container, mut v, t, part, { move msg => .Container { msg } })
         .ContextMenu => show(s.context_menu, mut v, t, part, { move msg => .ContextMenu { msg } })
@@ -190,6 +203,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Title => show(s.title, mut v, t, part, { move msg => .Title { msg } })
         .Tooltip => show(s.tooltip, mut v, t, part, { move msg => .Tooltip { msg } })
         .Tree => show(s.tree, mut v, t, part, { move msg => .Tree { msg } })
+        .UnstyledButton => show(s.unstyled_button, mut v, t, part, { move msg => .UnstyledButton { msg } })
     }
 }
 
@@ -198,11 +212,14 @@ pub fn State.code(s: State) -> str {
     match s.page() {
         .Accordion => s.accordion.code()
         .ActionIcon => s.action_icon.code()
+        .ActionIconGroup => s.action_icon_group.code()
+        .Anchor => s.anchor.code()
         .Badge => s.badge.code()
         .Box => s.box.code()
         .Button => s.button.code()
         .Card => s.card.code()
         .Checkbox => s.checkbox.code()
+        .CloseButton => s.close_button.code()
         .Combobox => s.combobox.code()
         .Container => s.container.code()
         .ContextMenu => s.context_menu.code()
@@ -229,6 +246,7 @@ pub fn State.code(s: State) -> str {
         .Title => s.title.code()
         .Tooltip => s.tooltip.code()
         .Tree => s.tree.code()
+        .UnstyledButton => s.unstyled_button.code()
     }
 }
 
@@ -245,11 +263,14 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Fold => s.folded = !s.folded
         .Accordion { msg } => raikou.playground.tell_panel(mut s.accordion, msg, mut cmds, { move msg => .Accordion { msg } })
         .ActionIcon { msg } => raikou.playground.tell_panel(mut s.action_icon, msg, mut cmds, { move msg => .ActionIcon { msg } })
+        .ActionIconGroup { msg } => raikou.playground.tell_panel(mut s.action_icon_group, msg, mut cmds, { move msg => .ActionIconGroup { msg } })
+        .Anchor { msg } => raikou.playground.tell_panel(mut s.anchor, msg, mut cmds, { move msg => .Anchor { msg } })
         .Badge { msg } => raikou.playground.tell_panel(mut s.badge, msg, mut cmds, { move msg => .Badge { msg } })
         .Box { msg } => raikou.playground.tell_panel(mut s.box, msg, mut cmds, { move msg => .Box { msg } })
         .Button { msg } => raikou.playground.tell_panel(mut s.button, msg, mut cmds, { move msg => .Button { msg } })
         .Card { msg } => raikou.playground.tell_panel(mut s.card, msg, mut cmds, { move msg => .Card { msg } })
         .Checkbox { msg } => raikou.playground.tell_panel(mut s.checkbox, msg, mut cmds, { move msg => .Checkbox { msg } })
+        .CloseButton { msg } => raikou.playground.tell_panel(mut s.close_button, msg, mut cmds, { move msg => .CloseButton { msg } })
         .Combobox { msg } => raikou.playground.tell_panel(mut s.combobox, msg, mut cmds, { move msg => .Combobox { msg } })
         .Container { msg } => raikou.playground.tell_panel(mut s.container, msg, mut cmds, { move msg => .Container { msg } })
         .ContextMenu { msg } => raikou.playground.tell_panel(mut s.context_menu, msg, mut cmds, { move msg => .ContextMenu { msg } })
@@ -276,5 +297,6 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Title { msg } => raikou.playground.tell_panel(mut s.title, msg, mut cmds, { move msg => .Title { msg } })
         .Tooltip { msg } => raikou.playground.tell_panel(mut s.tooltip, msg, mut cmds, { move msg => .Tooltip { msg } })
         .Tree { msg } => raikou.playground.tell_panel(mut s.tree, msg, mut cmds, { move msg => .Tree { msg } })
+        .UnstyledButton { msg } => raikou.playground.tell_panel(mut s.unstyled_button, msg, mut cmds, { move msg => .UnstyledButton { msg } })
     }
 }
