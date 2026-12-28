@@ -9,14 +9,14 @@ pub enum Page {
     Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Checkbox, Chip
     CloseButton, Code, Collapse, Combobox, Container, ContextMenu, CopyButton, DateInput, Drawer
     FileInput, Flex, Grid, Group, Highlight, HoverCard, Image, Indicator, Kbd
-    Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, Menu, Modal, MultiSelect
-    NavigationProgress, NavLink, Notification, Pagination, Paper, Pill, PinInput, Popover, ProgressBar
-    Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton
-    Slider, Spoiler, Spotlight, StepInput, Stepper, Switch, Table, Tabs, TagsInput
-    TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree, UnstyledButton
+    Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput, Menu, Modal
+    MultiSelect, NavigationProgress, NavLink, Notification, Pagination, Paper, Pill, PinInput, Popover
+    ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl, Select, SimpleGrid
+    Skeleton, Slider, Spoiler, Spotlight, StepInput, Stepper, Switch, Table, Tabs
+    TagsInput, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 79] = [
+pub const PAGES: [(str, Page); 80] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
@@ -25,14 +25,14 @@ pub const PAGES: [(str, Page); 79] = [
     ("DateInput", .DateInput), ("Drawer", .Drawer), ("FileInput", .FileInput), ("Flex", .Flex), ("Grid", .Grid),
     ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image), ("Indicator", .Indicator),
     ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox), ("List", .List), ("LoadingIndicator", .LoadingIndicator),
-    ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect),
-    ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper),
-    ("Pill", .Pill), ("PinInput", .PinInput), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
-    ("RangeSlider", .RangeSlider), ("Rating", .Rating), ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
-    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler),
-    ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table),
-    ("Tabs", .Tabs), ("TagsInput", .TagsInput), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline),
-    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput), ("Menu", .Menu), ("Modal", .Modal),
+    ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink), ("Notification", .Notification), ("Pagination", .Pagination),
+    ("Paper", .Paper), ("Pill", .Pill), ("PinInput", .PinInput), ("Popover", .Popover), ("ProgressBar", .ProgressBar),
+    ("Radio", .Radio), ("RangeSlider", .RangeSlider), ("Rating", .Rating), ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea),
+    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider),
+    ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch),
+    ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon),
+    ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -84,6 +84,7 @@ pub enum Msg {
     LoadingIndicator { msg: playground.loading_indicator_panel.Msg }
     LoadingOverlay { msg: playground.loading_overlay_panel.Msg }
     Mark { msg: playground.mark_panel.Msg }
+    MaskInput { msg: playground.mask_input_panel.Msg }
     Menu { msg: playground.menu_panel.Msg }
     Modal { msg: playground.modal_panel.Msg }
     MultiSelect { msg: playground.multi_select_panel.Msg }
@@ -173,6 +174,7 @@ pub struct State {
     pub loading_indicator: playground.loading_indicator_panel.State = playground.loading_indicator_panel.State {}
     pub loading_overlay: playground.loading_overlay_panel.State = playground.loading_overlay_panel.State {}
     pub mark: playground.mark_panel.State = playground.mark_panel.State {}
+    pub mask_input: playground.mask_input_panel.State = playground.mask_input_panel.State {}
     pub menu: playground.menu_panel.State = playground.menu_panel.State {}
     pub modal: playground.modal_panel.State = playground.modal_panel.State {}
     pub multi_select: playground.multi_select_panel.State = playground.multi_select_panel.State {}
@@ -305,6 +307,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .LoadingIndicator => show(s.loading_indicator, mut v, t, part, { move msg => .LoadingIndicator { msg } })
         .LoadingOverlay => show(s.loading_overlay, mut v, t, part, { move msg => .LoadingOverlay { msg } })
         .Mark => show(s.mark, mut v, t, part, { move msg => .Mark { msg } })
+        .MaskInput => show(s.mask_input, mut v, t, part, { move msg => .MaskInput { msg } })
         .Menu => show(s.menu, mut v, t, part, { move msg => .Menu { msg } })
         .Modal => show(s.modal, mut v, t, part, { move msg => .Modal { msg } })
         .MultiSelect => show(s.multi_select, mut v, t, part, { move msg => .MultiSelect { msg } })
@@ -390,6 +393,7 @@ pub fn State.code(s: State) -> str {
         .LoadingIndicator => s.loading_indicator.code()
         .LoadingOverlay => s.loading_overlay.code()
         .Mark => s.mark.code()
+        .MaskInput => s.mask_input.code()
         .Menu => s.menu.code()
         .Modal => s.modal.code()
         .MultiSelect => s.multi_select.code()
@@ -483,6 +487,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .LoadingIndicator { msg } => raikou.playground.tell_panel(mut s.loading_indicator, msg, mut cmds, { move msg => .LoadingIndicator { msg } })
         .LoadingOverlay { msg } => raikou.playground.tell_panel(mut s.loading_overlay, msg, mut cmds, { move msg => .LoadingOverlay { msg } })
         .Mark { msg } => raikou.playground.tell_panel(mut s.mark, msg, mut cmds, { move msg => .Mark { msg } })
+        .MaskInput { msg } => raikou.playground.tell_panel(mut s.mask_input, msg, mut cmds, { move msg => .MaskInput { msg } })
         .Menu { msg } => raikou.playground.tell_panel(mut s.menu, msg, mut cmds, { move msg => .Menu { msg } })
         .Modal { msg } => raikou.playground.tell_panel(mut s.modal, msg, mut cmds, { move msg => .Modal { msg } })
         .MultiSelect { msg } => raikou.playground.tell_panel(mut s.multi_select, msg, mut cmds, { move msg => .MultiSelect { msg } })

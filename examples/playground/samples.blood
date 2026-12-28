@@ -49,6 +49,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.loading_indicator_panel", s.loading_indicator, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.loading_overlay_panel", s.loading_overlay, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.mark_panel", s.mark, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.mask_input_panel", s.mask_input, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.menu_panel", s.menu, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.modal_panel", s.modal, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.multi_select_panel", s.multi_select, raikou.playground.PanelKind { overlays: true }))

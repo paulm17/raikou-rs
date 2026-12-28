@@ -1,0 +1,90 @@
+/// Fits typed text to a fixed pattern, such as a phone number's.
+///
+/// In a pattern `9` is any digit, `a` any letter, `*` either, and everything else is itself.
+namespace raikou.core
+
+/// Whether `c` can go where the pattern has `slot`. `.None` when `slot` is itself.
+priv fn slot_takes(slot: u8, c: u8) -> Option<bool> {
+    let digit = c >= '0' && c <= '9'
+    let letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+    match slot {
+        '9' => .Some(digit)
+        'a' => .Some(letter)
+        '*' => .Some(digit || letter)
+        _ => .None
+    }
+}
+
+/// Writes `typed`, the characters without the pattern's own, into the pattern. Leaves out those that
+/// don't fit, and stops after the last one.
+pub fn mask_fill(pattern: str, typed: str) -> str {
+    let out: str = ""
+    let waiting: str = ""
+    let at: u64 = 0
+    for i in 0..typed.len() {
+        while at < pattern.len() && slot_takes(pattern.byte(at), 0) is .None {
+            waiting.push(pattern[at..at + 1])
+            at += 1
+        }
+        if at >= pattern.len() { break }
+        if slot_takes(pattern.byte(at), typed.byte(i)) == .Some(true) {
+            out.push(waiting)
+            waiting = ""
+            out.push(typed[i..i + 1])
+            at += 1
+        }
+    }
+    out
+}
+
+/// The typed characters of `shown`, which `mask_fill` wrote, from byte `from` to `to`.
+pub fn mask_typed(pattern: str, shown: str, from: u64, to: u64) -> str {
+    let out: str = ""
+    for i in from..std.num.min<u64>(to, std.num.min<u64>(shown.len(), pattern.len())) {
+        if slot_takes(pattern.byte(i), 0) is .Some(_) { out.push(shown[i..i + 1]) }
+    }
+    out
+}
+
+/// Every place that can be typed in has something in it.
+pub fn mask_complete(pattern: str, shown: str) -> bool {
+    let last: u64 = 0
+    for i in 0..pattern.len() { if slot_takes(pattern.byte(i), 0) is .Some(_) { last = i + 1 } }
+    last > 0 && shown.len() >= last
+}
+
+/// The text and caret after an edit.
+@derive(Eq, Show)
+pub struct Masked {
+    pub text: str
+    pub caret: u64
+}
+
+/// Fits an edit to the pattern. `before` is the text it was made to, `after` is what it left, and
+/// `caret` is where it left the caret. `start` is where the caret or selection started.
+pub fn mask_edit(pattern: str, before: str, start: u64, after: str, caret: u64) -> Masked {
+    let kept_after = after.len() - caret
+    let hi = if before.len() > kept_after { before.len() - kept_after } else { 0 }
+    let lo = std.num.min<u64>(std.num.min<u64>(start, caret), hi)
+    let added = after[lo..caret].clone()
+    let left = mask_typed(pattern, before, 0, lo)
+    let right = mask_typed(pattern, before, hi, before.len())
+    if added.is_empty() && mask_typed(pattern, before, lo, hi).is_empty() {
+        // Only the pattern's own characters were deleted, so take the typed one beyond them.
+        if caret < start { left = left[0..less_one(left.len())].clone() }
+        else if !right.is_empty() { right = right[1..right.len()].clone() }
+    }
+    left.push(if left.is_empty() { without_start(pattern, added) } else { added.clone() })
+    let text = mask_fill(pattern, "$left$right")
+    Masked { caret: std.num.min<u64>(mask_fill(pattern, left).len(), text.len()), text }
+}
+
+priv fn less_one(n: u64) -> u64 { if n > 0 { n - 1 } else { 0 } }
+
+/// Takes off what the pattern starts with, so that a "1" there isn't taken for a typed one.
+priv fn without_start(pattern: str, added: str) -> str {
+    let end: u64 = 0
+    while end < pattern.len() && slot_takes(pattern.byte(end), 0) is .None { end += 1 }
+    let own = pattern[0..end].trim()
+    if !own.is_empty() && added.trim().starts_with(own) { added.trim()[own.len()..added.trim().len()].clone() } else { added.clone() }
+}

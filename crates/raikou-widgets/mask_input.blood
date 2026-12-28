@@ -1,0 +1,154 @@
+/// MaskInput: a TextInput that keeps what is typed to a pattern, such as a phone number's.
+///
+/// The app keeps a `MaskState`, which holds the pattern, and passes it every edit:
+///
+/// ```blood
+/// .Phone { edit } => if s.phone.apply(edit) { /* it has just been filled in */ }
+/// ```
+///
+/// In a pattern `9` is any digit, `a` any letter, `*` either, and everything else is itself.
+namespace raikou.widgets
+
+pub struct MaskState {
+    pattern: str
+    field: ui.TextField = ui.TextField {}
+}
+
+/// Starts empty.
+pub fn mask_state(pattern: str) -> MaskState { MaskState { pattern: pattern.clone() } }
+
+/// The text as it is shown, with the pattern's own characters.
+pub fn MaskState.text(s: MaskState) -> str { s.field.value.clone() }
+
+/// Only what was typed.
+pub fn MaskState.typed(s: MaskState) -> str { raikou.core.mask_typed(s.pattern, s.field.value, 0, s.field.value.len()) }
+
+pub fn MaskState.complete(s: MaskState) -> bool { raikou.core.mask_complete(s.pattern, s.field.value) }
+
+/// Replaces what is there, with or without the pattern's own characters. It can't be undone.
+pub fn MaskState.set(mut s: MaskState, text: str) {
+    s.field.set(raikou.core.mask_edit(s.pattern, "", 0, text, text.len()).text)
+}
+
+/// Returns whether every place in the pattern has just been filled in.
+pub fn MaskState.apply(mut s: MaskState, edit: MaskEdit) -> bool {
+    let change = edit.change
+    let before = s.field.clone()
+    let was = s.complete()
+    if !(s.field.apply_change(change) is .Changed) { return false }
+    // What Undo and Redo bring back fits already.
+    if change.operation is .Undo || change.operation is .Redo { return !was && s.complete() }
+    let start = std.num.min<u64>(change.selection.anchor, change.selection.caret)
+    let fitted = raikou.core.mask_edit(s.pattern, before.value, start, s.field.value, s.field.selection.caret)
+    if fitted.text == before.value && fitted.caret == before.selection.caret {
+        // Nothing fitted, so there is nothing to undo.
+        s.field = before
+        return false
+    }
+    s.field.value = fitted.text
+    s.field.selection = ui.FieldSelection { anchor: fitted.caret, caret: fitted.caret }
+    !was && s.complete()
+}
+
+/// What was done in the field. Give it to `MaskState.apply`.
+pub struct MaskEdit { change: ui.FieldChange }
+
+impl std.Eq for MaskEdit {
+    fn eq(a: MaskEdit, b: MaskEdit) -> bool {
+        let (x, y) = (a.change.selection, b.change.selection)
+        edit_kind(a) == edit_kind(b) && x.anchor == y.anchor && x.caret == y.caret && a.change.text == b.change.text && a.change.time_ns == b.change.time_ns && a.change.basis == b.change.basis
+    }
+}
+
+/// `ui` can't compare these.
+priv fn edit_kind(e: MaskEdit) -> u8 {
+    match e.change.operation {
+        .Select => 0, .Type => 1, .Commit => 2, .Paste => 3, .Backspace => 4, .ForwardDelete => 5, .Cut => 6, .Undo => 7, .Redo => 8
+    }
+}
+
+pub struct MaskInput<M> {
+    pub field: TextInput<M>
+    pub state: MaskState
+}
+
+pub fn mask_input<M>(label: str, state: MaskState) -> MaskInput<M> {
+    MaskInput { field: text_input<M>(label, state.field.value), state: state.clone() }
+}
+
+/// Hides the label but keeps it for screen readers.
+pub fn MaskInput.hide_label<M>(move b: MaskInput<M>) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.hide_label(), state }
+}
+
+/// Text under the label, for more detail.
+pub fn MaskInput.description<M>(move b: MaskInput<M>, description: str) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.description(description), state }
+}
+
+/// An error message under the field. Also marks the field as wrong.
+pub fn MaskInput.error<M>(move b: MaskInput<M>, error: str) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.error(error), state }
+}
+
+/// Faint text shown while the field is empty, such as an example.
+pub fn MaskInput.placeholder<M>(move b: MaskInput<M>, placeholder: str) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.placeholder(placeholder), state }
+}
+
+/// Adds a star to the label. Checking the value is up to the app.
+pub fn MaskInput.required<M>(move b: MaskInput<M>) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.required(), state }
+}
+
+/// An SF Symbol before the text.
+pub fn MaskInput.left_icon<M>(move b: MaskInput<M>, symbol: str) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.left_icon(symbol), state }
+}
+
+/// An SF Symbol at the right end of the field.
+pub fn MaskInput.right_icon<M>(move b: MaskInput<M>, symbol: str) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.right_icon(symbol), state }
+}
+
+pub fn MaskInput.variant<M>(move b: MaskInput<M>, variant: raikou.style.FieldVariant) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.variant(variant), state }
+}
+
+pub fn MaskInput.size<M>(move b: MaskInput<M>, size: raikou.core.ControlSize) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.size(size), state }
+}
+
+pub fn MaskInput.radius<M>(move b: MaskInput<M>, size: raikou.core.ControlSize) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.radius(size), state }
+}
+
+pub fn MaskInput.width<M>(move b: MaskInput<M>, width: raikou.core.Length) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.width(width), state }
+}
+
+pub fn MaskInput.disabled<M>(move b: MaskInput<M>, disabled: bool) -> MaskInput<M> {
+    let MaskInput { field, state } = move b
+    MaskInput { field: field.disabled(disabled), state }
+}
+
+/// `on_edit` is given what was done and returns what to send.
+pub fn MaskInput.build<M>(move b: MaskInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_edit: |move MaskEdit| -> M) {
+    let MaskInput { field, state } = move b
+    let (frame, text) = field.into_frame()
+    let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
+    v.text_field("input", open.name, state.field, open.spec) { move change => on_edit(MaskEdit { change }) }
+    if frame.disabled { v.describe(ui.DISABLED, "") }
+    close_field(frame, mut v, move open)
+}

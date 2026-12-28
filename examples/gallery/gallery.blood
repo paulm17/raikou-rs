@@ -338,6 +338,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 tags_section(s.newer, mut v, t, o)
                 raikou.widgets.divider().label("PinInput").build(mut v, "d0-pin", t)
                 pin_section(s.newer, mut v, t)
+                raikou.widgets.divider().label("MaskInput").build(mut v, "d0-mask", t)
+                mask_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
                 raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)

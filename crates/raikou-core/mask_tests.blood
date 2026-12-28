@@ -1,0 +1,63 @@
+namespace raikou.core.mask_tests
+
+const PHONE: str = "(999) 999-9999"
+
+/// Types or pastes `words` over the bytes from `lo` to `hi`.
+priv fn put(pattern: str, before: str, lo: u64, hi: u64, words: str) -> raikou.core.Masked {
+    raikou.core.mask_edit(pattern, before, lo, "${before[0..lo]}$words${before[hi..before.len()]}", lo + words.len())
+}
+
+/// Backspace at byte `at`.
+priv fn back(pattern: str, before: str, at: u64) -> raikou.core.Masked {
+    raikou.core.mask_edit(pattern, before, at, "${before[0..at - 1]}${before[at..before.len()]}", at - 1)
+}
+
+/// The forward delete key at byte `at`.
+priv fn forward(pattern: str, before: str, at: u64) -> raikou.core.Masked {
+    raikou.core.mask_edit(pattern, before, at, "${before[0..at]}${before[at + 1..before.len()]}", at)
+}
+
+priv fn is(m: raikou.core.Masked, text: str, caret: u64) -> bool { m.text == text && m.caret == caret }
+
+test "the pattern's own characters appear as they are reached" {
+    assert raikou.core.mask_fill(PHONE, "") == ""
+    assert raikou.core.mask_fill(PHONE, "1") == "(1"
+    assert raikou.core.mask_fill(PHONE, "123") == "(123"
+    assert raikou.core.mask_fill(PHONE, "1234") == "(123) 4"
+    assert raikou.core.mask_fill(PHONE, "12345678901") == "(123) 456-7890"
+}
+
+test "letters and digits go only where they fit" {
+    assert raikou.core.mask_fill("aa-99-*", "x1y2z34") == "xy-23-4"
+    assert raikou.core.mask_fill("aa-99-*", "é1") == ""
+}
+
+test "it is complete when every place is filled" {
+    assert !raikou.core.mask_complete(PHONE, "(123) 456-789")
+    assert raikou.core.mask_complete(PHONE, "(123) 456-7890")
+    assert !raikou.core.mask_complete("--", "")
+}
+
+test "typing at the end and in the middle leaves the caret after what was typed" {
+    assert is(put(PHONE, "", 0, 0, "1"), "(1", 2)
+    assert is(put(PHONE, "(123", 4, 4, "4"), "(123) 4", 7)
+    assert is(put(PHONE, "(123) 45", 2, 2, "9"), "(192) 345", 3)
+    assert is(put(PHONE, "(123) 45", 2, 2, "x"), "(123) 45", 2)
+    // Over a selection.
+    assert is(put(PHONE, "(123) 45", 1, 4, "9"), "(945", 2)
+}
+
+test "pasting takes what fits, with or without the pattern's own characters" {
+    assert is(put(PHONE, "", 0, 0, "123-456-7890"), "(123) 456-7890", 14)
+    assert is(put(PHONE, "", 0, 0, "(123) 456-7890"), "(123) 456-7890", 14)
+    assert is(put("+1 999 999", "", 0, 0, "+1 234 567"), "+1 234 567", 10)
+    assert is(put("+1 999 999", "", 0, 0, "234567"), "+1 234 567", 10)
+}
+
+test "deleting skips over the pattern's own characters" {
+    assert is(back(PHONE, "(123) 4", 7), "(123", 4)
+    assert is(back(PHONE, "(123) 45", 6), "(124) 5", 3)
+    assert is(forward(PHONE, "(123) 45", 4), "(123) 5", 4)
+    assert is(back(PHONE, "(1", 2), "", 0)
+    assert is(back(PHONE, "(123", 1), "(123", 0)
+}

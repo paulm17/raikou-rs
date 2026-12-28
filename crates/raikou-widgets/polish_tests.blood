@@ -162,6 +162,7 @@ priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.autocomplete<Msg>("City", ["Lima", "Oslo"], "").placeholder("Any city").width(.Fixed(120.0)).build(mut v, "city", t, s.over) { move _text => .Nothing }
         raikou.widgets.tags_input("Tags", raikou.widgets.tags_state(["Red"])).width(140.0).clearable().build(mut v, "tags", t, s.over) { move _state => .Nothing }
         raikou.widgets.pin_input("Code", "1").build(mut v, "pin", t) { move _code, _filled => .Nothing }
+        raikou.widgets.mask_input<Msg>("Phone", raikou.widgets.mask_state("999-999")).placeholder("555-010").width(.Fixed(120.0)).build(mut v, "phone", t) { move _edit => .Nothing }
         raikou.widgets.multi_select<Msg>("Colours", ["Red", "Blue"], [0]).width(140.0).on_toggle { _option => .Nothing }.on_clear(.Nothing).build(mut v, "colours", t, s.over)
     }
 }

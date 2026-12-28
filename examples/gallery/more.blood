@@ -61,10 +61,12 @@ pub struct More {
     pub price: raikou.widgets.RangeValue = raikou.widgets.range_value(25.0, 60.0)
     pub tags: raikou.widgets.TagsState = raikou.widgets.tags_state(["Swift", "Blood"])
     pub pin: str = "12"
+    pub phone: raikou.widgets.MaskState = raikou.widgets.mask_state("(999) 999-9999")
+    pub plate: raikou.widgets.MaskState = raikou.widgets.mask_state("aa-99-aa")
 }
 
 @derive(Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -85,6 +87,8 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         }
         .Tags { state } => s.tags = move state
         .Pin { code } => s.pin = move code
+        .Phone { edit } => { let _ = s.phone.apply(edit) }
+        .Plate { edit } => { let _ = s.plate.apply(edit) }
     }
 }
 
@@ -217,4 +221,11 @@ fn pin_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.pin_input("Code", s.pin).build(mut v, "pin", t) { move code, _filled => .More { change: .Pin { code } } }
     raikou.widgets.pin_input("Wrong code", "48A1K7").kind(.Any).length(6).size(.Md).radius(.Xl).error(true).build(mut v, "wrong pin", t) { move _code, _filled => .Clicked }
     raikou.widgets.pin_input("Off", "12").disabled(true).build(mut v, "off pin", t) { move _code, _filled => .Clicked }
+}
+
+fn mask_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.mask_input<Msg>("Phone", s.phone).description(if s.phone.complete() { "Thank you" } else { "Ten digits" })
+        .placeholder("(212) 555-0100").left_icon("phone").width(.Fixed(300.0)).build(mut v, "phone", t) { move edit => .More { change: .Phone { edit } } }
+    raikou.widgets.mask_input<Msg>("Number plate", s.plate).placeholder("AB-12-CD").variant(.Filled).width(.Fixed(300.0))
+        .build(mut v, "plate", t) { move edit => .More { change: .Plate { edit } } }
 }

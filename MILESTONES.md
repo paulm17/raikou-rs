@@ -533,6 +533,7 @@ One commit for each step
 - RangeSlider: a lowest and a highest value on one track. A thumb that comes too close pushes the other along. Slider draws exactly as before.
 - TagsInput: Enter or a comma adds a tag; a cross or Backspace takes one out. It has a most, no duplicates, and can suggest tags.
 - PinInput: a box for each character of a code, 1 to 12 digits or letters. One field underneath, so pasting works and it is one Tab stop. Tells the app when the code has just been filled in.
+- MaskInput: keeps what is typed to a pattern, such as `(999) 999-9999`. Typing, deleting and pasting in the middle keep the caret where it belongs, and Undo works. Tells the app when it has just been completed.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -549,6 +550,7 @@ One commit for each step
 - **A RangeSlider's app** must pass on the id it is sent to `move_focus`, or the arrow keys won't move the thumb that was just dragged. Values aren't shown beside the thumbs, as with Slider.
 - **A TagsInput** has a width in points, as a MultiSelect does. Tags can't be dragged into another order, and text left in the field isn't added when the keyboard moves on. Pasted lines arrive as one, because `ui` turns line breaks into spaces.
 - **In a PinInput** typing always goes after the last character: a box in the middle can't be changed alone. Characters can't be hidden, because `ui` has no password field.
+- **A MaskInput's pattern** knows digits, letters and either. It can't have optional parts, and doesn't show the places still to be filled; use the placeholder for that.
 
 ## Checking a milestone
 
