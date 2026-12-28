@@ -1,0 +1,59 @@
+namespace playground.pill_panel
+
+@derive(Copy)
+pub struct State {
+    pub size: raikou.core.ControlSize = .Sm
+    pub contrast: bool = false
+    pub remove: bool = true
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Remove
+    Size { value: raikou.core.ControlSize }
+    Contrast { on: bool }
+    Removable { on: bool }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.pill<Msg>("React").size(s.size).disabled(s.disabled)
+        if s.contrast { b = b.contrast() }
+        if s.remove { b = b.on_remove(.Remove) }
+        b.build(mut v, "pill", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Contrast", s.contrast).on_change { on => .Contrast { on } }.build(mut v, "contrast", t)
+        raikou.widgets.switch<Msg>("Cross", s.remove).on_change { on => .Removable { on } }.build(mut v, "remove", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Remove => {}
+            .Size { value } => s.size = value
+            .Contrast { on } => s.contrast = on
+            .Removable { on } => s.remove = on
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.pill<Msg>(\"React\")")
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .option(s.contrast, "contrast", "")
+            .option(s.disabled, "disabled", "true")
+            .option(s.remove, "on_remove", ".Remove")
+            .line(".build(mut v, \"pill\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { size: .Lg, contrast: true, remove: false, disabled: true } }
+}

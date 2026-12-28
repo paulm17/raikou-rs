@@ -1,0 +1,116 @@
+/// Chip and Pill.
+namespace raikou.widgets.chip_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Toggle { on: bool }, Pick { option: u64 }, Only { option: u64 }, Remove }
+
+priv struct App {
+    on: bool = false
+    picked: Vec<u64> = [1]
+    only: u64 = 0
+    removed: u64 = 0
+    disabled: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+            raikou.widgets.chip<Msg>("Awake", s.on).disabled(s.disabled).on_change { on => .Toggle { on } }.build(mut v, "chip", t)
+            raikou.widgets.chip_group<Msg>(["One", "Two", "Three"], s.picked).width(160.0).on_change { option => .Pick { option } }.build(mut v, "many", t)
+            raikou.widgets.chip_group<Msg>(["Left", "Right"], [s.only]).single().on_change { option => .Only { option } }.build(mut v, "one", t)
+            raikou.widgets.pill<Msg>("React").disabled(s.disabled).on_remove(.Remove).build(mut v, "pill", t)
+            raikou.widgets.pill<Msg>("Plain").build(mut v, "plain", t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Toggle { on } => s.on = on
+            .Pick { option } => raikou.widgets.toggle_option(mut s.picked, option)
+            .Only { option } => s.only = option
+            .Remove => s.removed += 1
+        }
+    }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 500.0, 500.0)
+    step(mut w, app)
+    step(mut w, app)
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "a chip turns on and off without changing its width" {
+    let app = App {}
+    let w = opened(app)
+    let before = rect(w, id("chip"))
+    assert w.rect_of(id("chip").child("face").child("tick")).is_none()
+    click(mut w, mut app, id("chip"))
+    assert app.on && rect(w, id("chip")) == before
+    assert w.rect_of(id("chip").child("face").child("tick")).is_some()
+    click(mut w, mut app, id("chip"))
+    assert !app.on
+}
+
+test "a disabled chip and pill ignore clicks" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    click(mut w, mut app, id("chip"))
+    click(mut w, mut app, id("pill").child("cross"))
+    assert !app.on && app.removed == 0
+}
+
+test "a group picks several, or one" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, id("many").child("line0").child("0"))
+    click(mut w, mut app, id("many").child("line0").child("1"))
+    assert app.picked == [0]
+    click(mut w, mut app, id("one").child("line0").child("1"))
+    assert app.only == 1
+}
+
+test "a group wraps to its width" {
+    let w = opened(App {})
+    assert w.rect_of(id("many").child("line1").child("2")).is_some()
+    assert w.rect_of(id("one").child("line1")).is_none()
+}
+
+test "a pill's cross removes it, and says what it removes" {
+    let app = App {}
+    let w = opened(app)
+    let cross = id("pill").child("cross")
+    click(mut w, mut app, cross)
+    assert app.removed == 1
+    assert w.a11y.speak(cross.child("remove")).contains("Remove React")
+    assert w.rect_of(id("plain").child("cross")).is_none()
+}
+
+test "screen readers hear a chip's name and whether it is on" {
+    let w = opened(App { on: true })
+    assert w.a11y.speak(id("chip").child("action")).contains("Awake")
+    assert w.a11y.speak(id("one").child("line0").child("0").child("action")).contains("selected")
+    assert w.a11y.speak(id("one").child("line0").child("1").child("action")).contains("not selected")
+}

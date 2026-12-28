@@ -1,4 +1,4 @@
-namespace raikou.style.multi_select_recipe_tests
+namespace raikou.style.pill_recipe_tests
 
 test "a pill stands out from the field it is in" {
     for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
@@ -14,4 +14,11 @@ test "a pill stands out from the field it is in" {
 
 test "a pill is shorter than the field at every size" {
     for size in [raikou.core.ControlSize.Xs, .Sm, .Md, .Lg, .Xl] { assert raikou.style.pill_height(size) < size.height() }
+}
+
+test "a pill can be seen on the page" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.page_pill_recipe(t, .Default, .Sm, false)
+        assert look.frame.bg != .Some(t.bg) && look.frame.bg != raikou.style.page_pill_recipe(t, .Filled, .Sm, false).frame.bg
+    }
 }

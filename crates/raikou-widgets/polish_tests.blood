@@ -122,6 +122,10 @@ priv fn choices(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.switch<Msg>("Switch", on).on_change { _on => .Nothing }.build(mut v, "switch", t)
         raikou.widgets.radio_group<Msg>(["Small", "Large"], .Some(if on { 1 } else { 0 })).label("Size")
             .on_change { _option => .Nothing }.build(mut v, "radios", t)
+        raikou.widgets.chip<Msg>("Chip", on).on_change { _on => .Nothing }.build(mut v, "chip", t)
+        raikou.widgets.chip_group<Msg>(["Tea", "Coffee"], [if on { 1 } else { 0 }]).single().variant(.Outline)
+            .on_change { _option => .Nothing }.build(mut v, "chips", t)
+        raikou.widgets.pill<Msg>("Pill").on_remove(.Nothing).build(mut v, "pill", t)
         raikou.widgets.progress_bar(if on { 0.9 } else { 0.2 }).width(.Fixed(100.0)).label("Upload").build(mut v, "progress", t)
     }
 }

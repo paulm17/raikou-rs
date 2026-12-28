@@ -95,7 +95,7 @@ pub fn MultiSelect.build<M: std.Clone + OverlayMsg>(move b: MultiSelect<M>, mut 
     let widths: Vec<f32> = []
     let room = width - pill_inset(size) - end
     let words = ""
-    for i in 0..options.len() { widths.push(pill_width(options[i], size, room, mut v)) }
+    for i in 0..options.len() { widths.push(pill_width(options[i], size, true, room, mut v)) }
     for i in picked { words = if words.is_empty() { options[i].clone() } else { "$words, ${options[i]}" } }
     let several = Several { picked: picked.clone(), max, widths: move widths, room }
     let frame = FieldFrame {
@@ -187,7 +187,7 @@ fn Several.height(s: Several, size: raikou.core.ControlSize) -> f32 {
 /// The option whose cross is at this point of the control.
 priv fn Several.cross_at(s: Several, size: raikou.core.ControlSize, x: f32, y: f32) -> Option<u64> {
     let tall = raikou.style.pill_height(size)
-    let cross = raikou.style.pill_font(size) * CROSS
+    let cross = raikou.style.pill_font(size) * PILL_CROSS
     let top = pill_inset(size)
     let first: u64 = 0
     let lines = s.lines()
@@ -210,9 +210,6 @@ priv fn draw_pills<M>(
     if s.picked.is_empty() { return }
     let look = raikou.style.pill_recipe(t, variant, size, disabled)
     let tall = raikou.style.pill_height(size)
-    let font = raikou.style.pill_font(size)
-    let frame = v.style(look.frame)
-    let label = v.style(look.label)
     let all = v.open_col("pills", ui.Box { h: .Fill, gap: PILL_GAP, pad: ui.Insets { left: pill_inset(size), top: pill_inset(size) } })
     // The control says what is picked.
     v.decorative()
@@ -222,12 +219,7 @@ priv fn draw_pills<M>(
         let row = v.open_row("line$line", ui.Box { w: .Hug, h: .Fixed(tall), gap: PILL_GAP })
         for at in first..lines[line] {
             let option = s.picked[at]
-            let pill = v.open_row("$option", ui.Box { w: .Fixed(s.widths[option]), h: .Fixed(tall), align: .Center, pad: ui.Insets { left: font * PILL_PAD }, style: frame })
-            one_line(mut v, options[option], font, label)
-            let cross = v.open_row("cross", ui.Box { w: .Fixed(font * CROSS), h: .Fill, align: .Center, justify: .Center })
-            icon("xmark").points(font * 0.7).ink(look.ink).build(mut v, "icon", t)
-            v.end(move cross)
-            v.end(move pill)
+            draw_pill(mut v, "$option", options[option], s.widths[option], size, t, look, .Drawn)
         }
         v.end(move row)
         first = lines[line]
@@ -238,16 +230,5 @@ priv fn draw_pills<M>(
 /// Space between pills, and between lines of them.
 priv const PILL_GAP: f32 = 6.0
 
-/// Space before a pill's text, and the width of its cross, as multiples of the font size.
-priv const PILL_PAD: f32 = 0.8
-priv const CROSS: f32 = 2.0
-
 /// Space between the edge of the control and the pills.
 priv fn pill_inset(size: raikou.core.ControlSize) -> f32 { (size.height() - raikou.style.pill_height(size)) / 2.0 }
-
-priv fn pill_width<M>(words: str, size: raikou.core.ControlSize, room: f32, mut v: ui.View<M>) -> f32 {
-    let font = raikou.style.pill_font(size)
-    // A little spare, so that rounding never cuts the text.
-    let wide = v.measure_text(words, ui.Font.sized(font, ui.FACE_REGULAR)) + font * (PILL_PAD + CROSS) + 2.0
-    if wide > room { room } else { wide }
-}

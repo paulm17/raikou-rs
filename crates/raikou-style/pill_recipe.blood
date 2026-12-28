@@ -1,4 +1,4 @@
-/// How the chosen options in a MultiSelect look.
+/// How a Pill looks. MultiSelect and TagsInput show what was picked as pills.
 namespace raikou.style
 
 @derive(Eq)
@@ -26,6 +26,14 @@ pub fn pill_recipe(t: Theme, variant: FieldVariant, size: raikou.core.ControlSiz
         label: text_style(ink, pill_font(size), 1.55, ui.FACE_REGULAR)
         ink
     }
+}
+
+/// A pill on the page rather than in a field. Mantine's has the page's own colour in dark, where it
+/// can't be seen, so this one is lighter. `.Filled` is for a pill on a grey background.
+pub fn page_pill_recipe(t: Theme, variant: FieldVariant, size: raikou.core.ControlSize, disabled: bool) -> PillLook {
+    let look = pill_recipe(t, variant, size, disabled)
+    if disabled || variant is .Filled || t.scheme == .Light { return look }
+    PillLook { frame: ui.Style { bg: .Some(Palette.dark().shade(5)), ..look.frame }, ..look }
 }
 
 pub fn pill_height(size: raikou.core.ControlSize) -> f32 {

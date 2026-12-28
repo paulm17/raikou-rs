@@ -1,0 +1,30 @@
+namespace raikou.style.chip_recipe_tests
+
+priv fn look(t: raikou.style.Theme, variant: raikou.style.ChoiceVariant, state: raikou.style.ChoiceState) -> raikou.style.ChipLook {
+    raikou.style.chip_recipe(t, variant, .Teal, .Sm, .None, state)
+}
+
+test "a picked chip never looks like one that isn't" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        for variant in [raikou.style.ChoiceVariant.Filled, .Light, .Outline] {
+            let on = look(t, variant, raikou.style.ChoiceState { on: true })
+            let off = look(t, variant, raikou.style.ChoiceState {})
+            assert on.frame != off.frame
+            assert off.frame.hover_bg != off.frame.bg && on.frame.hover_bg != on.frame.bg
+        }
+    }
+}
+
+test "only an outlined chip shows its border, and a disabled one never changes" {
+    let t = raikou.style.Theme.light()
+    assert look(t, .Outline, raikou.style.ChoiceState { on: true }).frame.border == .Some(t.tones(.Teal).outline)
+    assert look(t, .Filled, raikou.style.ChoiceState { on: true }).frame.border == .Some(ui.Color.clear())
+    let off = look(t, .Filled, raikou.style.ChoiceState { on: true, disabled: true })
+    assert off.frame.hover_bg == off.frame.bg && off.frame.pressed_bg == off.frame.bg && off.ink == t.disabled_text
+}
+
+test "the tick and its gap fit in the padding of every size" {
+    for size in [raikou.core.ControlSize.Xs, .Sm, .Md, .Lg, .Xl] {
+        assert raikou.style.chip_tick(size) + raikou.style.chip_tick_gap(size) < raikou.style.chip_padding(size) * 2.0
+    }
+}

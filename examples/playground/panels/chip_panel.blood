@@ -1,0 +1,79 @@
+namespace playground.chip_panel
+
+const VARIANTS: [(str, raikou.style.ChoiceVariant); 3] = [("Filled", .Filled), ("Outline", .Outline), ("Light", .Light)]
+
+pub struct State {
+    pub picked: Vec<u64> = [0]
+    pub single: bool = false
+    pub variant: raikou.style.ChoiceVariant = .Filled
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Xl
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Pick { option: u64 }
+    Single { on: bool }
+    Variant { value: raikou.style.ChoiceVariant, id: ui.Id }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.chip_group<Msg>(["React", "Svelte", "Vue"], s.picked)
+            .variant(s.variant).color(s.hue).size(s.size).radius(s.radius).disabled(s.disabled)
+        if s.single { b = b.single() }
+        b.on_change { option => .Pick { option } }
+            .build(mut v, "chips", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Only one", s.single).on_change { on => .Single { on } }.build(mut v, "single", t)
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Pick { option } => if s.single { s.picked = [option] } else { raikou.widgets.toggle_option(mut s.picked, option) }
+            .Single { on } => {
+                s.single = on
+                if on { s.picked.truncate(1) }
+            }
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.chip_group<Msg>([\"React\", \"Svelte\", \"Vue\"], s.picked)")
+            .option(s.single, "single", "")
+            .variant(s.variant != .Filled, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Xl, "radius", raikou.playground.size_name(s.radius))
+            .option(s.disabled, "disabled", "true")
+            .line(".on_change { option => .Pick { option } }")
+            .line(".build(mut v, \"chips\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { single: true, variant: .Outline, hue: .Teal, size: .Lg, radius: .Sm, disabled: true } }
+}

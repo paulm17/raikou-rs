@@ -43,3 +43,43 @@ fn bullets_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.list([raikou.widgets.list_item("Checked"), raikou.widgets.list_item("Tested"), raikou.widgets.list_item("Not shipped").icon("xmark.circle.fill").color(.Red)])
         .icon("checkmark.circle.fill").color(.Teal).size(.Sm).gap(.Xs).build(mut v, "icons", t)
 }
+
+/// What the newer inputs in the gallery hold.
+pub struct More {
+    pub topics: Vec<u64> = [0, 2]
+    pub plan: u64 = 1
+    /// Which of the sample pills are left.
+    pub pills: Vec<u64> = [0, 1, 2]
+}
+
+@derive(Copy, Eq)
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 } }
+
+fn change_more(mut s: More, move msg: MoreMsg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Topic { option } => raikou.widgets.toggle_option(mut s.topics, option)
+        .Plan { option } => s.plan = option
+        .RemovePill { index } => raikou.widgets.toggle_option(mut s.pills, index)
+    }
+}
+
+fn pill_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let names: [str; 3] = ["React", "Svelte", "Vue"]
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    raikou.widgets.group().gap(.Xs).build(mut v, "pills") { mut v =>
+        raikou.widgets.pill<Msg>("Plain").build(mut v, "plain", t)
+        for i in s.pills { raikou.widgets.pill<Msg>(names[i]).on_remove(.More { change: .RemovePill { index: i } }).build(mut v, names[i], t) }
+        raikou.widgets.pill<Msg>("Off").disabled(true).on_remove(.Clicked).build(mut v, "off", t)
+    }
+    raikou.widgets.group().gap(.Xs).build(mut v, "pill sizes") { mut v =>
+        for i in 0..5 { raikou.widgets.pill<Msg>("Size").size(sizes[i]).build(mut v, "$i", t) }
+    }
+    let kinds: [(str, raikou.style.ChoiceVariant); 3] = [("filled", .Filled), ("outline", .Outline), ("light", .Light)]
+    for (name, variant) in kinds {
+        raikou.widgets.chip_group<Msg>(["News", "Music", "Film", "Food"], s.topics).variant(variant)
+            .on_change { option => .More { change: .Topic { option } } }.build(mut v, "chips $name", t)
+    }
+    raikou.widgets.chip_group<Msg>(["Free", "Team", "Business"], [s.plan]).single().size(.Md).color(.Teal).radius(.Sm)
+        .on_change { option => .More { change: .Plan { option } } }.build(mut v, "plan chips", t)
+    raikou.widgets.chip_group<Msg>(["Off", "Still off"], [0]).disabled(true).on_change { _option => .Clicked }.build(mut v, "off chips", t)
+}

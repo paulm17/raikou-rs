@@ -75,7 +75,7 @@ pub fn Checkbox.build<M>(move b: Checkbox<M>, mut v: ui.View<M>, key: str, t: ra
 }
 
 /// Mantine's tick, which it draws on a 10 by 7 grid.
-priv fn draw_tick(mut c: ui.canvas.Ctx, size: f32, ink: ui.Color) {
+fn draw_tick(mut c: ui.canvas.Ctx, size: f32, ink: ui.Color) {
     let unit = size / 10.0
     let top = (size - 7.0 * unit) / 2.0
     let st = ui.canvas.StrokeStyle { width: 2.0 * unit, ink, caps: ui.CAP_ROUND }

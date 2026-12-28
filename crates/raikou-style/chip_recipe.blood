@@ -1,0 +1,54 @@
+/// How a Chip looks, and its sizes.
+namespace raikou.style
+
+@derive(Eq)
+pub struct ChipLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    /// Colour of the tick.
+    pub ink: ui.Color
+}
+
+pub fn chip_recipe(t: Theme, variant: ChoiceVariant, hue: Hue, size: raikou.core.ControlSize, radius: Option<raikou.core.ControlSize>, state: ChoiceState) -> ChipLook {
+    let gray = Palette.gray()
+    let dark = Palette.dark()
+    let clear = ui.Color.clear()
+    let outlined = variant is .Outline
+    let c = variant_colors(t, match variant { .Filled => .Filled, .Light => .Light, .Outline => .Outline }, hue)
+    let (bg, hover, border, text) = if state.disabled { (t.disabled_bg, t.disabled_bg, clear, t.disabled_text) }
+        else if outlined { (t.surface, if state.on { ui.Color.over_srgb(t.surface, c.ink, 0.05) } else { t.surface_hover }, if state.on { c.ink } else { t.border_subtle }, t.text) }
+        else if state.on { (c.bg, c.hover, clear, c.ink) }
+        else {
+            match t.scheme {
+                .Light => (gray.shade(1), gray.shade(2), clear, t.text)
+                .Dark => (dark.shade(5), dark.shade(4), clear, t.text)
+            }
+        }
+    ChipLook {
+        frame: ui.Style {
+            bg: .Some(bg), hover_bg: .Some(hover), pressed_bg: .Some(if state.disabled { bg } else { darker(hover) })
+            border: .Some(border), border_w: 1.0
+            radius: match radius { .Some(r) => std.num.min<f32>(r.radius(), chip_height(size) / 2.0), .None => chip_height(size) / 2.0 }
+        }
+        label: ui.Style { text_trim: .Cap, ..text_style(text, size.font_size(), 1.55, ui.FACE_REGULAR) }
+        ink: if state.disabled { t.disabled_text } else { c.ink }
+    }
+}
+
+pub fn chip_height(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 23.0, .Sm => 28.0, .Md => 32.0, .Lg => 36.0, .Xl => 40.0 }
+}
+
+/// Space on each side of the label. A picked chip fits its tick into the same width.
+pub fn chip_padding(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 16.0, .Sm => 20.0, .Md => 24.0, .Lg => 28.0, .Xl => 32.0 }
+}
+
+pub fn chip_tick(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 9.0, .Sm => 12.0, .Md => 14.0, .Lg => 16.0, .Xl => 18.0 }
+}
+
+/// Space between the tick and the label.
+pub fn chip_tick_gap(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 6.7, .Sm => 8.0, .Md => 10.7, .Lg => 13.3, .Xl => 14.7 }
+}
