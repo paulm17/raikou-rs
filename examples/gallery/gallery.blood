@@ -638,6 +638,9 @@ priv fn layout_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.flex().direction(.Column).gap(.Xs).align(.End).build(mut v, "column") { mut v =>
             for i in 3..5 { tile(mut v, WORDS[i], t, WORDS[i], .Hug) }
         }
+        let widths: Vec<f32> = []
+        for i in 0..9 { widths.push(60.0 + (i % 4).to_f32() * 25.0) }
+        raikou.widgets.group().gap(.Xs).build_wrapped(mut v, "wrapped", 400.0, widths) { mut v, i => tile(mut v, WORDS[i], t, WORDS[i], .Fixed(widths[i])) }
     }
 }
 

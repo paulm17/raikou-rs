@@ -487,6 +487,56 @@ test "the code shown for playground.flex_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.group_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg.clone(), mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let widths: [f32; 4] = [90.0, 120.0, 90.0, 150.0]
+    raikou.widgets.group()
+        .gap(.Md)
+        .build_wrapped(mut v, "group", 320.0, widths) { mut v, i =>
+            raikou.widgets.button<Msg>("Button ${i + 1}").width(.Fixed(widths[i])).build(mut v, "$i", t)
+        }
+    s.floats.build(mut v, t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let widths: [f32; 4] = [90.0, 120.0, 90.0, 150.0]
+    raikou.widgets.group()
+        .gap(.Xs)
+        .justify(.Center)
+        .build_wrapped(mut v, "group", 200.0, widths) { mut v, i =>
+            raikou.widgets.button<Msg>("Button ${i + 1}").width(.Fixed(widths[i])).build(mut v, "$i", t)
+        }
+    s.floats.build(mut v, t)
+}
+
+
+test "the code shown for playground.group_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.image_panel
 
 priv struct Page {

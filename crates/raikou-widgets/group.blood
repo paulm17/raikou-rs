@@ -1,5 +1,7 @@
-/// Group: children side by side, centred on one line. Unlike Mantine's, it can't wrap onto a
-/// second line, because `ui` rows can't.
+/// Group: children side by side, centred on one line.
+///
+/// `ui` rows can't wrap. `build_wrapped` splits the children into rows itself, so it must be told
+/// how wide everything is.
 namespace raikou.widgets
 
 @derive(Copy)
@@ -21,4 +23,36 @@ pub fn Group.width(b: Group, width: raikou.core.Length) -> Group { Group { stack
 
 pub fn Group.build<M>(b: Group, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
     b.stack.build(mut v, key, body)
+}
+
+/// Like `build`, but starts a new line whenever the next child doesn't fit. `available` is the width
+/// the group has, and `widths` the width of each child, in points. `child` draws the one with the
+/// given index, which must not be wider than it said.
+pub fn Group.build_wrapped<M>(b: Group, mut v: ui.View<M>, key: str, available: f32, widths: [f32], child: |mut ui.View<M>, u64| -> ()) {
+    let lines = wrap_lines(available, widths, b.stack.gap)
+    let root = v.open_col(key, ui.Box { w: b.stack.width.to_sizing(), h: b.stack.height.to_sizing(), gap: b.stack.gap })
+    let first: u64 = 0
+    for i in 0..lines.len() {
+        let line = v.open_row("line$i", ui.Box { w: b.stack.width.to_sizing(), gap: b.stack.gap, align: b.stack.align, justify: b.stack.justify })
+        for at in first..lines[i] { child(mut v, at) }
+        v.end(move line)
+        first = lines[i]
+    }
+    v.end(move root)
+}
+
+/// Where each line ends: one past the index of its last child. Every line has at least one child.
+fn wrap_lines(available: f32, widths: [f32], gap: f32) -> Vec<u64> {
+    let ends: Vec<u64> = []
+    let used: f32 = 0.0
+    for i in 0..widths.len() {
+        let with_next = if used == 0.0 { widths[i] } else { used + gap + widths[i] }
+        // A hair of slack, so that rounding never starts a line.
+        if used > 0.0 && with_next > available + 0.01 {
+            ends.push(i)
+            used = widths[i]
+        } else { used = with_next }
+    }
+    if widths.len() > 0 { ends.push(widths.len()) }
+    ends
 }

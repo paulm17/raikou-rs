@@ -6,18 +6,19 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 @derive(Copy, Eq)
 pub enum Page {
     Accordion, ActionIcon, Badge, Box, Button, Checkbox, Combobox, ContextMenu, Flex
-    Image, Label, LoadingIndicator, Menu, Modal, Paper, Popover, ProgressBar, Radio
-    ScrollArea, SegmentedControl, Select, Slider, StepInput, Switch, Table, Tabs, TextInput
-    Title, Tooltip, Tree
+    Group, Image, Label, LoadingIndicator, Menu, Modal, Paper, Popover, ProgressBar
+    Radio, ScrollArea, SegmentedControl, Select, Slider, StepInput, Switch, Table, Tabs
+    TextInput, Title, Tooltip, Tree
 }
 
-pub const PAGES: [(str, Page); 30] = [
+pub const PAGES: [(str, Page); 31] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("Badge", .Badge), ("Box", .Box), ("Button", .Button),
-    ("Checkbox", .Checkbox), ("Combobox", .Combobox), ("ContextMenu", .ContextMenu), ("Flex", .Flex), ("Image", .Image),
-    ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal), ("Paper", .Paper),
-    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
-    ("Select", .Select), ("Slider", .Slider), ("StepInput", .StepInput), ("Switch", .Switch), ("Table", .Table),
-    ("Tabs", .Tabs), ("TextInput", .TextInput), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
+    ("Checkbox", .Checkbox), ("Combobox", .Combobox), ("ContextMenu", .ContextMenu), ("Flex", .Flex), ("Group", .Group),
+    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal),
+    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
+    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider), ("StepInput", .StepInput), ("Switch", .Switch),
+    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("Title", .Title), ("Tooltip", .Tooltip),
+    ("Tree", .Tree),
 ]
 
 @derive(Eq)
@@ -36,6 +37,7 @@ pub enum Msg {
     Combobox { msg: playground.combobox_panel.Msg }
     ContextMenu { msg: playground.context_menu_panel.Msg }
     Flex { msg: playground.flex_panel.Msg }
+    Group { msg: playground.group_panel.Msg }
     Image { msg: playground.image_panel.Msg }
     Label { msg: playground.label_panel.Msg }
     LoadingIndicator { msg: playground.loading_indicator_panel.Msg }
@@ -76,6 +78,7 @@ pub struct State {
     pub combobox: playground.combobox_panel.State = playground.combobox_panel.State {}
     pub context_menu: playground.context_menu_panel.State = playground.context_menu_panel.State {}
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
+    pub group: playground.group_panel.State = playground.group_panel.State {}
     pub image: playground.image_panel.State = playground.image_panel.State {}
     pub label: playground.label_panel.State = playground.label_panel.State {}
     pub loading_indicator: playground.loading_indicator_panel.State = playground.loading_indicator_panel.State {}
@@ -159,6 +162,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Combobox => show(s.combobox, mut v, t, part, { move msg => .Combobox { msg } })
         .ContextMenu => show(s.context_menu, mut v, t, part, { move msg => .ContextMenu { msg } })
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
+        .Group => show(s.group, mut v, t, part, { move msg => .Group { msg } })
         .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
         .Label => show(s.label, mut v, t, part, { move msg => .Label { msg } })
         .LoadingIndicator => show(s.loading_indicator, mut v, t, part, { move msg => .LoadingIndicator { msg } })
@@ -195,6 +199,7 @@ pub fn State.code(s: State) -> str {
         .Combobox => s.combobox.code()
         .ContextMenu => s.context_menu.code()
         .Flex => s.flex.code()
+        .Group => s.group.code()
         .Image => s.image.code()
         .Label => s.label.code()
         .LoadingIndicator => s.loading_indicator.code()
@@ -239,6 +244,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Combobox { msg } => raikou.playground.tell_panel(mut s.combobox, msg, mut cmds, { move msg => .Combobox { msg } })
         .ContextMenu { msg } => raikou.playground.tell_panel(mut s.context_menu, msg, mut cmds, { move msg => .ContextMenu { msg } })
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
+        .Group { msg } => raikou.playground.tell_panel(mut s.group, msg, mut cmds, { move msg => .Group { msg } })
         .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
         .Label { msg } => raikou.playground.tell_panel(mut s.label, msg, mut cmds, { move msg => .Label { msg } })
         .LoadingIndicator { msg } => raikou.playground.tell_panel(mut s.loading_indicator, msg, mut cmds, { move msg => .LoadingIndicator { msg } })

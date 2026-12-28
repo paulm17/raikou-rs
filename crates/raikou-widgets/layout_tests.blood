@@ -5,7 +5,7 @@ namespace raikou.widgets.layout_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Boxes, Flexes }
+priv enum Scene { Boxes, Flexes, Wrapped }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -34,6 +34,10 @@ impl ui.App<Msg> for App {
                         block(mut v, "a", 30.0, 10.0)
                         block(mut v, "b", 30.0, 20.0)
                     }
+                }
+                .Wrapped => {
+                    let widths: [f32; 4] = [40.0, 40.0, 90.0, 20.0]
+                    raikou.widgets.group().gap(.Xs).build_wrapped(mut v, "wrapped", 100.0, widths) { mut v, i => block(mut v, "$i", widths[i], 10.0) }
                 }
             }
         }
@@ -72,4 +76,22 @@ test "a flex is a row without gaps until told otherwise" {
     assert at(w, "spread/a").x == 0.0
     assert at(w, "spread/b").x == 370.0
     assert at(w, "spread/a").y - at(w, "spread/b").y == 5.0
+}
+
+test "children go to a new line when they don't fit" {
+    assert raikou.widgets.wrap_lines(100.0, [40.0, 40.0, 40.0], 10.0) == [2, 3]
+    // An exact fit stays.
+    assert raikou.widgets.wrap_lines(90.0, [40.0, 40.0], 10.0) == [2]
+    assert raikou.widgets.wrap_lines(89.0, [40.0, 40.0], 10.0) == [1, 2]
+    // One that never fits gets a line to itself.
+    assert raikou.widgets.wrap_lines(50.0, [20.0, 200.0, 20.0], 10.0) == [1, 2, 3]
+    assert raikou.widgets.wrap_lines(50.0, [], 10.0).is_empty()
+}
+
+test "a wrapped group puts each line under the last, with the same gap" {
+    let w = drawn(.Wrapped)
+    assert at(w, "wrapped/line0/1").x == 50.0
+    assert at(w, "wrapped/line1/2").x == 0.0
+    assert at(w, "wrapped/line1/2").y == 20.0
+    assert at(w, "wrapped/line2/3").y == 40.0
 }
