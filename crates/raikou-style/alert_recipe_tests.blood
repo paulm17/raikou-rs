@@ -1,0 +1,14 @@
+namespace raikou.style.alert_recipe_tests
+
+test "an alert's message is plain text, except on a solid colour" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let light = raikou.style.alert_recipe(t, .Light, .Red, .None)
+        assert light.message.color == .Some(t.text_bright)
+        assert light.title.color == .Some(light.ink)
+        let filled = raikou.style.alert_recipe(t, .Filled, .Red, .None)
+        assert filled.message.color == .Some(filled.ink)
+        // White stays white in the dark theme, so its text stays black.
+        assert raikou.style.alert_recipe(t, .White, .Red, .None).message.color == .Some(ui.Color.from_rgb(0x000000, 1.0))
+        assert filled.frame.hover_bg.is_none()
+    }
+}

@@ -1,0 +1,84 @@
+/// Tests for Alert, Collapse and LoadingOverlay.
+namespace raikou.widgets.feedback_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Closed }
+
+@derive(Copy)
+priv struct App { open: bool = true }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 10.0 }) { mut v =>
+            if s.open {
+                raikou.widgets.alert<Msg>("The disk is almost full.").title("Careful").icon("star").on_close(.Closed).build(mut v, "alert", t)
+            }
+            raikou.widgets.alert<Msg>("Short").build(mut v, "plain", t)
+            raikou.widgets.alert<Msg>("").title("Own content").build_content(mut v, "custom", t) { mut v, move ink =>
+                raikou.widgets.label("In the icon's colour").ink(ink).build(mut v, "in", t)
+            }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Closed => s.open = false } }
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 600.0)
+    step(mut w, app)
+    w
+}
+
+priv fn root(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "an alert's cross asks the app to stop drawing it, with the mouse or the keyboard" {
+    for by_key in [false, true] {
+        let app = App {}
+        let w = opened(app)
+        let cross = root("alert").child("close")
+        assert w.a11y.speak(cross).contains("Close Careful")
+        if by_key {
+            w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+            step(mut w, app)
+            assert w.focused() == cross
+            w.input(mut app, .Key { key: .Enter, mods: ui.Mods {} })
+            step(mut w, app)
+        } else { click(mut w, mut app, cross) }
+        assert !app.open
+    }
+}
+
+test "an alert puts its message under its title, beside the icon" {
+    let w = opened(App {})
+    let words = root("alert").child("words")
+    assert rect(w, words.child("message")).y > rect(w, words.child("title")).y
+    assert rect(w, words.child("title")).x == 52.0
+    // Without an icon the text starts at the padding.
+    assert rect(w, root("plain").child("words")).x == 16.0
+}
+
+test "an alert's own content goes under its title" {
+    let words = root("custom").child("words")
+    let w = opened(App {})
+    assert rect(w, words.child("in")).y > rect(w, words.child("title")).y
+    assert w.rect_of(words.child("message")).is_none()
+}

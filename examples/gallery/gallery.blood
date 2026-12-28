@@ -202,6 +202,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 progress_section(s, mut v, t)
                 raikou.widgets.divider().label("Button").build(mut v, "d-2", t)
                 button_section(s, mut v, t)
+                raikou.widgets.divider().label("Alert, Collapse and LoadingOverlay").build(mut v, "d-1b", t)
+                feedback_section(s, mut v, t)
                 raikou.widgets.divider().label("ActionIcon and Badge").build(mut v, "d-1", t)
                 small_section(mut v, t)
                 raikou.widgets.divider().label("Text").build(mut v, "d0", t)
@@ -739,6 +741,24 @@ priv fn container_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
 priv fn grid_block(mut v: ui.View<Msg>, t: raikou.style.Theme, text: str) {
     raikou.widgets.box().pad(.Xs).fill(t.tones(.Primary).light).radius(.Sm).build(mut v, text) { mut v =>
         raikou.widgets.label(text).size(.Sm).build(mut v, "text", t)
+    }
+}
+
+/// Things that tell the user what is going on.
+priv fn feedback_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Sm).build(mut v, "feedback") { mut v =>
+        raikou.widgets.alert<Msg>("Your changes are kept on this computer until you are back online.").title("You are offline")
+            .icon("info.circle").on_close(.Clicked).build(mut v, "alert", t)
+        let looks: [(str, raikou.style.Variant, raikou.style.Hue); 6] = [
+            ("Filled", .Filled, .Red), ("Outline", .Outline, .Green), ("Default", .Default, .Primary)
+            ("Transparent", .Transparent, .Violet), ("White", .White, .Orange), ("Gradient", .Gradient { from: .Blue, to: .Cyan }, .Primary)
+        ]
+        raikou.widgets.simple_grid().cols(2).gap(.Xs).build(mut v, "looks") { mut v =>
+            for i in 0..6 {
+                let (name, variant, hue) = looks[i]
+                raikou.widgets.alert<Msg>("Something you should know").title(name).icon("star").variant(variant).color(hue).build(mut v, "$i", t)
+            }
+        }
     }
 }
 

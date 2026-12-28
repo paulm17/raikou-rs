@@ -1,0 +1,85 @@
+/// Alert: a message that stands out on the page, with an optional title, icon and cross.
+///
+/// The app decides whether to draw it, and stops when it is sent the `on_close` message.
+namespace raikou.widgets
+
+pub struct Alert<M> {
+    pub message: str
+    pub title: str = ""
+    pub symbol: str = ""
+    pub variant: raikou.style.Variant = .Light
+    pub hue: raikou.style.Hue = .Primary
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub close: Option<M> = .None
+}
+
+pub fn alert<M>(message: str) -> Alert<M> { Alert { message: message.clone() } }
+
+pub fn Alert.title<M>(move b: Alert<M>, title: str) -> Alert<M> { Alert { title: title.clone(), ..b } }
+
+/// An SF Symbol before the text.
+pub fn Alert.icon<M>(move b: Alert<M>, symbol: str) -> Alert<M> { Alert { symbol: symbol.clone(), ..b } }
+
+/// The same looks as a Button. Starts as `Light`.
+pub fn Alert.variant<M>(move b: Alert<M>, variant: raikou.style.Variant) -> Alert<M> { Alert { variant, ..b } }
+
+pub fn Alert.color<M>(move b: Alert<M>, hue: raikou.style.Hue) -> Alert<M> { Alert { hue, ..b } }
+
+pub fn Alert.radius<M>(move b: Alert<M>, size: raikou.core.ControlSize) -> Alert<M> { Alert { radius: .Some(size), ..b } }
+
+/// Adds a cross, which sends `msg`.
+pub fn Alert.on_close<M>(move b: Alert<M>, move msg: M) -> Alert<M> { Alert { close: .Some(move msg), ..b } }
+
+pub fn Alert.build<M>(move b: Alert<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.alert_recipe(t, b.variant, b.hue, b.radius)
+    let open = open_alert(b, mut v, key, t, look)
+    if !b.message.is_empty() {
+        v.text_box("message", b.message, .Fill, .Hug, v.style(look.message))
+        v.describe_live_polite()
+    }
+    close_alert(move b, mut v, move open, t, look)
+}
+
+/// Like `build`, with your own content under the title in place of the message. `body` is given the
+/// colour of the icon.
+pub fn Alert.build_content<M>(move b: Alert<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>, move ui.Color| -> ()) {
+    let look = raikou.style.alert_recipe(t, b.variant, b.hue, b.radius)
+    let open = open_alert(b, mut v, key, t, look)
+    body(mut v, look.ink)
+    close_alert(move b, mut v, move open, t, look)
+}
+
+/// The containers `close_alert` must close.
+priv struct OpenAlert {
+    root: ui.Group
+    words: ui.Group
+}
+
+/// Draws the icon and title. The content comes next.
+priv fn open_alert<M>(b: Alert<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, look: raikou.style.AlertLook) -> OpenAlert {
+    let frame = v.style(look.frame)
+    let root = v.open_row(key, ui.Box { h: .Hug, gap: 16.0, align: .Start, pad: ui.Insets.all(16.0), style: frame })
+    if !b.symbol.is_empty() { icon(b.symbol).points(20.0).ink(look.ink).build(mut v, "icon", t) }
+    let words = v.open_col("words", ui.Box { h: .Hug, gap: 10.0 })
+    if !b.title.is_empty() {
+        v.text_box("title", b.title, .Fill, .Hug, v.style(look.title))
+        // A screen reader says it when it appears.
+        v.describe_live_polite()
+    }
+    OpenAlert { root: move root, words: move words }
+}
+
+/// Draws the cross.
+priv fn close_alert<M>(move b: Alert<M>, mut v: ui.View<M>, move open: OpenAlert, t: raikou.style.Theme, look: raikou.style.AlertLook) {
+    let OpenAlert { root, words } = move open
+    v.end(move words)
+    let Alert { title, close, .. } = move b
+    if move close is .Some(msg) {
+        let plain = raikou.style.close_button_recipe(t, .None, false)
+        let cross = raikou.style.ActionIconLook { ink: look.ink, frame: ui.Style { hover_bg: .None, pressed_bg: .None, ..plain.frame } }
+        let label = if title.is_empty() { "Close" } else { "Close $title" }
+        draw_action_icon(ActionIcon { symbol: "xmark", label, size: raikou.core.ControlSize.Sm, click: Option.Some(move msg) }, mut v, "close", t, cross)
+    }
+    v.end(move root)
+}

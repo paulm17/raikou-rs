@@ -1,0 +1,80 @@
+namespace playground.alert_panel
+
+const VARIANTS: [(str, raikou.style.Variant); 6] = [
+    ("Light", .Light), ("Filled", .Filled), ("Outline", .Outline), ("Default", .Default), ("Transparent", .Transparent), ("White", .White),
+]
+
+pub struct State {
+    pub message: str = "Your trial ends tomorrow."
+    pub title: str = "Careful"
+    pub variant: raikou.style.Variant = .Light
+    pub hue: raikou.style.Hue = .Blue
+    pub radius: raikou.core.ControlSize = .Md
+    pub with_icon: bool = true
+    pub closable: bool = true
+}
+
+@derive(Eq)
+pub enum Msg {
+    Message { text: str }
+    Title { text: str }
+    Variant { value: raikou.style.Variant, id: ui.Id }
+    Hue { value: raikou.style.Hue }
+    Radius { value: raikou.core.ControlSize }
+    WithIcon { on: bool }
+    Closable { on: bool }
+    Closed
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.alert<Msg>(s.message)
+            .title(s.title).variant(s.variant).color(s.hue).radius(s.radius)
+        if s.with_icon { b = b.icon("star") }
+        if s.closable { b = b.on_close(.Closed) }
+        b.build(mut v, "alert", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Message", s.message).build(mut v, "message", t) { move text => .Message { text } }
+        raikou.widgets.text_input<Msg>("Title", s.title).build(mut v, "title", t) { move text => .Title { text } }
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Icon", s.with_icon).on_change { on => .WithIcon { on } }.build(mut v, "with_icon", t)
+        raikou.widgets.switch<Msg>("Can be closed", s.closable).on_change { on => .Closable { on } }.build(mut v, "closable", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Message { text } => s.message = text
+            .Title { text } => s.title = text
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Hue { value } => s.hue = value
+            .Radius { value } => s.radius = value
+            .WithIcon { on } => s.with_icon = on
+            .Closable { on } => s.closable = on
+            .Closed => {}
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.alert<Msg>(${raikou.playground.quoted(s.message)})")
+            .words(!s.title.is_empty(), "title", s.title)
+            .variant(s.variant != .Light, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.with_icon, "icon", "\"star\"")
+            .option(s.closable, "on_close", ".Closed")
+            .line(".build(mut v, \"alert\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(360.0) }
+
+    fn changed(_s: State) -> State { State { message: "All is well", title: "News", variant: .Filled, hue: .Green, radius: .Xl, with_icon: false, closable: false } }
+}

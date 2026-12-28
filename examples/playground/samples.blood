@@ -10,6 +10,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.accordion_panel", s.accordion, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.action_icon_panel", s.action_icon, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.action_icon_group_panel", s.action_icon_group, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.alert_panel", s.alert, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.anchor_panel", s.anchor, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.avatar_panel", s.avatar, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.badge_panel", s.badge, raikou.playground.PanelKind { overlays: true }))

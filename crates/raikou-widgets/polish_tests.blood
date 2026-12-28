@@ -121,6 +121,7 @@ priv fn structure(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.table("Badges", [raikou.widgets.column("State")], 1)
         .build_content(mut v, "cells", t) { mut v, _row, _col => raikou.widgets.badge("Ready").build(mut v, "in", t) }
     raikou.widgets.tree("Files").height(60.0).build(mut v, "tree", t, [raikou.widgets.tree_node("src", 0), raikou.widgets.tree_node("a", 1)], raikou.widgets.TreeState {}) { move _state => .Nothing }
+    raikou.widgets.alert<Msg>("Message").title("Alert").icon("star").on_close(.Nothing).build(mut v, "alert", t)
     raikou.widgets.simple_grid().cols(2).build(mut v, "simple") { mut v => for i in 0..2 { raikou.widgets.label("Cell $i").build(mut v, "$i", t) } }
     raikou.widgets.grid([raikou.widgets.grid_cell(6)]).build(mut v, "grid") { mut v, _i => raikou.widgets.label("Half").build(mut v, "in", t) }
     raikou.widgets.scroll_area().height(.Fixed(20.0)).build(mut v, "scroll") { mut v => raikou.widgets.label("Row").build(mut v, "row", t) }

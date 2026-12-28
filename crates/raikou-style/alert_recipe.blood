@@ -1,0 +1,27 @@
+/// How an Alert looks, and what a LoadingOverlay lays over its content.
+namespace raikou.style
+
+@derive(Eq)
+pub struct AlertLook {
+    pub frame: ui.Style
+    pub title: ui.Style
+    pub message: ui.Style
+    /// Colour of the icon, the cross and custom content.
+    pub ink: ui.Color
+}
+
+/// A Button's colours without the hover, except that the message is plain text where it can be read.
+pub fn alert_recipe(t: Theme, variant: Variant, hue: Hue, radius: Option<raikou.core.ControlSize>) -> AlertLook {
+    let look = theme_icon_recipe(t, variant, hue, radius)
+    let words = match variant {
+        .Filled | .Gradient { .. } => look.ink
+        .White => ui.Color.from_rgb(0x000000, 1.0)
+        _ => t.text_bright
+    }
+    AlertLook {
+        frame: look.frame
+        title: text_style(look.ink, 14.0, 1.55, ui.FACE_BOLD)
+        message: text_style(words, 14.0, 1.55, ui.FACE_REGULAR)
+        ink: look.ink
+    }
+}
