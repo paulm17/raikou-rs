@@ -1,0 +1,65 @@
+namespace playground.card_panel
+
+@derive(Copy)
+pub struct State {
+    pub pad: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Md
+    pub shadow: raikou.core.ControlSize = .Sm
+    pub border: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Pad { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Shadow { value: raikou.core.ControlSize }
+    Border { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let line = raikou.widgets.card_section().border().padded()
+        let parts: Vec<raikou.widgets.CardPart> = [line, raikou.widgets.card_content(), line]
+        let b = raikou.widgets.card(parts)
+            .pad(s.pad).radius(s.radius).shadow(s.shadow)
+        if s.border { b = b.border() }
+        b.build(mut v, "card", t) { mut v, i =>
+            raikou.widgets.label(["Header", "The card's content", "Footer"][i]).build(mut v, "words", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "pad", t, "Padding", s.pad) { value => Msg.Pad { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.size_control(mut v, "shadow", t, "Shadow", s.shadow) { value => Msg.Shadow { value } }
+        raikou.widgets.switch<Msg>("Border", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Pad { value } => s.pad = value
+            .Radius { value } => s.radius = value
+            .Shadow { value } => s.shadow = value
+            .Border { on } => s.border = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let line = raikou.widgets.card_section().border().padded()")
+            .below("let parts: Vec<raikou.widgets.CardPart> = [line, raikou.widgets.card_content(), line]")
+            .below("raikou.widgets.card(parts)")
+            .variant(true, "pad", raikou.playground.size_name(s.pad))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .variant(true, "shadow", raikou.playground.size_name(s.shadow))
+            .option(s.border, "border", "")
+            .line(".build(mut v, \"card\", t) { mut v, i =>")
+            .line("    raikou.widgets.label([\"Header\", \"The card's content\", \"Footer\"][i]).build(mut v, \"words\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
+
+    fn changed(_s: State) -> State { State { pad: .Xl, radius: .Xl, shadow: .Lg, border: false } }
+}

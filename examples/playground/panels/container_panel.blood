@@ -1,0 +1,59 @@
+namespace playground.container_panel
+
+@derive(Copy)
+pub struct State {
+    pub size: raikou.core.ControlSize = .Xs
+    pub fluid: bool = false
+    pub pad: raikou.core.ControlSize = .Md
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Size { value: raikou.core.ControlSize }
+    Fluid { on: bool }
+    Pad { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.container()
+            .size(s.size).fluid(s.fluid).pad(s.pad)
+            .build(mut v, "container") { mut v =>
+                raikou.widgets.paper().border().pad(.Md).build(mut v, "paper", t) { mut v =>
+                    raikou.widgets.label("Centred, and never too wide").build(mut v, "words", t)
+                }
+            }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Fluid", s.fluid).on_change { on => .Fluid { on } }.build(mut v, "fluid", t)
+        raikou.playground.size_control(mut v, "pad", t, "Padding", s.pad) { value => Msg.Pad { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Size { value } => s.size = value
+            .Fluid { on } => s.fluid = on
+            .Pad { value } => s.pad = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.container()")
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .option(s.fluid, "fluid", "true")
+            .variant(true, "pad", raikou.playground.size_name(s.pad))
+            .line(".build(mut v, \"container\") { mut v =>")
+            .line("    raikou.widgets.paper().border().pad(.Md).build(mut v, \"paper\", t) { mut v =>")
+            .line("        raikou.widgets.label(\"Centred, and never too wide\").build(mut v, \"words\", t)")
+            .line("    }")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { size: .Sm, fluid: true, pad: .Xl } }
+}

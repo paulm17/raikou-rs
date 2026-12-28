@@ -5,20 +5,20 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 
 @derive(Copy, Eq)
 pub enum Page {
-    Accordion, ActionIcon, Badge, Box, Button, Checkbox, Combobox, ContextMenu, Flex
-    Group, Image, Label, LoadingIndicator, Menu, Modal, Paper, Popover, ProgressBar
-    Radio, ScrollArea, SegmentedControl, Select, Slider, StepInput, Switch, Table, Tabs
-    TextInput, Title, Tooltip, Tree
+    Accordion, ActionIcon, Badge, Box, Button, Card, Checkbox, Combobox, Container
+    ContextMenu, Flex, Group, Image, Label, LoadingIndicator, Menu, Modal, Paper
+    Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select, Slider, StepInput, Switch
+    Table, Tabs, TextInput, Title, Tooltip, Tree
 }
 
-pub const PAGES: [(str, Page); 31] = [
+pub const PAGES: [(str, Page); 33] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("Badge", .Badge), ("Box", .Box), ("Button", .Button),
-    ("Checkbox", .Checkbox), ("Combobox", .Combobox), ("ContextMenu", .ContextMenu), ("Flex", .Flex), ("Group", .Group),
-    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal),
-    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
-    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider), ("StepInput", .StepInput), ("Switch", .Switch),
-    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("Title", .Title), ("Tooltip", .Tooltip),
-    ("Tree", .Tree),
+    ("Card", .Card), ("Checkbox", .Checkbox), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
+    ("Flex", .Flex), ("Group", .Group), ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator),
+    ("Menu", .Menu), ("Modal", .Modal), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar),
+    ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider),
+    ("StepInput", .StepInput), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
+    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
 ]
 
 @derive(Eq)
@@ -33,8 +33,10 @@ pub enum Msg {
     Badge { msg: playground.badge_panel.Msg }
     Box { msg: playground.box_panel.Msg }
     Button { msg: playground.button_panel.Msg }
+    Card { msg: playground.card_panel.Msg }
     Checkbox { msg: playground.checkbox_panel.Msg }
     Combobox { msg: playground.combobox_panel.Msg }
+    Container { msg: playground.container_panel.Msg }
     ContextMenu { msg: playground.context_menu_panel.Msg }
     Flex { msg: playground.flex_panel.Msg }
     Group { msg: playground.group_panel.Msg }
@@ -74,8 +76,10 @@ pub struct State {
     pub badge: playground.badge_panel.State = playground.badge_panel.State {}
     pub box: playground.box_panel.State = playground.box_panel.State {}
     pub button: playground.button_panel.State = playground.button_panel.State {}
+    pub card: playground.card_panel.State = playground.card_panel.State {}
     pub checkbox: playground.checkbox_panel.State = playground.checkbox_panel.State {}
     pub combobox: playground.combobox_panel.State = playground.combobox_panel.State {}
+    pub container: playground.container_panel.State = playground.container_panel.State {}
     pub context_menu: playground.context_menu_panel.State = playground.context_menu_panel.State {}
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
     pub group: playground.group_panel.State = playground.group_panel.State {}
@@ -158,8 +162,10 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Badge => show(s.badge, mut v, t, part, { move msg => .Badge { msg } })
         .Box => show(s.box, mut v, t, part, { move msg => .Box { msg } })
         .Button => show(s.button, mut v, t, part, { move msg => .Button { msg } })
+        .Card => show(s.card, mut v, t, part, { move msg => .Card { msg } })
         .Checkbox => show(s.checkbox, mut v, t, part, { move msg => .Checkbox { msg } })
         .Combobox => show(s.combobox, mut v, t, part, { move msg => .Combobox { msg } })
+        .Container => show(s.container, mut v, t, part, { move msg => .Container { msg } })
         .ContextMenu => show(s.context_menu, mut v, t, part, { move msg => .ContextMenu { msg } })
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
         .Group => show(s.group, mut v, t, part, { move msg => .Group { msg } })
@@ -195,8 +201,10 @@ pub fn State.code(s: State) -> str {
         .Badge => s.badge.code()
         .Box => s.box.code()
         .Button => s.button.code()
+        .Card => s.card.code()
         .Checkbox => s.checkbox.code()
         .Combobox => s.combobox.code()
+        .Container => s.container.code()
         .ContextMenu => s.context_menu.code()
         .Flex => s.flex.code()
         .Group => s.group.code()
@@ -240,8 +248,10 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Badge { msg } => raikou.playground.tell_panel(mut s.badge, msg, mut cmds, { move msg => .Badge { msg } })
         .Box { msg } => raikou.playground.tell_panel(mut s.box, msg, mut cmds, { move msg => .Box { msg } })
         .Button { msg } => raikou.playground.tell_panel(mut s.button, msg, mut cmds, { move msg => .Button { msg } })
+        .Card { msg } => raikou.playground.tell_panel(mut s.card, msg, mut cmds, { move msg => .Card { msg } })
         .Checkbox { msg } => raikou.playground.tell_panel(mut s.checkbox, msg, mut cmds, { move msg => .Checkbox { msg } })
         .Combobox { msg } => raikou.playground.tell_panel(mut s.combobox, msg, mut cmds, { move msg => .Combobox { msg } })
+        .Container { msg } => raikou.playground.tell_panel(mut s.container, msg, mut cmds, { move msg => .Container { msg } })
         .ContextMenu { msg } => raikou.playground.tell_panel(mut s.context_menu, msg, mut cmds, { move msg => .ContextMenu { msg } })
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
         .Group { msg } => raikou.playground.tell_panel(mut s.group, msg, mut cmds, { move msg => .Group { msg } })

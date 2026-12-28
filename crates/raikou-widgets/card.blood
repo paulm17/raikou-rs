@@ -1,0 +1,70 @@
+/// Card: a Paper made of parts, some padded and some reaching its edges.
+///
+/// Mantine's sections cancel the card's padding. `ui` has no negative margins, so here each part
+/// adds its own padding instead, and the card is told about its parts before it draws them.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub struct CardPart {
+    pub section: bool = false
+    pub border: bool = false
+    pub pad: bool = true
+}
+
+/// Ordinary content, with the card's padding around it.
+pub fn card_content() -> CardPart { CardPart {} }
+
+/// Reaches the card's edges, for a picture or a coloured strip.
+pub fn card_section() -> CardPart { CardPart { section: true, pad: false } }
+
+/// A line above and below, except at the ends of the card and between two bordered sections,
+/// which share one. Only for sections.
+pub fn CardPart.border(b: CardPart) -> CardPart { CardPart { border: b.section, ..b } }
+
+/// Adds the card's padding inside a section.
+pub fn CardPart.padded(b: CardPart) -> CardPart { CardPart { pad: true, ..b } }
+
+pub struct Card {
+    pub parts: Vec<CardPart>
+    pub width: raikou.core.Length = .Fill
+    pub height: raikou.core.Length = .Hug
+    pub pad: f32 = 16.0
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub shadow: Option<raikou.core.ControlSize> = .None
+    pub border: bool = false
+}
+
+pub fn card(move parts: Vec<CardPart>) -> Card { Card { parts: move parts } }
+
+pub fn Card.width(move b: Card, width: raikou.core.Length) -> Card { Card { width, ..b } }
+
+pub fn Card.height(move b: Card, height: raikou.core.Length) -> Card { Card { height, ..b } }
+
+/// Space around each padded part. Starts at `Md`.
+pub fn Card.pad(move b: Card, size: raikou.core.ControlSize) -> Card { Card { pad: size.spacing(), ..b } }
+
+pub fn Card.radius(move b: Card, size: raikou.core.ControlSize) -> Card { Card { radius: .Some(size), ..b } }
+
+pub fn Card.shadow(move b: Card, size: raikou.core.ControlSize) -> Card { Card { shadow: .Some(size), ..b } }
+
+pub fn Card.border(move b: Card) -> Card { Card { border: true, ..b } }
+
+/// `body` draws what is inside the part with the given index.
+pub fn Card.build<M>(move b: Card, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>, u64| -> ()) {
+    let frame = v.style(raikou.style.card_recipe(t, b.radius, b.shadow, b.border))
+    let line = v.style(raikou.style.divider_recipe(t, .None))
+    let root = v.open_col(key, ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), style: frame })
+    for i in 0..b.parts.len() {
+        if b.line_before(i) { v.rect("line$i", ui.Box { h: .Fixed(1.0), style: line }) }
+        let part = v.open_col("part$i", ui.Box { pad: ui.Insets.all(if b.parts[i].pad { b.pad } else { 0.0 }) })
+        body(mut v, i)
+        v.end(move part)
+    }
+    v.end(move root)
+}
+
+/// True when a line separates part `index` from the one before it.
+fn Card.line_before(b: Card, index: u64) -> bool {
+    index > 0 && index < b.parts.len() && (b.parts[index - 1].border || b.parts[index].border)
+}

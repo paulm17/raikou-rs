@@ -1,0 +1,29 @@
+/// Container: centres a page's content and keeps it from growing too wide.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Container {
+    pub size: raikou.core.ControlSize = .Md
+    pub fluid: bool = false
+    pub pad: f32 = 16.0
+}
+
+pub fn container() -> Container { Container {} }
+
+/// The greatest width: 540, 720, 960, 1140 or 1320 points, padding included.
+pub fn Container.size(b: Container, size: raikou.core.ControlSize) -> Container { Container { size, ..b } }
+
+/// As wide as its parent, whatever the size.
+pub fn Container.fluid(b: Container, fluid: bool) -> Container { Container { fluid, ..b } }
+
+/// Space on the left and right. Starts at `Md`.
+pub fn Container.pad(b: Container, size: raikou.core.ControlSize) -> Container { Container { pad: size.spacing(), ..b } }
+
+pub fn Container.build<M>(b: Container, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let outer = v.open_col(key, ui.Box { align: .Center })
+    v.col("content", ui.Box {
+        max_w: if b.fluid { 0.0 } else { raikou.style.container_width(b.size) }
+        pad: ui.Insets.xy(b.pad, 0.0)
+    }, body)
+    v.end(move outer)
+}

@@ -5,7 +5,7 @@ namespace raikou.widgets.layout_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Boxes, Flexes, Wrapped }
+priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -39,14 +39,30 @@ impl ui.App<Msg> for App {
                     let widths: [f32; 4] = [40.0, 40.0, 90.0, 20.0]
                     raikou.widgets.group().gap(.Xs).build_wrapped(mut v, "wrapped", 100.0, widths) { mut v, i => block(mut v, "$i", widths[i], 10.0) }
                 }
+                .Containers => {
+                    raikou.widgets.container().size(.Xs).build(mut v, "narrow") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.container().size(.Xs).fluid(true).pad(.Xl).build(mut v, "fluid") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                }
+                .Cards => {
+                    let t = raikou.style.Theme.light()
+                    let parts: Vec<raikou.widgets.CardPart> = [
+                        raikou.widgets.card_section().border()
+                        raikou.widgets.card_section().border().padded()
+                        raikou.widgets.card_content()
+                        raikou.widgets.card_content()
+                    ]
+                    raikou.widgets.card(move parts).width(.Fixed(200.0)).build(mut v, "card", t) { mut v, _i => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                }
             }
         }
     }
     fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
 }
 
-priv fn drawn(scene: Scene) -> ui.Scene<Msg> {
-    let w = ui.Scene.open<Msg>(256, 400.0, 600.0)
+priv fn drawn(scene: Scene) -> ui.Scene<Msg> { drawn_at(scene, 400.0) }
+
+priv fn drawn_at(scene: Scene, width: f32) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, width, 600.0)
     let shell = ui.FakeShell {}
     let _ = w.step(App { scene }, mut shell, ui.OutlineText {})
     w
@@ -94,4 +110,31 @@ test "a wrapped group puts each line under the last, with the same gap" {
     assert at(w, "wrapped/line1/2").x == 0.0
     assert at(w, "wrapped/line1/2").y == 20.0
     assert at(w, "wrapped/line2/3").y == 40.0
+}
+
+test "a container is centred and stops at its size" {
+    let wide = drawn_at(.Containers, 1000.0)
+    assert at(wide, "narrow/content").x == 230.0
+    assert at(wide, "narrow/content").w == 540.0
+    assert at(wide, "narrow/content/in").w == 508.0
+    assert at(wide, "fluid/content/in").w == 936.0
+    let slim = drawn_at(.Containers, 300.0)
+    assert at(slim, "narrow/content").w == 300.0
+}
+
+test "card sections reach the edges and content is padded" {
+    let w = drawn(.Cards)
+    assert at(w, "card/part0/in").w == 200.0
+    assert at(w, "card/part0/in").y == 0.0
+    assert at(w, "card/part1/in").w == 168.0
+    assert at(w, "card/part2/in").x == 16.0
+}
+
+test "neighbouring bordered sections share a line, and the card's ends have none" {
+    let bordered = raikou.widgets.card_section().border()
+    let c = raikou.widgets.card([bordered, bordered, raikou.widgets.card_content(), raikou.widgets.card_content(), bordered])
+    let lines: [bool; 6] = [false, true, true, false, true, false]
+    for i in 0..6 { assert c.line_before(i) == lines[i] }
+    // A border on plain content does nothing.
+    assert raikou.widgets.card_content().border() == raikou.widgets.card_content()
 }

@@ -1,0 +1,17 @@
+/// How a Card looks, and how wide a Container is.
+namespace raikou.style
+
+/// A Paper on the colour of controls, which cuts its sections off at its rounded corners.
+pub fn card_recipe(
+    t: Theme,
+    radius: Option<raikou.core.ControlSize>,
+    shadow: Option<raikou.core.ControlSize>,
+    border: bool,
+) -> ui.Style {
+    ui.Style { bg: .Some(t.surface), clip_children: true, ..paper_recipe(t, radius, shadow, border) }
+}
+
+/// Mantine's greatest widths for a Container, padding included.
+pub fn container_width(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 540.0, .Sm => 720.0, .Md => 960.0, .Lg => 1140.0, .Xl => 1320.0 }
+}

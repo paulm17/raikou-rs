@@ -49,6 +49,8 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         ]
         for i in 0..8 { raikou.widgets.badge("Badge $i").variant(looks[i]).build(mut v, "badge$i", t) }
         raikou.widgets.paper().border().shadow(.Md).build(mut v, "paper", t) { mut v => raikou.widgets.label("Paper").build(mut v, "in", t) }
+        raikou.widgets.card([raikou.widgets.card_section().border().padded(), raikou.widgets.card_content()]).border().width(.Fixed(100.0))
+            .build(mut v, "card", t) { mut v, i => raikou.widgets.label("Part $i").build(mut v, "in", t) }
         raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 20.0, h: 20.0 }).label("Picture").build(mut v, "image")
     }
 }

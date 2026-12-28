@@ -38,3 +38,18 @@ test "titles and icons take their colour from the theme" {
     assert raikou.style.title_recipe(t, .Body, .H2).font.size_pt == 26.0
     assert raikou.style.icon_recipe(t, .Colored { hue: .Green }).color == .Some(t.tones(.Green).text)
 }
+
+test "a card is a paper in the colour of controls that cuts its sections off" {
+    let t = raikou.style.Theme.dark()
+    let look = raikou.style.card_recipe(t, .Some(.Lg), .None, true)
+    assert look.bg == .Some(t.surface)
+    assert look.clip_children
+    assert look.radius == 16.0
+    assert look.border_w == 1.0
+}
+
+test "containers have Mantine's widths" {
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    let widths: [f32; 5] = [540.0, 720.0, 960.0, 1140.0, 1320.0]
+    for i in 0..5 { assert raikou.style.container_width(sizes[i]) == widths[i] }
+}
