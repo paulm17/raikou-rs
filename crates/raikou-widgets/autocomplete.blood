@@ -116,7 +116,7 @@ pub fn Autocomplete.build<M: std.Clone + OverlayMsg + std.Storable>(
 }
 
 /// The field keeps the keyboard, so the keys that move through the list belong to it.
-priv fn suggestion_keys<M: std.Clone + OverlayMsg + std.Storable>(o: Overlays<M>, closed: Layer<M>, mut v: ui.View<M>) {
+fn suggestion_keys<M: std.Clone + OverlayMsg + std.Storable>(o: Overlays<M>, closed: Layer<M>, mut v: ui.View<M>) {
     let plain = ui.Mods {}
     let .Some(layer) = o.suggestions(closed.owner) else {
         v.on_key(.Down, plain, o.msg(OverlayChange.Suggest { layer: closed.clone(), msg: .None }))

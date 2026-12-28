@@ -171,7 +171,7 @@ fn Several.mark<M>(s: Several, mut items: Vec<MenuItem<M>>) {
     }
 }
 
-priv fn Several.lines(s: Several) -> Vec<u64> {
+fn Several.lines(s: Several) -> Vec<u64> {
     let widths: Vec<f32> = []
     for i in 0..s.picked.len() { widths.push(s.widths[s.picked[i]]) }
     wrap_lines(s.room, widths, PILL_GAP)
@@ -185,7 +185,7 @@ fn Several.height(s: Several, size: raikou.core.ControlSize) -> f32 {
 }
 
 /// The option whose cross is at this point of the control.
-priv fn Several.cross_at(s: Several, size: raikou.core.ControlSize, x: f32, y: f32) -> Option<u64> {
+fn Several.cross_at(s: Several, size: raikou.core.ControlSize, x: f32, y: f32) -> Option<u64> {
     let tall = raikou.style.pill_height(size)
     let cross = raikou.style.pill_font(size) * PILL_CROSS
     let top = pill_inset(size)
@@ -204,7 +204,7 @@ priv fn Several.cross_at(s: Several, size: raikou.core.ControlSize, x: f32, y: f
     .None
 }
 
-priv fn draw_pills<M>(
+fn draw_pills<M>(
     s: Several, options: [str], mut v: ui.View<M>, t: raikou.style.Theme, variant: raikou.style.FieldVariant, size: raikou.core.ControlSize, disabled: bool,
 ) {
     if s.picked.is_empty() { return }
@@ -228,7 +228,7 @@ priv fn draw_pills<M>(
 }
 
 /// Space between pills, and between lines of them.
-priv const PILL_GAP: f32 = 6.0
+const PILL_GAP: f32 = 6.0
 
 /// Space between the edge of the control and the pills.
-priv fn pill_inset(size: raikou.core.ControlSize) -> f32 { (size.height() - raikou.style.pill_height(size)) / 2.0 }
+fn pill_inset(size: raikou.core.ControlSize) -> f32 { (size.height() - raikou.style.pill_height(size)) / 2.0 }

@@ -59,10 +59,11 @@ pub struct More {
     pub menu_open: bool = false
     pub story_open: bool = false
     pub price: raikou.widgets.RangeValue = raikou.widgets.range_value(25.0, 60.0)
+    pub tags: raikou.widgets.TagsState = raikou.widgets.tags_state(["Swift", "Blood"])
 }
 
-@derive(Copy, Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id } }
+@derive(Eq)
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -81,6 +82,7 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
             s.price = value
             raikou.widgets.move_focus(id, mut cmds)
         }
+        .Tags { state } => s.tags = move state
     }
 }
 
@@ -198,4 +200,13 @@ fn range_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.range_slider("Price in steps", s.price).step(5.0).marks([0.0, 25.0, 50.0, 75.0, 100.0]).color(.Teal).size(.Lg)
         .build(mut v, "stepped price", t) { value, id => .More { change: .Price { value, id } } }
     raikou.widgets.range_slider("Off", s.price).disabled(true).build(mut v, "off price", t) { value, id => .More { change: .Price { value, id } } }
+}
+
+fn tags_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
+    raikou.widgets.tags_input("Languages", s.tags).description("Press Enter or type a comma to add one").suggestions(["Blood", "C", "Go", "Kotlin", "Python", "Rust", "Swift"])
+        .width(340.0).clearable().build(mut v, "languages", t, o) { move state => .More { change: .Tags { state } } }
+    raikou.widgets.tags_input("Many", raikou.widgets.tags_state(["Kotlin", "Python", "Rust", "Swift", "TypeScript", "Zig"])).hide_label().size(.Md).variant(.Filled)
+        .width(300.0).build(mut v, "many tags", t, o) { move _state => .Clicked }
+    raikou.widgets.tags_input("None", raikou.widgets.TagsState {}).hide_label().placeholder("Add a language").width(300.0).build(mut v, "no tags", t, o) { move _state => .Clicked }
+    raikou.widgets.tags_input("Off", raikou.widgets.tags_state(["Kotlin"])).hide_label().disabled(true).width(300.0).build(mut v, "off tags", t, o) { move _state => .Clicked }
 }

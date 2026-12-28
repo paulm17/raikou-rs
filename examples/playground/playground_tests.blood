@@ -131,7 +131,7 @@ test "changing any setting changes the preview and the code: share 8 of 8" { try
 /// Settings whose effect a list of boxes and styles doesn't show.
 priv fn unseen(setting: str) -> bool {
     // Seen only once it is open. The samples' tests open these.
-    for name in ["ContextMenu:", "Drawer:", "HoverCard:", "Lightbox:", "Menu:", "Modal:", "NavigationProgress:", "Popover:", "Spotlight:", "Tooltip:", "MultiSelect: Searchable", "MultiSelect: Most that can be picked"] { if setting.starts_with(name) { return true } }
+    for name in ["ContextMenu:", "Drawer:", "HoverCard:", "Lightbox:", "Menu:", "Modal:", "NavigationProgress:", "Popover:", "Spotlight:", "Tooltip:", "MultiSelect: Searchable", "MultiSelect: Most that can be picked", "TagsInput: Suggests tags", "TagsInput: Most tags"] { if setting.starts_with(name) { return true } }
     // Drawn as lines on a canvas.
     if setting.starts_with("LoadingIndicator:") || setting.starts_with("LoadingOverlay:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
     // A dot is painted over the edge of a box, and has none of its own.

@@ -531,6 +531,7 @@ One commit for each step
 - RingProgress: one or more coloured parts of a ring, with anything in the middle.
 - Burger: three lines that turn into a cross. Spoiler: hides text past a height, with a link that is there only when it is needed.
 - RangeSlider: a lowest and a highest value on one track. A thumb that comes too close pushes the other along. Slider draws exactly as before.
+- TagsInput: Enter or a comma adds a tag; a cross or Backspace takes one out. It has a most, no duplicates, and can suggest tags.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -545,6 +546,7 @@ One commit for each step
 - **RingProgress sections** have no tooltips and no gaps between them, and a change of value isn't animated.
 - **A Spoiler** opens at once, without moving. It needs the width of its text in points; around anything other than text its link is always there.
 - **A RangeSlider's app** must pass on the id it is sent to `move_focus`, or the arrow keys won't move the thumb that was just dragged. Values aren't shown beside the thumbs, as with Slider.
+- **A TagsInput** has a width in points, as a MultiSelect does. Tags can't be dragged into another order, and text left in the field isn't added when the keyboard moves on. Pasted lines arrive as one, because `ui` turns line breaks into spaces.
 
 ## Checking a milestone
 

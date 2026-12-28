@@ -3534,6 +3534,61 @@ test "the code shown for playground.tabs_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.tags_input_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg.clone(), mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.tags_input("Languages", s.tags)
+        .placeholder("Add a language")
+        .description("Input description")
+        .build(mut v, "languages", t, s.floats) { move state => .Tags { state } }
+    s.floats.build(mut v, t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.tags_input("Something else", s.tags)
+        .variant(.Filled)
+        .placeholder("Something else")
+        .description("Something else")
+        .error("Something else")
+        .size(.Lg)
+        .radius(.Xl)
+        .width(200.0)
+        .max(3)
+        .suggestions(["Blood", "Go", "Rust", "Swift"])
+        .required()
+        .clearable()
+        .disabled(true)
+        .build(mut v, "languages", t, s.floats) { move state => .Tags { state } }
+    s.floats.build(mut v, t)
+}
+
+
+test "the code shown for playground.tags_input_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.text_input_panel
 
 priv struct Page {

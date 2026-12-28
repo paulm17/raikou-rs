@@ -1,0 +1,215 @@
+/// TagsInput: a text field that turns what is typed into pills. Enter or a comma adds one; its cross,
+/// or Backspace in an empty field, takes one out. It can suggest tags as an Autocomplete does.
+///
+/// The app keeps a `TagsState`, and stores the new one it is given. As with a MultiSelect, the pills
+/// must know when to start a new line, so a TagsInput has a width in points.
+namespace raikou.widgets
+
+@derive(Eq)
+pub struct TagsState {
+    pub tags: Vec<str> = []
+    /// What is being typed.
+    pub text: str = ""
+}
+
+pub fn tags_state(tags: [str]) -> TagsState { TagsState { tags: copied(tags) } }
+
+/// `words` is already one of the tags, in capitals or not.
+pub fn TagsState.has(s: TagsState, words: str) -> bool {
+    let low = std.text.ascii_lower_str(words.trim())
+    for i in 0..s.tags.len() { if std.text.ascii_lower_str(s.tags[i]) == low { return true } }
+    false
+}
+
+/// Adds a tag, unless it is empty, already there, or one more than `max`.
+pub fn TagsState.add(mut s: TagsState, words: str, max: u64) {
+    if words.trim().is_empty() || s.tags.len() >= max || s.has(words) { return }
+    s.tags.push(words.trim().clone())
+}
+
+/// After typing or pasting `next`. Everything before a comma becomes tags.
+fn TagsState.typed(s: TagsState, next: str, max: u64) -> TagsState {
+    let out = s.clone()
+    let start: u64 = 0
+    for i in 0..next.len() {
+        if next.byte(i) != ',' { continue }
+        out.add(next[start..i], max)
+        start = i + 1
+    }
+    // A tag never starts with a space, such as the one typed after a comma.
+    while start < next.len() && next.byte(start) == ' ' { start += 1 }
+    out.text = next[start..next.len()].clone()
+    out
+}
+
+/// After `words` are chosen: by pressing Enter, or from the suggestions. They stay in the field if there is no room for them.
+fn TagsState.entered(s: TagsState, words: str, max: u64) -> TagsState {
+    if s.tags.len() >= max { return s.clone() }
+    let out = TagsState { tags: s.tags.clone() }
+    out.add(words, max)
+    out
+}
+
+fn TagsState.without(s: TagsState, index: u64) -> TagsState {
+    let out = TagsState { text: s.text.clone() }
+    for i in 0..s.tags.len() { if i != index { out.tags.push(s.tags[i].clone()) } }
+    out
+}
+
+pub struct TagsInput {
+    pub label: str
+    pub state: TagsState
+    pub suggestions: Vec<str> = []
+    pub hide_label: bool = false
+    pub description: str = ""
+    pub error: str = ""
+    pub placeholder: str = ""
+    pub required: bool = false
+    pub disabled: bool = false
+    pub clearable: bool = false
+    pub variant: raikou.style.FieldVariant = .Default
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: f32 = 280.0
+    pub max: u64 = 1000
+}
+
+pub fn tags_input(label: str, state: TagsState) -> TagsInput { TagsInput { label: label.clone(), state: state.clone() } }
+
+/// A list to pick from while typing. Any other text can still be added.
+pub fn TagsInput.suggestions(move b: TagsInput, options: [str]) -> TagsInput { TagsInput { suggestions: copied(options), ..b } }
+
+/// Hides the label but keeps it for screen readers.
+pub fn TagsInput.hide_label(move b: TagsInput) -> TagsInput { TagsInput { hide_label: true, ..b } }
+
+/// Text under the label, for more detail.
+pub fn TagsInput.description(move b: TagsInput, description: str) -> TagsInput { TagsInput { description: description.clone(), ..b } }
+
+/// An error message under the field. Also marks the field as wrong.
+pub fn TagsInput.error(move b: TagsInput, error: str) -> TagsInput { TagsInput { error: error.clone(), ..b } }
+
+/// Faint text shown while there are no tags.
+pub fn TagsInput.placeholder(move b: TagsInput, placeholder: str) -> TagsInput { TagsInput { placeholder: placeholder.clone(), ..b } }
+
+/// Adds a star to the label. Checking that there is a tag is up to the app.
+pub fn TagsInput.required(move b: TagsInput) -> TagsInput { TagsInput { required: true, ..b } }
+
+pub fn TagsInput.disabled(move b: TagsInput, disabled: bool) -> TagsInput { TagsInput { disabled, ..b } }
+
+/// Shows a cross at the end that takes out every tag.
+pub fn TagsInput.clearable(move b: TagsInput) -> TagsInput { TagsInput { clearable: true, ..b } }
+
+pub fn TagsInput.variant(move b: TagsInput, variant: raikou.style.FieldVariant) -> TagsInput { TagsInput { variant, ..b } }
+
+pub fn TagsInput.size(move b: TagsInput, size: raikou.core.ControlSize) -> TagsInput { TagsInput { size, ..b } }
+
+pub fn TagsInput.radius(move b: TagsInput, size: raikou.core.ControlSize) -> TagsInput { TagsInput { radius: .Some(size), ..b } }
+
+/// In points. Starts at 280.
+pub fn TagsInput.width(move b: TagsInput, pt: f32) -> TagsInput { TagsInput { width: pt, ..b } }
+
+/// The most tags there can be. More than that are left out.
+pub fn TagsInput.max(move b: TagsInput, count: u64) -> TagsInput { TagsInput { max: count, ..b } }
+
+/// Room kept for typing. With less than this left, it starts a new line.
+priv const TYPING: f32 = 60.0
+
+/// `on_change` is given the new state and returns what to send.
+pub fn TagsInput.build<M: std.Clone + OverlayMsg + std.Storable>(
+    move b: TagsInput, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>, on_change: |move TagsState| -> M,
+) {
+    let TagsInput { label, state, suggestions, hide_label, description, error, placeholder, required, disabled, clearable, variant, size, radius, width, max } = move b
+    let count = state.tags.len()
+    let edge = raikou.style.field_padding(size)
+    let clears = clearable && count > 0 && !disabled
+    let end = if clears { edge * 2.0 + 10.0 } else { edge }
+    let room = width - pill_inset(size) - end
+    let widths: Vec<f32> = []
+    let all: Vec<u64> = []
+    for i in 0..count {
+        widths.push(pill_width(state.tags[i], size, true, room, mut v))
+        all.push(i)
+    }
+    let pills = Several { picked: all.clone(), max: .None, widths: widths.clone(), room }
+    // The text comes after the pills, as if it were one more.
+    widths.push(TYPING)
+    all.push(count)
+    let flow = Several { picked: move all, max: .None, widths: move widths, room }
+    let height = flow.height(size)
+    let frame = FieldFrame {
+        label, hide_label, description, error, placeholder: if count == 0 { placeholder } else { "" }, required, disabled, variant, size, radius
+        width: .Fixed(width), height: .Some(height)
+    }
+    let open = open_field(frame, mut v, key, t, state.text.is_empty(), end)
+    let owner = v.scope_id().child("input")
+    let name = open.name.clone()
+    for i in 0..count { name = "$name, ${state.tags[i]}" }
+    // The field is the whole control. Its padding puts the text after the last pill.
+    let spec = open.spec
+    if count > 0 {
+        let (x, y) = flow.last_place(size)
+        let line = size.font_size() * 1.55
+        let above = y + (raikou.style.pill_height(size) - line) / 2.0
+        let st = v.style(ui.Style { pad: ui.Insets { left: x + 2.0, top: above, right: end, bottom: height - above - line }, ..open.look.input })
+        spec = ui.FieldSpec { h: .Fixed(height), style: st }
+    }
+    let items: Vec<MenuItem<M>> = []
+    for i in 0..suggestions.len() {
+        if !state.has(suggestions[i]) { items.push(MenuItem { label: suggestions[i].clone(), click: .Some(on_change(state.entered(suggestions[i], max))) }) }
+    }
+    let suggests = !items.is_empty()
+    let layer = Layer<M> { owner, items: move items, list: .Options, size, query: state.text.clone() }
+    v.field("input", name, state.text, spec) { move next =>
+        let after = state.typed(next, max)
+        if suggests {
+            let typed = Layer<M> { query: after.text.clone(), ..layer.clone() }
+            o.msg(OverlayChange.Suggest { layer: move typed, msg: .Some(on_change(move after)) })
+        } else { on_change(move after) }
+    }
+    if disabled { v.describe(ui.DISABLED, "") } else {
+        let showing = o.suggestions(owner).is_some()
+        let choosing = showing && v.hover_within(o.suggestion_panel())
+        v.on_input { move ev =>
+            match ev.kind {
+                .Down { button: .Left, .. } => {
+                    if pills.cross_at(size, ev.x, ev.y) is .Some(index) { return ui.Reply.Send(on_change(state.without(index))) }
+                    if clears && ev.x >= ev.rect.w - end { return .Send(on_change(TagsState { text: state.text.clone() })) }
+                    .Pass
+                }
+                .Focus if suggests && !showing => .Send(o.msg(OverlayChange.Suggest { layer: Layer<M> { anchor: ev.rect, ..layer.clone() }, msg: .None }))
+                .Blur if showing && !choosing => .Send(o.msg(OverlayChange.HideSuggestions { owner }))
+                _ => .Pass
+            }
+        }
+        if suggests { suggestion_keys(o, layer, mut v) }
+        // A highlighted suggestion has taken Enter already.
+        if !state.text.is_empty() { v.on_key(.Enter, ui.Mods {}, on_change(state.entered(state.text, max))) }
+        else if count > 0 { v.on_key(.Backspace, ui.Mods {}, on_change(state.without(count - 1))) }
+    }
+    draw_pills(pills, state.tags, mut v, t, variant, size, disabled)
+    if clears {
+        let side = v.open_row("side", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { right: edge } })
+        v.decorative()
+        icon("xmark").points(raikou.style.step_arrow_size(size) * 0.8).ink(raikou.style.close_button_recipe(t, .None, false).ink).build(mut v, "clear", t)
+        v.end(move side)
+    }
+    close_field(frame, mut v, move open)
+}
+
+/// Where the last thing in the control starts, from its top left corner.
+priv fn Several.last_place(s: Several, size: raikou.core.ControlSize) -> (f32, f32) {
+    let lines = s.lines()
+    if lines.is_empty() { return (pill_inset(size), pill_inset(size)) }
+    let line = lines.len() - 1
+    let first = if line > 0 { lines[line - 1] } else { 0 }
+    let x = pill_inset(size)
+    for i in first..lines[line] - 1 { x += s.widths[s.picked[i]] + PILL_GAP }
+    (x, pill_inset(size) + line.to_f32() * (raikou.style.pill_height(size) + PILL_GAP))
+}
+
+priv fn copied(words: [str]) -> Vec<str> {
+    let out: Vec<str> = []
+    for i in 0..words.len() { out.push(words[i].clone()) }
+    out
+}

@@ -1,0 +1,160 @@
+namespace raikou.widgets.tags_input_tests
+
+@derive(Eq)
+priv enum Msg { Over { change: raikou.widgets.OverlayChange<Msg> }, Tags { state: raikou.widgets.TagsState } }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    tags: raikou.widgets.TagsState = raikou.widgets.tags_state(["Red", "Green"])
+    suggests: bool = false
+    max: u64 = 5
+    disabled: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, pad: ui.Insets.all(40.0) }) { mut v =>
+                let b = raikou.widgets.tags_input("Colours", s.tags).width(260.0).max(s.max).disabled(s.disabled).clearable()
+                if s.suggests { b = b.suggestions(["Red", "Blue", "Black"]) }
+                b.build(mut v, "tags", t, s.over) { move state => .Tags { state } }
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .Tags { state } => s.tags = state.clone()
+        }
+    }
+}
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn control() -> ui.Id { window().child("page").child("tags").child("control") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    for _ in 0..2 {
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 600.0, 500.0)
+    step(mut w, app)
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click_at(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+priv fn type_in(mut w: ui.Scene<Msg>, mut app: App, text: str) {
+    for c in text.chars() {
+        w.input(mut app, .Commit { text: std.text.from_scalar(c) })
+        step(mut w, app)
+    }
+}
+
+priv fn tags(app: App) -> str { std.text.join(app.tags.tags, " ") }
+
+test "Enter and a comma add what was typed" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    type_in(mut w, mut app, "Blue")
+    assert app.tags.text == "Blue" && tags(app) == "Red Green"
+    press(mut w, mut app, .Enter)
+    assert app.tags.text == "" && tags(app) == "Red Green Blue"
+    type_in(mut w, mut app, "Pink, Gr")
+    assert app.tags.text == "Gr" && tags(app) == "Red Green Blue Pink"
+}
+
+test "Backspace edits the text first, and then takes out the last tag" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    type_in(mut w, mut app, "x")
+    press(mut w, mut app, .Backspace)
+    assert app.tags.text == "" && tags(app) == "Red Green"
+    press(mut w, mut app, .Backspace)
+    assert tags(app) == "Red"
+}
+
+test "a tag is there only once, and there are never too many" {
+    let s = raikou.widgets.tags_state(["Red"])
+    assert std.text.join(s.typed("red, Blue,RED ,Pink,Lime", 3).tags, " ") == "Red Blue Pink"
+    assert s.entered("Blue", 1).tags.len() == 1
+    // What didn't fit is still there to be changed.
+    let full = raikou.widgets.TagsState { tags: ["Red"], text: "Blue" }
+    assert full.entered("Blue", 1).text == "Blue"
+}
+
+test "a click on a cross takes out that tag, and the cross at the end takes out all" {
+    let app = App {}
+    let w = opened(app)
+    let red = rect(w, control().child("pills").child("line0").child("0"))
+    click_at(mut w, mut app, red.x + red.w - 6.0, red.y + red.h / 2.0)
+    assert tags(app) == "Green"
+    let whole = rect(w, control())
+    click_at(mut w, mut app, whole.x + whole.w - 12.0, whole.y + whole.h / 2.0)
+    assert tags(app) == ""
+}
+
+test "the field grows with its tags, and keeps room for typing" {
+    let app = App {}
+    let w = opened(app)
+    let low = rect(w, control()).h
+    app.tags = raikou.widgets.tags_state(["Red", "Green", "Something long", "Another"])
+    step(mut w, app)
+    assert rect(w, control()).h > low
+    assert rect(w, control()).h == rect(w, control().child("input")).h
+}
+
+test "suggestions leave out what is there, and can be picked with the keyboard" {
+    let app = App { suggests: true }
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    type_in(mut w, mut app, "bl")
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Enter)
+    assert tags(app) == "Red Green Blue" && app.tags.text == ""
+}
+
+test "without a highlighted suggestion Enter adds what was typed" {
+    let app = App { suggests: true }
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    type_in(mut w, mut app, "Bl")
+    press(mut w, mut app, .Enter)
+    assert tags(app) == "Red Green Bl"
+}
+
+test "screen readers hear the label and every tag" {
+    let w = opened(App {})
+    let words = w.a11y.speak(control().child("input"))
+    assert words.contains("Colours, Red, Green")
+}

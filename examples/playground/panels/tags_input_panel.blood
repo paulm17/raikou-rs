@@ -1,0 +1,122 @@
+namespace playground.tags_input_panel
+
+const VARIANTS: [(str, raikou.style.FieldVariant); 3] = [("Default", .Default), ("Filled", .Filled), ("Unstyled", .Unstyled)]
+
+pub struct State {
+    pub variant: raikou.style.FieldVariant = .Default
+    pub label: str = "Languages"
+    pub placeholder: str = "Add a language"
+    pub description: str = "Input description"
+    pub error: str = ""
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Md
+    pub required: bool = false
+    pub clearable: bool = false
+    pub disabled: bool = false
+    pub suggests: bool = false
+    pub width: f32 = 280.0
+    pub max: f32 = 5.0
+    pub tags: raikou.widgets.TagsState = raikou.widgets.TagsState {}
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("tags input floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Tags { state: raikou.widgets.TagsState }
+    Suggests { on: bool }
+    Width { value: f32 }
+    Max { value: f32 }
+    Variant { value: raikou.style.FieldVariant, id: ui.Id }
+    Label { text: str }
+    Placeholder { text: str }
+    Description { text: str }
+    Error { text: str }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Required { on: bool }
+    Clearable { on: bool }
+    Disabled { on: bool }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.tags_input(s.label, s.tags)
+            .variant(s.variant).placeholder(s.placeholder).description(s.description).error(s.error).size(s.size)
+            .radius(s.radius).disabled(s.disabled).width(s.width).max(s.max.to_u64())
+        if s.suggests { b = b.suggestions(["Blood", "Go", "Rust", "Swift"]) }
+        if s.clearable { b = b.clearable() }
+        if s.required { b = b.required() }
+        b.build(mut v, "languages", t, s.floats) { move state => .Tags { state } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.widgets.text_input<Msg>("Placeholder", s.placeholder).build(mut v, "placeholder", t) { move text => .Placeholder { text } }
+        raikou.widgets.text_input<Msg>("Description", s.description).build(mut v, "description", t) { move text => .Description { text } }
+        raikou.widgets.text_input<Msg>("Error", s.error).build(mut v, "error", t) { move text => .Error { text } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 160.0, max: 480.0, step: 10.0 }) { value => Msg.Width { value } }
+        raikou.playground.number_control(mut v, "max", t, "Most tags", s.max, raikou.playground.Range { min: 1.0, max: 5.0 }) { value => Msg.Max { value } }
+        raikou.widgets.switch<Msg>("Suggests tags", s.suggests).on_change { on => .Suggests { on } }.build(mut v, "suggests", t)
+        raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
+        raikou.widgets.switch<Msg>("Can be cleared", s.clearable).on_change { on => .Clearable { on } }.build(mut v, "clearable", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Tags { state } => s.tags = move state
+            .Suggests { on } => s.suggests = on
+            .Width { value } => s.width = value
+            .Max { value } => s.max = value
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Label { text } => s.label = text
+            .Placeholder { text } => s.placeholder = text
+            .Description { text } => s.description = text
+            .Error { text } => s.error = text
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Required { on } => s.required = on
+            .Clearable { on } => {
+                s.clearable = on
+                // There must be something to clear for the cross to show.
+                if on && s.tags.tags.is_empty() { s.tags = raikou.widgets.tags_state(["Swift"]) }
+            }
+            .Disabled { on } => s.disabled = on
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.tags_input(${raikou.playground.quoted(s.label)}, s.tags)")
+            .variant(s.variant != .Default, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .words(!s.placeholder.is_empty(), "placeholder", s.placeholder)
+            .words(!s.description.is_empty(), "description", s.description)
+            .words(!s.error.is_empty(), "error", s.error)
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .option(s.width != 280.0, "width", raikou.playground.number(s.width))
+            .option(s.max != 5.0, "max", "${s.max.to_u64()}")
+            .option(s.suggests, "suggestions", "[\"Blood\", \"Go\", \"Rust\", \"Swift\"]")
+            .option(s.required, "required", "")
+            .option(s.clearable, "clearable", "")
+            .option(s.disabled, "disabled", "true")
+            .line(".build(mut v, \"languages\", t, s.floats) { move state => .Tags { state } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Xl, required: true, disabled: true, clearable: true, tags: raikou.widgets.tags_state(["Swift"]), suggests: true, width: 200.0, max: 3.0 } }
+}
