@@ -11,6 +11,7 @@ pub struct State {
     pub size: raikou.core.ControlSize = .Sm
     pub radius: raikou.core.ControlSize = .Md
     pub required: bool = false
+    pub clearable: bool = false
     pub disabled: bool = false
     pub picked: Option<u64> = .None
     pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("combobox floats")
@@ -19,6 +20,7 @@ pub struct State {
 @derive(Eq)
 pub enum Msg {
     Picked { option: u64 }
+    Cleared
     Variant { value: raikou.style.FieldVariant, id: ui.Id }
     Label { text: str }
     Placeholder { text: str }
@@ -27,6 +29,7 @@ pub enum Msg {
     Size { value: raikou.core.ControlSize }
     Radius { value: raikou.core.ControlSize }
     Required { on: bool }
+    Clearable { on: bool }
     Disabled { on: bool }
     Float { change: raikou.widgets.OverlayChange<Msg> }
 }
@@ -40,6 +43,7 @@ impl raikou.playground.Panel<Msg> for State {
         let b = raikou.widgets.combobox<Msg>(s.label, ["Apple", "Banana", "Cherry", "Grape", "Mango"], s.picked)
             .variant(s.variant).placeholder(s.placeholder).description(s.description).error(s.error).size(s.size)
             .radius(s.radius).disabled(s.disabled)
+        if s.clearable { b = b.on_clear(.Cleared) }
         if s.required { b = b.required() }
         b.on_change { option => .Picked { option } }
             .build(mut v, "combobox", t, s.floats)
@@ -54,6 +58,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
+        raikou.widgets.switch<Msg>("Can be cleared", s.clearable).on_change { on => .Clearable { on } }.build(mut v, "clearable", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
     }
 
@@ -73,6 +78,12 @@ impl raikou.playground.Panel<Msg> for State {
             .Size { value } => s.size = value
             .Radius { value } => s.radius = value
             .Required { on } => s.required = on
+            .Cleared => s.picked = .None
+            .Clearable { on } => {
+                s.clearable = on
+                // There must be something to clear for the cross to show.
+                if on && s.picked.is_none() { s.picked = .Some(1) }
+            }
             .Disabled { on } => s.disabled = on
             .Float { change } => s.floats.apply(change, mut cmds)
         }
@@ -87,6 +98,7 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
             .option(s.required, "required", "")
+            .option(s.clearable, "on_clear", ".Cleared")
             .option(s.disabled, "disabled", "true")
             .line(".on_change { option => .Picked { option } }")
             .line(".build(mut v, \"combobox\", t, s.floats)").done()
@@ -94,5 +106,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Xl, required: true, disabled: true } }
+    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Xl, required: true, disabled: true, clearable: true, picked: .Some(1) } }
 }

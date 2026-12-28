@@ -21,6 +21,7 @@ pub enum Msg {
     Files { state: raikou.widgets.TreeState }
     PickSize { option: u64 }
     PickCountry { option: u64 }
+    ClearCountry
     Did { what: str }
     Clicked
     ToggleLoading
@@ -119,7 +120,7 @@ priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.w
     raikou.widgets.popover("settings").align(.Start).expected_height(300.0).build(mut v, t, o) { mut v =>
         raikou.widgets.label("Settings").build(mut v, "title", t)
         raikou.widgets.scroll_area().height(.Fixed(150.0)).gap(.Sm).build(mut v, "area") { mut v =>
-            raikou.widgets.select<Msg>("Country", COUNTRIES, s.country).on_change { option => .PickCountry { option } }.build(mut v, "country", t, o)
+            raikou.widgets.select<Msg>("Country", COUNTRIES, s.country).on_change { option => .PickCountry { option } }.on_clear(.ClearCountry).build(mut v, "country", t, o)
             for i in 0..3 {
                 raikou.widgets.checkbox<Msg>("Option ${i + 1}", s.ticks[i]).on_change { on => .Tick { item: i, on } }.build(mut v, "$i", t)
             }
@@ -149,6 +150,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Files { state } => s.files = move state
         .PickSize { option } => s.size = .Some(option)
         .PickCountry { option } => s.country = .Some(option)
+        .ClearCountry => s.country = .None
         .Did { what } => s.did = move what
         .Fill { change } => fill(mut s.form, move change)
         .Clicked => s.clicks += 1
@@ -344,7 +346,7 @@ priv fn float_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: r
         }
         raikou.widgets.select<Msg>("Size", SIZES, s.size).on_change { option => .PickSize { option } }.build(mut v, "size", t, o)
         raikou.widgets.combobox<Msg>("Country", COUNTRIES, s.country).placeholder("Search countries").left_icon("globe")
-            .on_change { option => .PickCountry { option } }.build(mut v, "country", t, o)
+            .on_change { option => .PickCountry { option } }.on_clear(.ClearCountry).build(mut v, "country", t, o)
         raikou.widgets.group().gap(.Xs).build(mut v, "sizes") { mut v =>
             for i in 0..4 {
                 raikou.widgets.select<Msg>("Size", SIZES, s.size).hide_label().size(sizes[i]).width(.Fixed(90.0 + i.to_f32() * 14.0))

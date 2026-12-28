@@ -6,6 +6,7 @@ priv enum Msg {
     Over { change: raikou.widgets.OverlayChange<Msg> }
     Pick { option: u64 }
     Pet { option: u64 }
+    NoPet
     Did { what: str }
 }
 
@@ -52,7 +53,7 @@ impl ui.App<Msg> for App {
                 ]).build(mut v, "bar", t, s.over)
                 raikou.widgets.action_icon<Msg>("gear", "Settings").build(mut v, "gear", t)
                 raikou.widgets.trigger<Msg>().tooltip("Change things").opens("filters").attach(mut v, "gear", s.over)
-                raikou.widgets.combobox<Msg>("Pet", FRUITS, s.pet).on_change { option => .Pet { option } }.build(mut v, "pet", t, s.over)
+                raikou.widgets.combobox<Msg>("Pet", FRUITS, s.pet).on_change { option => .Pet { option } }.on_clear(.NoPet).build(mut v, "pet", t, s.over)
             }
             raikou.widgets.popover("filters").align(.Start).build(mut v, t, s.over) { mut v =>
                 raikou.widgets.scroll_area().height(.Fixed(100.0)).build(mut v, "area") { mut v =>
@@ -72,6 +73,7 @@ impl ui.App<Msg> for App {
             .Over { change } => s.over.apply(change, mut cmds)
             .Pick { option } => s.fruit = .Some(option)
             .Pet { option } => s.pet = .Some(option)
+            .NoPet => s.pet = .None
             .Did { what } => s.log = what.clone()
         }
     }
@@ -438,4 +440,25 @@ test "a narrow select's dropdown grows to fit its options" {
     app.over.layers.push(raikou.widgets.Layer<Msg> { owner, anchor: ui.Rect { x: 40.0, y: 40.0, w: 50.0, h: 36.0 }, items: move items, list: .Options })
     step(mut w, app)
     assert rect(w, panel(list(0))).w > 100.0
+}
+
+test "a chosen option can be cleared with its cross, or the Delete key" {
+    let app = new_app()
+    app.pet = .Some(2)
+    let w = opened(app)
+    let r = rect(w, pet())
+    click_at(mut w, mut app, r.x + r.w - 10.0, r.y + r.h / 2.0)
+    assert app.pet.is_none()
+    assert !app.over.any_open()
+    assert w.focused() == pet()
+    // With nothing to clear, the same spot opens the list.
+    click_at(mut w, mut app, r.x + r.w - 10.0, r.y + r.h / 2.0)
+    assert app.over.any_open()
+    press(mut w, mut app, .Escape)
+    for key in [ui.KeyIn.Delete, .Backspace] {
+        app.pet = .Some(2)
+        step(mut w, app)
+        press(mut w, mut app, key)
+        assert app.pet.is_none()
+    }
 }

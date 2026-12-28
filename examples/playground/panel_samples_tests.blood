@@ -601,6 +601,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .size(.Lg)
         .radius(.Xl)
         .required()
+        .on_clear(.Cleared)
         .disabled(true)
         .on_change { option => .Picked { option } }
         .build(mut v, "combobox", t, s.floats)
@@ -1466,6 +1467,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .size(.Lg)
         .radius(.Xl)
         .required()
+        .on_clear(.Cleared)
         .disabled(true)
         .on_change { option => .Picked { option } }
         .build(mut v, "select", t, s.floats)
