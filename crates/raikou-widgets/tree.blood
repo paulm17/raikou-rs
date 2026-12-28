@@ -9,12 +9,17 @@ pub struct TreeNode {
     /// 0 for the outermost rows.
     pub depth: u64
     pub icon: str = ""
+    /// Colour of the icon. `.None` matches the label.
+    pub hue: Option<raikou.style.Hue> = .None
 }
 
 pub fn tree_node(label: str, depth: u64) -> TreeNode { TreeNode { label: label.clone(), depth } }
 
 /// An SF Symbol before the label.
 pub fn TreeNode.icon(move b: TreeNode, symbol: str) -> TreeNode { TreeNode { icon: symbol.clone(), ..b } }
+
+/// Colours the icon.
+pub fn TreeNode.color(move b: TreeNode, hue: raikou.style.Hue) -> TreeNode { TreeNode { hue: .Some(hue), ..b } }
 
 /// The app keeps one per Tree and replaces it with each one it is sent.
 @derive(Eq)
@@ -140,7 +145,11 @@ pub fn Tree.build<M>(
         if parent {
             icon(if s.is_open(node) { "chevron.down" } else { "chevron.right" }).points(12.0).ink(t.text_muted).build(mut v, "chevron", t)
         } else { v.spacer("chevron", .Fixed { pt: 12.0 }, .Fixed { pt: 12.0 }) }
-        if !nodes[node].icon.is_empty() { icon(nodes[node].icon).points(16.0).build(mut v, "icon", t) }
+        if !nodes[node].icon.is_empty() {
+            let picture = icon(nodes[node].icon).points(16.0)
+            let tinted = match nodes[node].hue { .Some(hue) => picture.color(hue), .None => move picture }
+            tinted.build(mut v, "icon", t)
+        }
         one_line(mut v, nodes[node].label, 14.0, label_st)
         v.end(move row)
         v.describe(ui.SELECTABLE | (if state.selected { ui.SELECTED } else { 0 }) | (if parent && s.is_open(node) { ui.EXPANDED } else { 0 }), "")

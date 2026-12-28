@@ -15,7 +15,7 @@ These still apply today. Each is explained under the milestone that found it.
 | A gradient runs left to right or top to bottom only, and doesn't darken when pressed | Button, ActionIcon, Badge | M8 |
 | A table cell holds only text on one line, and all rows have the same height | Table, Tree | M7 |
 | A scrolling table or tree needs a fixed height | Table, Tree | M7 |
-| Every tab is a stop for the Tab key | Tabs | M7 |
+| Every tab and option is a stop for the Tab key | Tabs, SegmentedControl | M7 |
 | The page can't be used while a popover or menu is open, and the first outside click only closes it | Popover, Select, menus | M6 |
 | Dropdowns and long menus scroll a row at a time, with no scrollbar | Select, Combobox, menus | M6 |
 | A panel stays where it opened if the window is resized | Everything that floats | M6 |
@@ -322,6 +322,26 @@ Commit `M8: Polish`
 - **Reduce motion is read once, at launch,** and only on macOS.
 - **Gradients** can't run at Mantine's 45 degrees, and a pressed gradient button doesn't darken.
 - LoadingIndicator still keeps the window drawing for as long as it shows.
+
+## M9-pre: Pieces the playground needs
+
+Commit `M9-pre: Pieces the playground needs`
+
+**Added**
+- SegmentedControl: a few options side by side, with one always chosen. Colour, five sizes, radius, full width, vertical, disabled. The raised part slides.
+- Slider: `marks` draws dots on the track, and `spoken` gives screen readers a word in place of the number.
+- Accordion: `chevron_size`, and `chevron_rotation(false)` to keep the arrow pointing down. The arrow is now 16 points, which is Mantine's default. It was 15.
+- Tree: `color` for a row's icon.
+
+**Checked**
+- 136 tests. Check, lint and the layer check clean.
+- Rendered in both themes and looked over.
+
+**Issues**
+- **Options are all as wide as the widest.** Hovering one doesn't darken its text, because `ui` can't change a text colour on hover.
+- One option can't be disabled by itself, only the whole control.
+- Every option is a stop for the Tab key, as with Tabs.
+- Slider marks have no labels under them.
 
 ## Checking a milestone
 

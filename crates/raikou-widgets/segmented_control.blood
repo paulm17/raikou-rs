@@ -1,0 +1,120 @@
+/// SegmentedControl: a few options side by side, where one is always chosen.
+namespace raikou.widgets
+
+pub struct SegmentedControl {
+    /// What a screen reader says before each option. It isn't drawn.
+    pub label: str
+    pub options: Vec<str>
+    /// Index of the chosen option.
+    pub active: u64
+    /// `.None` is the neutral look.
+    pub hue: Option<raikou.style.Hue> = .None
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Hug
+    pub vertical: bool = false
+    pub disabled: bool = false
+}
+
+pub fn segmented_control(label: str, options: [str], active: u64) -> SegmentedControl {
+    let owned: Vec<str> = []
+    for i in 0..options.len() { owned.push(options[i].clone()) }
+    SegmentedControl { label: label.clone(), options: move owned, active }
+}
+
+/// Fills the chosen option with a colour.
+pub fn SegmentedControl.color(move b: SegmentedControl, hue: raikou.style.Hue) -> SegmentedControl {
+    SegmentedControl { hue: .Some(hue), ..b }
+}
+
+/// Sets the height, padding and text size.
+pub fn SegmentedControl.size(move b: SegmentedControl, size: raikou.core.ControlSize) -> SegmentedControl {
+    SegmentedControl { size, ..b }
+}
+
+pub fn SegmentedControl.radius(move b: SegmentedControl, size: raikou.core.ControlSize) -> SegmentedControl {
+    SegmentedControl { radius: .Some(size), ..b }
+}
+
+/// Every option has the same width. Use `.Fill` to share out the whole width.
+pub fn SegmentedControl.width(move b: SegmentedControl, width: raikou.core.Length) -> SegmentedControl {
+    SegmentedControl { width, ..b }
+}
+
+/// One option above the other.
+pub fn SegmentedControl.vertical(move b: SegmentedControl) -> SegmentedControl { SegmentedControl { vertical: true, ..b } }
+
+pub fn SegmentedControl.disabled(move b: SegmentedControl, disabled: bool) -> SegmentedControl {
+    SegmentedControl { disabled, ..b }
+}
+
+/// `on_change` is given the index of the option to choose, and an id for `move_focus`.
+pub fn SegmentedControl.build<M>(
+    move b: SegmentedControl, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |u64, ui.Id| -> M,
+) {
+    let count = b.options.len()
+    let look = raikou.style.segmented_control_recipe(t, b.hue, b.radius)
+    let font = raikou.style.segment_label_recipe(t, b.hue, b.size, raikou.style.SegmentState {}).font
+    let inset = raikou.style.SEGMENT_INSET
+    let height = raikou.style.segment_height(b.size)
+    let widest: f32 = 0.0
+    for i in 0..count {
+        let w = v.measure_text(b.options[i], font) + raikou.style.segment_padding(b.size) * 2.0 + 1.0
+        if w > widest { widest = w }
+    }
+    let across = if b.vertical { 1 } else { count }
+    let hugs = b.width is .Hug
+    let width: ui.Sizing = if hugs { .Fixed { pt: widest * across.to_f32() + inset * 2.0 } } else { b.width.to_sizing() }
+    let down = if b.vertical { count } else { 1 }
+    let frame = v.style(ui.Style { pad: ui.Insets.all(inset), ..look.frame })
+    let root = v.open_stack(key, ui.Box { w: width, h: .Fixed(height * down.to_f32() + inset * 2.0), style: frame })
+    let cols: Vec<ui.GridTrack> = []
+    for _ in 0..across { cols.push(.Fr { n: 1.0 }) }
+    let line_st = v.style(look.line)
+    let raised = v.style(ui.Style { transition: .Curve(motion.SWIFT.enter), ..look.indicator })
+
+    let under = v.open_grid("under", ui.Box { h: .Fill }, cols)
+    v.decorative()
+    for i in 0..count {
+        if i == b.active { v.row("indicator", ui.Box { h: .Fixed(height), style: raised }) { mut _v => } }
+        else if i == 0 || i == b.active + 1 { v.spacer("space$i", .Fill, .Fixed { pt: height }) }
+        else {
+            let side = v.open_col("space$i", ui.Box { h: .Fixed(height) })
+            v.rect("line", ui.Box { w: if b.vertical { .Fill } else { .Fixed(1.0) }, h: if b.vertical { .Fixed(1.0) } else { .Fill }, style: line_st })
+            v.end(move side)
+        }
+    }
+    v.end(move under)
+
+    let words = v.open_grid("words", ui.Box { h: .Fill }, cols)
+    v.decorative()
+    for i in 0..count {
+        let state = raikou.style.SegmentState { active: i == b.active, disabled: b.disabled }
+        let label_st = v.style(raikou.style.segment_label_recipe(t, b.hue, b.size, state))
+        v.row("$i", ui.Box { h: .Fixed(height), align: .Center, justify: .Center }) { mut v => v.text("label", b.options[i], label_st) }
+    }
+    v.end(move words)
+
+    // The label on each button is only for screen readers, so its text takes no space.
+    let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR), radius: look.indicator.radius })
+    let over = v.open_grid("options", ui.Box { h: .Fill }, cols)
+    let scope = v.scope_id()
+    for i in 0..count {
+        let active = i == b.active
+        v.button_box("$i", b.options[i], .Fill, .Fixed(height), st, on_change(i, ui.Id.none()))
+        v.describe_radio(active)
+        let spoken = if active { "${b.label}, selected" } else { "${b.label}, not selected" }
+        v.describe(if b.disabled { ui.DISABLED } else { 0 }, spoken)
+        if !b.disabled {
+            let next = (i + 1) % count
+            let last = (i + count - 1) % count
+            v.on_key(.Right, ui.Mods {}, on_change(next, scope.child("$next")))
+            v.on_key(.Down, ui.Mods {}, on_change(next, scope.child("$next")))
+            v.on_key(.Left, ui.Mods {}, on_change(last, scope.child("$last")))
+            v.on_key(.Up, ui.Mods {}, on_change(last, scope.child("$last")))
+        }
+    }
+    v.end(move over)
+    v.end(move root)
+}

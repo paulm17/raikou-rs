@@ -30,6 +30,7 @@ pub enum Msg {
     TickAll { on: bool }
     SetWifi { on: bool }
     Pick { option: u64 }
+    PickSegment { option: u64, id: ui.Id }
     Progress { step: f32 }
 }
 
@@ -156,6 +157,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .TickAll { on } => s.ticks = [on, on, on]
         .SetWifi { on } => s.wifi = on
         .Pick { option } => s.picked = .Some(option)
+        .PickSegment { option, id } => {
+            s.picked = .Some(option)
+            raikou.widgets.move_focus(id, mut cmds)
+        }
         .Progress { step } => s.progress = ui.clamp01(s.progress + step)
     }
 }
@@ -187,7 +192,7 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 form_section(s.form, mut v, t)
                 raikou.widgets.divider().label("Fields and sliders").build(mut v, "d-4", t)
                 field_section(s.form, mut v, t)
-                raikou.widgets.divider().label("Checkbox, Radio and Switch").build(mut v, "d-3", t)
+                raikou.widgets.divider().label("Checkbox, Radio, Switch and SegmentedControl").build(mut v, "d-3", t)
                 choice_section(s, mut v, t)
                 progress_section(s, mut v, t)
                 raikou.widgets.divider().label("Button").build(mut v, "d-2", t)
@@ -224,13 +229,13 @@ priv fn person(row: u64, col: u64) -> str {
 /// Files for the sample tree: a small project and a folder with 1,000 pictures.
 priv fn sample_files() -> Vec<raikou.widgets.TreeNode> {
     let out: Vec<raikou.widgets.TreeNode> = [
-        raikou.widgets.tree_node("raikou", 0).icon("folder")
-        raikou.widgets.tree_node("crates", 1).icon("folder")
-        raikou.widgets.tree_node("raikou-widgets", 2).icon("folder")
-        raikou.widgets.tree_node("button.blood", 3).icon("doc")
-        raikou.widgets.tree_node("tree.blood", 3).icon("doc")
-        raikou.widgets.tree_node("README.md", 1).icon("doc")
-        raikou.widgets.tree_node("Pictures", 0).icon("folder")
+        raikou.widgets.tree_node("raikou", 0).icon("folder").color(.Blue)
+        raikou.widgets.tree_node("crates", 1).icon("folder").color(.Blue)
+        raikou.widgets.tree_node("raikou-widgets", 2).icon("folder").color(.Blue)
+        raikou.widgets.tree_node("button.blood", 3).icon("doc").color(.Teal)
+        raikou.widgets.tree_node("tree.blood", 3).icon("doc").color(.Teal)
+        raikou.widgets.tree_node("README.md", 1).icon("doc").color(.Teal)
+        raikou.widgets.tree_node("Pictures", 0).icon("folder").color(.Blue)
     ]
     for i in 1..=1000 { out.push(raikou.widgets.tree_node("Picture $i", 1).icon("photo")) }
     out
@@ -282,6 +287,7 @@ priv fn panel_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         }
         for k in 0..4 {
             raikou.widgets.accordion<Msg>(sample_items(), s.open_items).variant(kinds[k]).multiple()
+                .chevron_size(if k == 3 { 24.0 } else { 16.0 }).chevron_rotation(k != 3)
                 .on_change { move items => .OpenItems { items } }.build(mut v, "faq$k", t, { id => .Focus { id } }) { mut v, i =>
                     raikou.widgets.label(if i == 0 { "A set of interface parts for Blood apps." } else { "Yes. It is a library of its own." })
                         .size(.Sm).build(mut v, "text", t)
@@ -359,6 +365,8 @@ priv fn form_section(f: Form, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.label("Music volume: ${f.volume.to_u64()}").size(.Sm).build(mut v, "volume label", t)
         raikou.widgets.slider<Msg>("Music volume", f.volume)
             .build(mut v, "volume", t) { value => .Fill { change: .Volume { value } } }
+        raikou.widgets.slider<Msg>("Music volume, in steps", (f.volume / 25.0).round() * 25.0).step(25.0).marks([0.0, 25.0, 50.0, 75.0, 100.0])
+            .build(mut v, "steps", t) { value => .Fill { change: .Volume { value } } }
         raikou.widgets.checkbox<Msg>("I'm coming", f.agree).on_change { on => .Fill { change: .Agree { on } } }.build(mut v, "agree", t)
         raikou.widgets.group().gap(.Sm).build(mut v, "end") { mut v =>
             raikou.widgets.button<Msg>("Send").disabled(!f.ready()).on_click(.Fill { change: .Submit }).build(mut v, "send", t)
@@ -419,6 +427,14 @@ priv fn choice_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 raikou.widgets.switch<Msg>("Label first", s.wifi).label_left().track_labels("ON", "OFF").size(.Lg).color(.Teal)
                     .on_change { on => .SetWifi { on } }.build(mut v, "left", t)
             }
+        }
+        let days: [str; 3] = ["Daily", "Weekly", "Never"]
+        let chosen = s.picked ?? 0
+        raikou.widgets.segmented_control("Digest", days, chosen).width(.Fill).build(mut v, "segments", t) { option, id => .PickSegment { option, id } }
+        raikou.widgets.stack().horizontal().gap(.Md).build(mut v, "segment looks") { mut v =>
+            raikou.widgets.segmented_control("Digest", days, chosen).size(.Xs).color(.Primary).build(mut v, "color", t) { option, id => .PickSegment { option, id } }
+            raikou.widgets.segmented_control("Digest", days, chosen).vertical().radius(.Xl).build(mut v, "vertical", t) { option, id => .PickSegment { option, id } }
+            raikou.widgets.segmented_control("Off", ["On", "Off"], 1).disabled(true).build(mut v, "off", t) { _option, _id => .Clicked }
         }
         for kind in 0..3 {
             raikou.widgets.group().gap(.Md).build(mut v, "sizes$kind") { mut v =>

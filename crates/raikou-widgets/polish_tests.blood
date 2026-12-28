@@ -89,10 +89,11 @@ priv fn choices(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 }
 
 priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.segmented_control("Position", ["Left", "Middle", "Right"], if s.on { 2 } else { 0 }).build(mut v, "segments", t) { _index, _id => .Nothing }
     raikou.widgets.group().build(mut v, "fields") { mut v =>
         raikou.widgets.text_input<Msg>("Name", "Ada").width(.Fixed(120.0)).error("Too short").build(mut v, "name", t) { move _text => .Nothing }
         raikou.widgets.step_input<Msg>("Guests", "2").width(.Fixed(120.0)).build(mut v, "guests", t) { move _text => .Nothing }
-        raikou.widgets.slider<Msg>("Volume", 40.0).width(.Fixed(120.0)).build(mut v, "volume", t) { _value => .Nothing }
+        raikou.widgets.slider<Msg>("Volume", 40.0).marks([0.0, 50.0, 100.0]).width(.Fixed(120.0)).build(mut v, "volume", t) { _value => .Nothing }
         raikou.widgets.select<Msg>("Fruit", ["Apple", "Pear"], .Some(0)).on_change { _option => .Nothing }.build(mut v, "fruit", t, s.over)
     }
 }
@@ -209,7 +210,7 @@ test "screen readers hear each control's role and state" {
     let choice = page("choices")
     let radio = choice.child("radios").child("options")
     let field = page("fields")
-    let heard: [(ui.Id, str); 11] = [
+    let heard: [(ui.Id, str); 13] = [
         (page("title"), "Title, heading")
         (page("buttons").child("0"), "Button 0, button")
         (page("buttons").child("off"), "Off, button, dimmed")
@@ -220,9 +221,11 @@ test "screen readers hear each control's role and state" {
         (field.child("volume").child("action"), "Volume, button, 40")
         (page("table").child("body"), "group, People, Person 1")
         (page("tabs").child("tabs").child("0"), "One, button, selected")
+        (page("segments").child("options").child("0"), "Left, radio button, Position, selected, checked")
+        (page("segments").child("options").child("1"), "Middle, radio button, Position, not selected")
         (page("display").child("icon"), "Alerts, image")
     ]
-    for i in 0..11 {
+    for i in 0..13 {
         let (id, words) = heard[i]
         assert w.a11y.speak(id) == words
     }

@@ -1,0 +1,56 @@
+/// How a SegmentedControl looks.
+namespace raikou.style
+
+@derive(Copy, Eq)
+pub struct SegmentState {
+    pub active: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub struct SegmentedLook {
+    pub frame: ui.Style
+    /// The raised part behind the chosen option.
+    pub indicator: ui.Style
+    /// The line between two options that aren't chosen.
+    pub line: ui.Style
+}
+
+/// Space between the frame and the options.
+pub const SEGMENT_INSET: f32 = 4.0
+
+/// `.None` for `hue` is Mantine's neutral look.
+pub fn segmented_control_recipe(t: Theme, hue: Option<Hue>, radius: Option<raikou.core.ControlSize>) -> SegmentedLook {
+    let r = match radius { .Some(size) => size.radius(), .None => t.radius }
+    let inner = if r - SEGMENT_INSET > r / 4.0 { r - SEGMENT_INSET } else { r / 4.0 }
+    let (frame, plain, line) = match t.scheme {
+        .Light => (Palette.gray().shade(1), ui.Color.from_rgb(0xffffff, 1.0), Palette.gray().shade(3))
+        .Dark => (Palette.dark().shade(8), Palette.dark().shade(5), Palette.dark().shade(4))
+    }
+    let bg = match hue { .Some(h) => t.tones(h).filled, .None => plain }
+    let (blur, dy, alpha): (f32, f32, f32) = if t.scheme is .Light && hue is .None { shadow_shape(.Xs) } else { (0.0, 0.0, 0.0) }
+    SegmentedLook {
+        frame: ui.Style { bg: .Some(frame), radius: r }
+        indicator: ui.Style { bg: .Some(bg), radius: inner, shadow_blur: blur, shadow_dy: dy, shadow_alpha: alpha }
+        line: ui.Style { bg: .Some(line) }
+    }
+}
+
+pub fn segment_label_recipe(t: Theme, hue: Option<Hue>, size: raikou.core.ControlSize, state: SegmentState) -> ui.Style {
+    let resting = match t.scheme { .Light => Palette.gray().shade(7), .Dark => Palette.dark().shade(1) }
+    let color = if state.disabled { t.disabled_text } else if !state.active { resting } else {
+        match hue { .Some(h) => t.tones(h).on_filled, .None => t.text_bright }
+    }
+    text_style(color, size.font_size(), 1.55, ui.FACE_MEDIUM)
+}
+
+/// Space beside an option's label.
+pub fn segment_padding(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 6.0, .Sm => 10.0, .Md => 14.0, .Lg => 16.0, .Xl => 20.0 }
+}
+
+/// Height of one option, without the frame around it.
+pub fn segment_height(size: raikou.core.ControlSize) -> f32 {
+    let above: f32 = match size { .Xs => 2.0, .Sm => 3.0, .Md => 4.0, .Lg => 7.0, .Xl => 10.0 }
+    (size.font_size() * 1.55 + above * 2.0).round()
+}

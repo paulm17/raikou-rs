@@ -25,7 +25,7 @@ pub fn paper_recipe(
 
 /// Blur, drop and opacity. Mantine layers two or three shadows and `ui` draws one, so these are
 /// single shadows of about the same weight.
-priv fn shadow_shape(size: raikou.core.ControlSize) -> (f32, f32, f32) {
+fn shadow_shape(size: raikou.core.ControlSize) -> (f32, f32, f32) {
     match size {
         .Xs => (3.0, 1.0, 0.15)
         .Sm => (8.0, 3.0, 0.12)

@@ -1,0 +1,122 @@
+/// Tests for SegmentedControl, and for the marks on a Slider.
+namespace raikou.widgets.segmented_control_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Pick { index: u64, id: ui.Id }, Size { value: f32 } }
+
+@derive(Copy)
+priv struct App {
+    active: u64 = 0
+    vertical: bool = false
+    disabled: bool = false
+    fill: bool = false
+    size: f32 = 2.0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { w: .Fixed(308.0) }) { mut v =>
+            let plain = raikou.widgets.segmented_control("Position", ["Left", "Middle", "Right"], s.active).disabled(s.disabled)
+            let turned = if s.vertical { plain.vertical() } else { plain }
+            let sized = if s.fill { turned.width(.Fill) } else { turned }
+            sized.build(mut v, "control", t) { index, id => .Pick { index, id } }
+            raikou.widgets.slider<Msg>("Radius", s.size).range(0.0, 4.0).marks([0.0, 1.0, 2.0, 3.0, 4.0]).spoken("md")
+                .width(.Fixed(216.0)).build(mut v, "slider", t) { value => .Size { value } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Pick { index, id } => {
+                s.active = index
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Size { value } => s.size = value
+        }
+    }
+}
+
+priv fn root() -> ui.Id { ui.Id.root().child("root") }
+
+priv fn option(index: u64) -> ui.Id { root().child("control").child("options").child("$index") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 308.0, 300.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(ix) = w.slab.shown.find(id) else { assert false; return ui.Rect.zero() }
+    w.slab.shown.presented[ix]
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+test "a click or an arrow key chooses an option, and the raised part goes to it" {
+    for vertical in [false, true] {
+        let app = App { vertical }
+        let w = opened(app)
+        let at = rect(w, option(2))
+        click(mut w, mut app, at.x + at.w / 2.0, at.y + at.h / 2.0)
+        assert app.active == 2
+        press(mut w, mut app, if vertical { .Down } else { .Right })
+        assert app.active == 0
+        assert w.focused() == option(0)
+        press(mut w, mut app, if vertical { .Up } else { .Left })
+        assert app.active == 2
+        press(mut w, mut app, if vertical { .Up } else { .Left })
+        assert app.active == 1
+        let raised = rect(w, root().child("control").child("under").child("indicator"))
+        assert raised == rect(w, option(1))
+    }
+}
+
+test "options are equally wide, and share the width when asked to fill it" {
+    let w = opened(App {})
+    assert rect(w, option(0)).w == rect(w, option(1)).w
+    assert rect(w, root().child("control")).w < 308.0
+    assert rect(w, root().child("control")).h == 36.0
+    let wide = opened(App { fill: true })
+    assert rect(wide, option(1)).w == 100.0
+}
+
+test "a disabled control can't be changed" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    let at = rect(w, option(1))
+    click(mut w, mut app, at.x + 4.0, at.y + 4.0)
+    assert app.active == 0
+    assert w.a11y.speak(option(1)).contains("dimmed")
+}
+
+test "a slider's dots sit where the thumb would stop" {
+    for i in 0..5 {
+        let w = opened(App { size: i.to_f32() })
+        let slider = root().child("slider").child("face")
+        let thumb = rect(w, slider.child("value").child("thumb"))
+        let dot = rect(w, slider.child("mark$i").child("middle").child("dot"))
+        assert (thumb.x + thumb.w / 2.0) - (dot.x + dot.w / 2.0) == 0.0
+        assert dot.w == 8.0
+    }
+    assert opened(App {}).a11y.speak(root().child("slider").child("action")) == "Radius, button, md"
+}

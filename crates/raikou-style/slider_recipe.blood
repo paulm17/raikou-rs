@@ -7,6 +7,9 @@ pub struct SliderLook {
     /// The part of the track before the thumb.
     pub fill: ui.Style
     pub thumb: ui.Style
+    /// A dot on the track, after the thumb and before it.
+    pub mark: ui.Style
+    pub mark_filled: ui.Style
 }
 
 pub fn slider_recipe(
@@ -26,10 +29,13 @@ pub fn slider_recipe(
     let half = slider_track_height(size) / 2.0
     let round = match radius { .Some(r) => r.radius(), .None => half }
     let corner = if round < half { round } else { half }
+    let mark = ui.Style { bg: .Some(white), border: .Some(track), border_w: 2.0, corners: .Circle }
     SliderLook {
         track: ui.Style { bg: .Some(track), radius: corner }
         fill: ui.Style { bg: .Some(if disabled { t.disabled_text } else { c.filled }), radius: corner }
         thumb: ui.Style { bg: .Some(thumb), border: .Some(ring), border_w: 4.0, corners: .Circle }
+        mark
+        mark_filled: ui.Style { border: .Some(if disabled { t.disabled_border } else { c.filled }), ..mark }
     }
 }
 

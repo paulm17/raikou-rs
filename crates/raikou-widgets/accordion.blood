@@ -23,6 +23,9 @@ pub struct Accordion<M> {
     /// `.None` uses the theme's radius.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub chevron_left: bool = false
+    /// Width and height of the arrow in points.
+    pub chevron_size: f32 = 16.0
+    pub chevron_rotation: bool = true
     /// The message for each item, in order. Empty until `on_change`.
     pub clicks: Vec<M> = []
 }
@@ -42,6 +45,12 @@ pub fn Accordion.radius<M>(move b: Accordion<M>, size: raikou.core.ControlSize) 
 
 /// Puts the arrow before the label.
 pub fn Accordion.chevron_left<M>(move b: Accordion<M>) -> Accordion<M> { Accordion { chevron_left: true, ..b } }
+
+/// Width and height of the arrow in points.
+pub fn Accordion.chevron_size<M>(move b: Accordion<M>, size: f32) -> Accordion<M> { Accordion { chevron_size: size, ..b } }
+
+/// `false` keeps the arrow pointing down while its item is open.
+pub fn Accordion.chevron_rotation<M>(move b: Accordion<M>, on: bool) -> Accordion<M> { Accordion { chevron_rotation: on, ..b } }
 
 /// `message` is given the indices that should be open next.
 pub fn Accordion.on_change<M: std.Storable>(move b: Accordion<M>, message: |move Vec<u64>| -> M) -> Accordion<M> {
@@ -82,10 +91,10 @@ pub fn Accordion.build<M: std.Clone>(
         let label_st = v.style(look.label)
         let box = v.open_col("$i", ui.Box { h: .Hug, style: item_st })
         let header = v.open_row("header", ui.Box { h: .Hug, gap: 12.0, align: .Center, pad: ui.Insets.xy(16.0, 12.0), style: header_st })
-        if b.chevron_left { chevron(mut v, open, look.ink) }
+        if b.chevron_left { chevron(mut v, open && b.chevron_rotation, b.chevron_size, look.ink) }
         if !item.icon.is_empty() { icon(item.icon).points(18.0).ink(look.ink).build(mut v, "icon", t) }
         v.text_box("label", item.label, .Fill, .Hug, label_st)
-        if !b.chevron_left { chevron(mut v, open, look.ink) }
+        if !b.chevron_left { chevron(mut v, open && b.chevron_rotation, b.chevron_size, look.ink) }
         v.end(move header)
         if b.clicks.get_cloned(i) is .Some(msg) { v.on_click(move msg) }
         v.describe((if open { ui.EXPANDED } else { 0 }) | (if item.disabled { ui.DISABLED } else { 0 }), "")
@@ -114,22 +123,23 @@ pub fn Accordion.build<M: std.Clone>(
     v.end(move root)
 }
 
-/// Points down, and turns over as the item opens.
-priv fn chevron<M>(mut v: ui.View<M>, open: bool, ink: ui.Color) {
-    let turned = v.spring("turn", if open { 1.0 } else { 0.0 }, motion.SWIFT)
+/// Points down, and turns over as it becomes `over`.
+priv fn chevron<M>(mut v: ui.View<M>, over: bool, size: f32, ink: ui.Color) {
+    let turned = v.spring("turn", if over { 1.0 } else { 0.0 }, motion.SWIFT)
     let (sin, cos) = ((turned * PI).sin(), (turned * PI).cos())
     let st = ui.canvas.StrokeStyle { width: 1.5, ink, caps: ui.CAP_ROUND }
-    v.canvas("chevron", ui.Size { w: 15.0, h: 15.0 }) { mut c, _t =>
-        let tip = turn(0.0, 2.25, sin, cos)
-        c.line(turn(-4.5, -2.25, sin, cos), tip, st)
-        c.line(tip, turn(4.5, -2.25, sin, cos), st)
+    v.canvas("chevron", ui.Size { w: size, h: size }) { mut c, _t =>
+        let tip = turn(size, 0.0, 2.25, sin, cos)
+        c.line(turn(size, -4.5, -2.25, sin, cos), tip, st)
+        c.line(tip, turn(size, 4.5, -2.25, sin, cos), st)
     }
     v.decorative()
 }
 
 const PI: f32 = 3.1415927
 
-/// A point given from the middle of the chevron's 15 by 15 box, turned about that middle.
-priv fn turn(x: f32, y: f32, sin: f32, cos: f32) -> ui.canvas.Pt {
-    ui.canvas.Pt.new(7.5 + x * cos - y * sin, 7.5 + x * sin + y * cos)
+/// A point on Mantine's 15 by 15 chevron, given from its middle, turned and scaled to `size`.
+priv fn turn(size: f32, x: f32, y: f32, sin: f32, cos: f32) -> ui.canvas.Pt {
+    let unit = size / 15.0
+    ui.canvas.Pt.new(size / 2.0 + (x * cos - y * sin) * unit, size / 2.0 + (x * sin + y * cos) * unit)
 }
