@@ -1,0 +1,26 @@
+namespace raikou.style.avatar_recipe_tests
+
+test "a theme icon has a button's colours, and no hover" {
+    let t = raikou.style.Theme.dark()
+    let look = raikou.style.theme_icon_recipe(t, .Outline, .Red, .None)
+    let button = raikou.style.button_recipe(t, .Outline, .Red, .Sm, .None, .Ready)
+    assert look.frame.bg == button.frame.bg
+    assert look.frame.border == button.frame.border
+    assert look.ink == button.ink
+    assert look.frame.hover_bg == .None
+}
+
+test "an avatar is a circle unless given a radius" {
+    let t = raikou.style.Theme.light()
+    assert raikou.style.avatar_recipe(t, .Light, .Gray, .Md, .None).frame.radius == 19.0
+    assert raikou.style.avatar_recipe(t, .Light, .Gray, .Md, .Some(.Sm)).frame.radius == 4.0
+    // Never rounder than a circle.
+    assert raikou.style.avatar_recipe(t, .Light, .Gray, .Sm, .Some(.Xl)).frame.radius == 13.0
+    assert raikou.style.avatar_recipe(t, .Light, .Gray, .Md, .None).frame.clip_children
+}
+
+test "names get the hues Mantine gives them" {
+    assert raikou.style.hue_for_name("John Mol") == .Orange
+    assert raikou.style.hue_for_name("John") == .Pink
+    assert raikou.style.hue_for_name("John Doe") == .Lime
+}

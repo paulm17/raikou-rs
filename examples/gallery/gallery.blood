@@ -580,6 +580,21 @@ priv fn small_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 raikou.widgets.badge("Clickable badge").variant(.Light).build(mut v, "b", t)
             }
         }
+        raikou.widgets.group().gap(.Xs).build(mut v, "theme icons") { mut v =>
+            for i in 0..7 {
+                let (symbol, name, variant) = icons[i]
+                raikou.widgets.theme_icon(symbol).variant(variant).color(.Grape).size(.Lg).build(mut v, name, t)
+            }
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "avatars") { mut v =>
+            raikou.widgets.avatar("Ada Lovelace").size(.Xs).build(mut v, "xs", t)
+            raikou.widgets.avatar("Ada Lovelace").size(.Sm).build(mut v, "sm", t)
+            raikou.widgets.avatar("Ada Lovelace").build(mut v, "md", t)
+            raikou.widgets.avatar("Grace Hopper").color_from_name().build(mut v, "grace", t)
+            raikou.widgets.avatar("Alan Turing").color_from_name().variant(.Filled).radius(.Md).build(mut v, "alan", t)
+            raikou.widgets.avatar("").build(mut v, "unknown", t)
+            raikou.widgets.avatar("").icon("star.fill").variant(.Outline).color(.Yellow).size(.Lg).build(mut v, "star", t)
+        }
         raikou.widgets.group().gap(.Xs).build(mut v, "badges") { mut v =>
             for i in 0..7 {
                 let (name, variant) = badges[i]
@@ -695,6 +710,7 @@ priv fn image_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     let size = ui.Size { w: PICTURE_W.to_f32(), h: PICTURE_H.to_f32() }
     let samples: [(str, raikou.core.Fit); 3] = [("Cover", .Cover), ("Contain", .Contain), ("Stretch", .Stretch)]
     raikou.widgets.group().build(mut v, "images") { mut v =>
+        raikou.widgets.avatar("Ada Lovelace").image(s.picture, size).size(.Lg).build(mut v, "avatar", t)
         for i in 0..3 {
             let (name, fit) = samples[i]
             raikou.widgets.stack().gap(.Xs).width(.Hug).build(mut v, name) { mut v =>

@@ -5,22 +5,22 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 
 @derive(Copy, Eq)
 pub enum Page {
-    Accordion, ActionIcon, ActionIconGroup, Anchor, Badge, Box, Button, Card, Checkbox
-    CloseButton, Combobox, Container, ContextMenu, Flex, Group, Image, Label, LoadingIndicator
-    Menu, Modal, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select
-    Slider, StepInput, Switch, Table, Tabs, TextInput, Title, Tooltip, Tree
-    UnstyledButton
+    Accordion, ActionIcon, ActionIconGroup, Anchor, Avatar, Badge, Box, Button, Card
+    Checkbox, CloseButton, Combobox, Container, ContextMenu, Flex, Group, Image, Label
+    LoadingIndicator, Menu, Modal, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl
+    Select, Slider, StepInput, Switch, Table, Tabs, TextInput, ThemeIcon, Title
+    Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 37] = [
-    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Anchor", .Anchor), ("Badge", .Badge),
-    ("Box", .Box), ("Button", .Button), ("Card", .Card), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton),
-    ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu), ("Flex", .Flex), ("Group", .Group),
-    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal),
-    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
-    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider), ("StepInput", .StepInput), ("Switch", .Switch),
-    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("Title", .Title), ("Tooltip", .Tooltip),
-    ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+pub const PAGES: [(str, Page); 39] = [
+    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Anchor", .Anchor), ("Avatar", .Avatar),
+    ("Badge", .Badge), ("Box", .Box), ("Button", .Button), ("Card", .Card), ("Checkbox", .Checkbox),
+    ("CloseButton", .CloseButton), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu), ("Flex", .Flex),
+    ("Group", .Group), ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu),
+    ("Modal", .Modal), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
+    ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider), ("StepInput", .StepInput),
+    ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon),
+    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -34,6 +34,7 @@ pub enum Msg {
     ActionIcon { msg: playground.action_icon_panel.Msg }
     ActionIconGroup { msg: playground.action_icon_group_panel.Msg }
     Anchor { msg: playground.anchor_panel.Msg }
+    Avatar { msg: playground.avatar_panel.Msg }
     Badge { msg: playground.badge_panel.Msg }
     Box { msg: playground.box_panel.Msg }
     Button { msg: playground.button_panel.Msg }
@@ -63,6 +64,7 @@ pub enum Msg {
     Table { msg: playground.table_panel.Msg }
     Tabs { msg: playground.tabs_panel.Msg }
     TextInput { msg: playground.text_input_panel.Msg }
+    ThemeIcon { msg: playground.theme_icon_panel.Msg }
     Title { msg: playground.title_panel.Msg }
     Tooltip { msg: playground.tooltip_panel.Msg }
     Tree { msg: playground.tree_panel.Msg }
@@ -81,6 +83,7 @@ pub struct State {
     pub action_icon: playground.action_icon_panel.State = playground.action_icon_panel.State {}
     pub action_icon_group: playground.action_icon_group_panel.State = playground.action_icon_group_panel.State {}
     pub anchor: playground.anchor_panel.State = playground.anchor_panel.State {}
+    pub avatar: playground.avatar_panel.State = playground.avatar_panel.State {}
     pub badge: playground.badge_panel.State = playground.badge_panel.State {}
     pub box: playground.box_panel.State = playground.box_panel.State {}
     pub button: playground.button_panel.State = playground.button_panel.State {}
@@ -110,6 +113,7 @@ pub struct State {
     pub table: playground.table_panel.State = playground.table_panel.State {}
     pub tabs: playground.tabs_panel.State = playground.tabs_panel.State {}
     pub text_input: playground.text_input_panel.State = playground.text_input_panel.State {}
+    pub theme_icon: playground.theme_icon_panel.State = playground.theme_icon_panel.State {}
     pub title: playground.title_panel.State = playground.title_panel.State {}
     pub tooltip: playground.tooltip_panel.State = playground.tooltip_panel.State {}
     pub tree: playground.tree_panel.State = playground.tree_panel.State {}
@@ -171,6 +175,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .ActionIcon => show(s.action_icon, mut v, t, part, { move msg => .ActionIcon { msg } })
         .ActionIconGroup => show(s.action_icon_group, mut v, t, part, { move msg => .ActionIconGroup { msg } })
         .Anchor => show(s.anchor, mut v, t, part, { move msg => .Anchor { msg } })
+        .Avatar => show(s.avatar, mut v, t, part, { move msg => .Avatar { msg } })
         .Badge => show(s.badge, mut v, t, part, { move msg => .Badge { msg } })
         .Box => show(s.box, mut v, t, part, { move msg => .Box { msg } })
         .Button => show(s.button, mut v, t, part, { move msg => .Button { msg } })
@@ -200,6 +205,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Table => show(s.table, mut v, t, part, { move msg => .Table { msg } })
         .Tabs => show(s.tabs, mut v, t, part, { move msg => .Tabs { msg } })
         .TextInput => show(s.text_input, mut v, t, part, { move msg => .TextInput { msg } })
+        .ThemeIcon => show(s.theme_icon, mut v, t, part, { move msg => .ThemeIcon { msg } })
         .Title => show(s.title, mut v, t, part, { move msg => .Title { msg } })
         .Tooltip => show(s.tooltip, mut v, t, part, { move msg => .Tooltip { msg } })
         .Tree => show(s.tree, mut v, t, part, { move msg => .Tree { msg } })
@@ -214,6 +220,7 @@ pub fn State.code(s: State) -> str {
         .ActionIcon => s.action_icon.code()
         .ActionIconGroup => s.action_icon_group.code()
         .Anchor => s.anchor.code()
+        .Avatar => s.avatar.code()
         .Badge => s.badge.code()
         .Box => s.box.code()
         .Button => s.button.code()
@@ -243,6 +250,7 @@ pub fn State.code(s: State) -> str {
         .Table => s.table.code()
         .Tabs => s.tabs.code()
         .TextInput => s.text_input.code()
+        .ThemeIcon => s.theme_icon.code()
         .Title => s.title.code()
         .Tooltip => s.tooltip.code()
         .Tree => s.tree.code()
@@ -265,6 +273,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .ActionIcon { msg } => raikou.playground.tell_panel(mut s.action_icon, msg, mut cmds, { move msg => .ActionIcon { msg } })
         .ActionIconGroup { msg } => raikou.playground.tell_panel(mut s.action_icon_group, msg, mut cmds, { move msg => .ActionIconGroup { msg } })
         .Anchor { msg } => raikou.playground.tell_panel(mut s.anchor, msg, mut cmds, { move msg => .Anchor { msg } })
+        .Avatar { msg } => raikou.playground.tell_panel(mut s.avatar, msg, mut cmds, { move msg => .Avatar { msg } })
         .Badge { msg } => raikou.playground.tell_panel(mut s.badge, msg, mut cmds, { move msg => .Badge { msg } })
         .Box { msg } => raikou.playground.tell_panel(mut s.box, msg, mut cmds, { move msg => .Box { msg } })
         .Button { msg } => raikou.playground.tell_panel(mut s.button, msg, mut cmds, { move msg => .Button { msg } })
@@ -294,6 +303,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Table { msg } => raikou.playground.tell_panel(mut s.table, msg, mut cmds, { move msg => .Table { msg } })
         .Tabs { msg } => raikou.playground.tell_panel(mut s.tabs, msg, mut cmds, { move msg => .Tabs { msg } })
         .TextInput { msg } => raikou.playground.tell_panel(mut s.text_input, msg, mut cmds, { move msg => .TextInput { msg } })
+        .ThemeIcon { msg } => raikou.playground.tell_panel(mut s.theme_icon, msg, mut cmds, { move msg => .ThemeIcon { msg } })
         .Title { msg } => raikou.playground.tell_panel(mut s.title, msg, mut cmds, { move msg => .Title { msg } })
         .Tooltip { msg } => raikou.playground.tell_panel(mut s.tooltip, msg, mut cmds, { move msg => .Tooltip { msg } })
         .Tree { msg } => raikou.playground.tell_panel(mut s.tree, msg, mut cmds, { move msg => .Tree { msg } })

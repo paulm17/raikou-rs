@@ -1,0 +1,74 @@
+namespace playground.avatar_panel
+
+const VARIANTS: [(str, raikou.style.Variant); 7] = [("Filled", .Filled), ("Light", .Light), ("Outline", .Outline), ("Subtle", .Subtle), ("Default", .Default), ("White", .White), ("Transparent", .Transparent)]
+
+pub struct State {
+    pub name: str = "Ada Lovelace"
+    pub variant: raikou.style.Variant = .Light
+    pub hue: raikou.style.Hue = .Gray
+    pub from_name: bool = false
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Xl
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("avatar floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Name { text: str }
+    Variant { value: raikou.style.Variant }
+    Hue { value: raikou.style.Hue }
+    FromName { on: bool }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.avatar(s.name)
+            .variant(s.variant).color(s.hue).size(s.size).radius(s.radius)
+        if s.from_name { b = b.color_from_name() }
+        b.build(mut v, "avatar", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Name", s.name).build(mut v, "name", t) { move text => .Name { text } }
+        raikou.playground.list_control(mut v, "variant", t, s.floats, "Variant", VARIANTS, s.variant) { value => Msg.Variant { value } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.widgets.switch<Msg>("Color from the name", s.from_name).on_change { on => .FromName { on } }.build(mut v, "from_name", t)
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Name { text } => s.name = text
+            .Variant { value } => s.variant = value
+            .Hue { value } => s.hue = value
+            .FromName { on } => s.from_name = on
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.avatar(${raikou.playground.quoted(s.name)})")
+            .variant(s.variant != .Light, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.hue != .Gray, "color", raikou.playground.hue_name(s.hue))
+            .option(s.from_name, "color_from_name", "")
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .line(".build(mut v, \"avatar\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { name: "Grace", variant: .Filled, from_name: true, size: .Xl, radius: .Md } }
+}

@@ -1,0 +1,59 @@
+/// How a ThemeIcon and an Avatar look.
+namespace raikou.style
+
+@derive(Eq)
+pub struct ThemeIconLook {
+    pub frame: ui.Style
+    pub ink: ui.Color
+}
+
+/// A Button's resting colours, without its hover and press.
+pub fn theme_icon_recipe(t: Theme, variant: Variant, hue: Hue, radius: Option<raikou.core.ControlSize>) -> ThemeIconLook {
+    let c = variant_colors(t, variant, hue)
+    ThemeIconLook {
+        frame: ui.Style {
+            bg: .Some(c.bg)
+            border: c.border
+            border_w: if c.border is .Some(_) { 1.0 } else { 0.0 }
+            gradient: c.gradient
+            radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+        }
+        ink: c.ink
+    }
+}
+
+@derive(Eq)
+pub struct AvatarLook {
+    /// Cuts the picture off at its corners.
+    pub frame: ui.Style
+    pub initials: ui.Style
+    pub ink: ui.Color
+}
+
+/// `radius` is `.None` for a circle.
+pub fn avatar_recipe(
+    t: Theme, variant: Variant, hue: Hue, size: raikou.core.ControlSize, radius: Option<raikou.core.ControlSize>,
+) -> AvatarLook {
+    let ThemeIconLook { frame, ink } = theme_icon_recipe(t, variant, hue, radius)
+    let side = avatar_size(size)
+    let round = match radius { .Some(r) => std.num.min<f32>(r.radius(), side / 2.0), .None => side / 2.0 }
+    AvatarLook {
+        frame: ui.Style { radius: round, clip_children: true, ..frame }
+        initials: ui.Style { color: .Some(ink), font: ui.Font.sized(side / 2.5, ui.FACE_BOLD), text_trim: .Cap }
+        ink
+    }
+}
+
+pub fn avatar_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 16.0, .Sm => 26.0, .Md => 38.0, .Lg => 56.0, .Xl => 84.0 }
+}
+
+/// The hue Mantine gives this name. The same name always gets the same one.
+pub fn hue_for_name(name: str) -> Hue {
+    let hues: [Hue; 11] = [.Blue, .Cyan, .Grape, .Green, .Indigo, .Lime, .Orange, .Pink, .Red, .Teal, .Violet]
+    let hash: u64 = 0
+    for c in name.chars() { hash = (hash * 31 + c.to_u64()) % 4294967296 }
+    // Mantine's hash is a signed 32-bit number, made positive.
+    if hash >= 2147483648 { hash = 4294967296 - hash }
+    hues[hash % 11]
+}

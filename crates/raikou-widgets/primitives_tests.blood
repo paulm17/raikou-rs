@@ -4,7 +4,7 @@ namespace raikou.widgets.primitives_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Containers, Labelled, Vertical, Pictures, Scoped }
+priv enum Scene { Containers, Labelled, Vertical, Pictures, Scoped, People }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -29,6 +29,12 @@ impl ui.App<Msg> for App {
             .Pictures => {
                 raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 20.0, h: 10.0 }).build(mut v, "i")
                 raikou.widgets.icon("bell").build(mut v, "bell", t)
+            }
+            .People => raikou.widgets.group().build(mut v, "g") { mut v =>
+                raikou.widgets.avatar("Ada Lovelace").build(mut v, "initials", t)
+                raikou.widgets.avatar("Ada Lovelace").image(ui.ImageId { raw: 1 }, ui.Size { w: 20.0, h: 10.0 }).build(mut v, "picture", t)
+                raikou.widgets.avatar("").size(.Xl).build(mut v, "unknown", t)
+                raikou.widgets.theme_icon("bell").size(.Xl).label("Alerts").build(mut v, "icon", t)
             }
             .Scoped => raikou.widgets.theme_scope().build(mut v, "scope", raikou.style.Theme.dark()) { mut v, move inner =>
                 assert inner.scheme == .Dark
@@ -91,4 +97,31 @@ test "a group is a centred horizontal stack" {
     assert g.stack.horizontal
     assert g.stack.align == .Center
     assert g.stack.gap == 10.0
+}
+
+test "an avatar shows a picture, or initials, or an icon" {
+    let shell = drawn(.People)
+    assert shell.presented == 1
+    assert shell.runs == 1
+}
+
+test "avatars and theme icons are read as pictures, by name" {
+    let w = ui.Scene.open<Msg>(64, 400.0, 300.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(App { scene: .People }, mut shell, ui.OutlineText {})
+    let group = ui.Id.root().child("g")
+    assert w.a11y.speak(group.child("initials").child("initials")).contains("Ada Lovelace")
+    assert w.a11y.speak(group.child("picture").child("picture")).contains("Ada Lovelace")
+    assert w.a11y.speak(group.child("icon").child("icon")).contains("Alerts")
+    let .Some(r) = w.rect_of(group.child("unknown")) else { assert false; return }
+    assert r.w == 84.0 && r.h == 84.0
+}
+
+test "initials come from the first two words, or two letters of one" {
+    assert raikou.widgets.initials("Ada Lovelace") == "AL"
+    assert raikou.widgets.initials("  ada  king lovelace ") == "AK"
+    assert raikou.widgets.initials("ada") == "AD"
+    assert raikou.widgets.initials("a") == "A"
+    assert raikou.widgets.initials("Élodie") == "ÉL"
+    assert raikou.widgets.initials("") == ""
 }
