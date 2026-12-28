@@ -22,6 +22,8 @@ pub struct Overlays<M> {
     tip: Option<Tip> = .None
     /// The HoverCard that is open, or about to open.
     card: Option<HoverState> = .None
+    /// The list under an Autocomplete's field.
+    suggest: Option<Suggestions<M>> = .None
     /// Counts what the pointer has done, so that a delay that is no longer wanted does nothing.
     turn: u64 = 0
 }
@@ -70,6 +72,15 @@ pub struct Tip {
     side: raikou.core.Side
 }
 
+/// An Autocomplete's list. It is kept while closed, because it knows where the field is.
+@derive(Eq)
+pub struct Suggestions<M> {
+    layer: Layer<M>
+    open: bool = true
+    /// The field is about to get the keyboard back, which shouldn't open the list again.
+    resting: bool = false
+}
+
 /// A HoverCard and the control it belongs to.
 @derive(Eq)
 pub struct HoverState {
@@ -107,6 +118,14 @@ pub enum OverlayChange<M> {
     /// A HoverCard's delay is over.
     HoverDue { turn: u64 }
     HideCard
+    /// Shows an Autocomplete's list, and passes on `msg` if that is because its text changed.
+    /// Without an anchor the list goes where it was before.
+    Suggest { layer: Layer<M>, msg: Option<M> }
+    HideSuggestions { owner: ui.Id }
+    /// Highlights a suggestion or scrolls the list.
+    SuggestAt { index: Option<u64>, first: u64, left_over: f32 }
+    /// A suggestion was chosen, or with none, something else in the list was pressed.
+    TakeSuggestion { index: Option<u64>, pointer: bool }
 }
 
 /// `name` must differ between the overlays of one window.
@@ -179,6 +198,15 @@ pub fn Overlays.apply<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<
         .PointAway { owner, pointer } => o.point_away(owner, pointer, mut cmds)
         .HoverDue { turn } => if turn == o.turn { o.hover_due() }
         .HideCard => o.card = .None
+        .Suggest { layer, msg } => {
+            o.suggest_for(layer.clone(), msg.is_some())
+            if msg is .Some(m) { cmds.send(m.clone()) }
+        }
+        .HideSuggestions { owner } => if o.suggest is .Some(old) && old.layer.owner == owner { o.hide_suggestions() }
+        .SuggestAt { index, first, left_over } => if o.suggest is .Some(old) {
+            o.suggest = .Some(Suggestions { layer: Layer { highlighted: index, first, left_over, ..old.layer.clone() }, ..old.clone() })
+        }
+        .TakeSuggestion { index, pointer } => o.take_suggestion(index, pointer, mut cmds)
     }
 }
 
@@ -225,6 +253,35 @@ priv fn Overlays.hover_due<M>(mut o: Overlays<M>) {
     o.card = if old.over || old.focused { .Some(HoverState { shown: true, ..old.clone() }) } else { .None }
 }
 
+priv fn Overlays.suggest_for<M: std.Clone + std.Storable>(mut o: Overlays<M>, move layer: Layer<M>, typed: bool) {
+    let next = Suggestions { layer: move layer }
+    if o.suggest is .Some(old) && old.layer.owner == next.layer.owner {
+        if next.layer.anchor == ui.Rect.zero() { next.layer.anchor = old.layer.anchor }
+        next.open = typed || !old.resting
+    }
+    o.suggest = .Some(move next)
+}
+
+priv fn Overlays.hide_suggestions<M: std.Clone + std.Storable>(mut o: Overlays<M>) {
+    if o.suggest is .Some(old) { o.suggest = .Some(Suggestions { open: false, ..old.clone() }) }
+}
+
+priv fn Overlays.take_suggestion<M: std.Clone + std.Storable>(mut o: Overlays<M>, index: Option<u64>, pointer: bool, mut cmds: ui.Cmds<M>) {
+    let .Some(old) = o.suggest else { return }
+    let layer = old.layer.clone()
+    let click: Option<M> = match index { .Some(i) if i < layer.items.len() => layer.items[i].click.clone(), _ => .None }
+    // A press took the keyboard from the field.
+    if pointer { cmds.focus(layer.owner) }
+    if index.is_none() { return }
+    o.suggest = .Some(Suggestions { layer: move layer, open: false, resting: pointer })
+    if click is .Some(msg) { cmds.send(msg.clone()) }
+}
+
+/// The open list of the field `owner`.
+fn Overlays.suggestions<M: std.Clone + std.Storable>(o: Overlays<M>, owner: ui.Id) -> Option<Layer<M>> {
+    if o.suggest is .Some(s) && s.open && s.layer.owner == owner { .Some(s.layer.clone()) } else { .None }
+}
+
 /// Whether something `owner` opened is still open.
 fn Overlays.has_open<M>(o: Overlays<M>, owner: ui.Id) -> bool {
     for i in 0..o.layers.len() { if o.layers[i].owner == owner { return true } }
@@ -242,6 +299,11 @@ fn Overlays.search_field<M>(o: Overlays<M>, index: u64) -> ui.Id {
     ui.Id.root().child(WINDOW_KEY).child(o.name).child("list$index").child("search").child("field")
 }
 
+/// An Autocomplete's list.
+fn Overlays.suggestion_panel<M>(o: Overlays<M>) -> ui.Id {
+    ui.Id.root().child(WINDOW_KEY).child(o.name).child("suggestions").child("spot").child("panel")
+}
+
 fn first_match<M>(items: [MenuItem<M>], query: str) -> Option<u64> from {} {
     for i in 0..items.len() { if items[i].can_pick() && items[i].matches(query) { return .Some(i) } }
     .None
@@ -250,6 +312,7 @@ fn first_match<M>(items: [MenuItem<M>], query: str) -> Option<u64> from {} {
 priv fn Overlays.push<M: std.Clone + std.Storable>(mut o: Overlays<M>, move layer: Layer<M>, mut cmds: ui.Cmds<M>) {
     o.tip = .None
     o.card = .None
+    o.hide_suggestions()
     if !layer.name.is_empty() && o.is_open(layer.name) { return }
     let searching = layer.list is .Search
     o.layers.push(move layer)

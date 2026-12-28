@@ -10,13 +10,15 @@ pub fn window_root<M>(mut v: ui.View<M>, body: |mut ui.View<M>| -> ()) {
 
 /// Draws open menus, dropdowns and the tooltip. Call it last, directly inside `window_root`.
 pub fn Overlays.build<M: std.Clone + OverlayMsg>(o: Overlays<M>, mut v: ui.View<M>, t: raikou.style.Theme) {
-    if o.layers.is_empty() && o.tip.is_none() { return }
+    let suggesting = o.suggest is .Some(s) && s.open
+    if o.layers.is_empty() && o.tip.is_none() && !suggesting { return }
     // Clicks go straight through this box to whatever is under it.
     let st = v.style(ui.Style { overlay: true, blocks_input: false, ..fading() })
     let all = v.open_stack(o.name, ui.Box { h: .Fill, style: st })
     for i in 0..o.layers.len() {
         if o.layers[i].name.is_empty() { draw_list(o, i, mut v, t) }
     }
+    if o.suggest is .Some(s) && s.open { draw_suggestions(o, s.layer, mut v, t) }
     if o.tip is .Some(tip) { draw_tip(tip, mut v, t) }
     v.end(move all)
 }

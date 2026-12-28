@@ -81,9 +81,15 @@ priv fn item_height<M>(layer: Layer<M>, item: u64) -> f32 {
     raikou.style.row_height(layer.items[item].kind, layer.list, layer.size)
 }
 
-/// Draws the list open at `index`, over a cover that catches outside clicks.
-fn draw_list<M: std.Clone + OverlayMsg>(o: Overlays<M>, index: u64, mut v: ui.View<M>, t: raikou.style.Theme) {
-    let layer = o.layers[index].clone()
+/// Where a list goes, and how tall its rows can be together.
+@derive(Copy)
+struct ListPlace {
+    at: raikou.core.Placement
+    width: f32
+    max_height: f32
+}
+
+fn place_list<M: std.Clone + OverlayMsg>(layer: Layer<M>, mut v: ui.View<M>) -> ListPlace {
     let window = v.vp()
     let edges = raikou.style.LIST_PAD * 2.0 + 2.0
     let most = if layer.list is .Menu { window.h - raikou.core.WINDOW_MARGIN * 2.0 - edges } else { raikou.style.LIST_MAX_HEIGHT }
@@ -94,6 +100,13 @@ fn draw_list<M: std.Clone + OverlayMsg>(o: Overlays<M>, index: u64, mut v: ui.Vi
     let at = raikou.core.place(layer.anchor, wish, window)
     let room = at.room - edges
     let max_height = if room < most { room } else { most }
+    ListPlace { at, width, max_height }
+}
+
+/// Draws the list open at `index`, over a cover that catches outside clicks.
+fn draw_list<M: std.Clone + OverlayMsg>(o: Overlays<M>, index: u64, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let layer = o.layers[index].clone()
+    let ListPlace { at, width, max_height } = place_list(layer, mut v)
     let list = list_view(layer, max_height)
 
     let cover = open_cover(o, mut v, "list$index", ui.Color.clear())
@@ -116,7 +129,7 @@ fn draw_list<M: std.Clone + OverlayMsg>(o: Overlays<M>, index: u64, mut v: ui.Vi
         let item = list.shown[pos]
         let h = item_height(layer, item)
         let place = ui.Rect { x: at.x, y, w: width, h }
-        list_row(o, layer, item, place, mut v, t)
+        if list_row(layer, item, mut v, t) { v.on_click(o.msg(OverlayChange.Pick { index: item, at: place })) }
         y += h
     }
     let OpenPanel { spot, panel } = move open
@@ -125,20 +138,54 @@ fn draw_list<M: std.Clone + OverlayMsg>(o: Overlays<M>, index: u64, mut v: ui.Vi
     v.on_input { move ev =>
         match ev.kind {
             .Wheel { dy, .. } => {
-                let row = raikou.style.row_height(.Action, layer.list, layer.size)
-                let moved = layer.left_over + dy
-                let first = list.first
-                while moved >= row && first < list.end { moved -= row; first += 1 }
-                while moved <= -row && first > 0 { moved += row; first -= 1 }
-                if (first == list.end && moved > 0.0) || (first == 0 && moved < 0.0) { moved = 0.0 }
-                if first == list.first && moved == layer.left_over { ui.Reply.Take }
-                else { .Send(o.msg(OverlayChange.Scroll { first, left_over: moved })) }
+                let (first, left_over) = list.scrolled(layer, dy)
+                if first == list.first && left_over == layer.left_over { ui.Reply.Take } else { .Send(o.msg(OverlayChange.Scroll { first, left_over })) }
             }
             _ => .Pass
         }
     }
     v.end(move spot)
     v.end(move cover)
+}
+
+/// Draws an Autocomplete's list. It has no cover, so the page and the field can still be used.
+fn draw_suggestions<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let ListPlace { at, width, max_height } = place_list(layer, mut v)
+    let list = list_view(layer, max_height)
+    if list.shown.is_empty() { return }
+    let look = raikou.style.panel_recipe(t, .None)
+    let st = v.style(ui.Style { overlay: true, blocks_input: false })
+    let all = v.open_stack("suggestions", ui.Box { h: .Fill, style: st })
+    let OpenPanel { spot, panel } = open_panel(mut v, at, width, ui.Style { pad: ui.Insets.all(raikou.style.LIST_PAD), ..look }, 0.0)
+    for pos in list.first..list.last {
+        let item = list.shown[pos]
+        if list_row(layer, item, mut v, t) { v.on_click(o.msg(OverlayChange.TakeSuggestion { index: .Some(item), pointer: true })) }
+    }
+    v.end(move panel)
+    v.on_input { move ev =>
+        match ev.kind {
+            .Down { .. } => ui.Reply.Send(o.msg(OverlayChange.TakeSuggestion { index: .None, pointer: true }))
+            .Wheel { dy, .. } => {
+                let (first, left_over) = list.scrolled(layer, dy)
+                if first == list.first && left_over == layer.left_over { .Take }
+                else { .Send(o.msg(OverlayChange.SuggestAt { index: layer.highlighted, first, left_over })) }
+            }
+            _ => .Pass
+        }
+    }
+    v.end(move spot)
+    v.end(move all)
+}
+
+/// The first row after the wheel moves by `dy`, and the part of a row left over.
+priv fn ListView.scrolled<M>(l: ListView, layer: Layer<M>, dy: f32) -> (u64, f32) {
+    let row = raikou.style.row_height(.Action, layer.list, layer.size)
+    let moved = layer.left_over + dy
+    let first = l.first
+    while moved >= row && first < l.end { moved -= row; first += 1 }
+    while moved <= -row && first > 0 { moved += row; first -= 1 }
+    if (first == l.end && moved > 0.0) || (first == 0 && moved < 0.0) { moved = 0.0 }
+    (first, moved)
 }
 
 /// The window position of the first row.
@@ -249,23 +296,25 @@ priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, l
     v.end(move spot)
 }
 
-priv fn list_row<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, index: u64, at: ui.Rect, mut v: ui.View<M>, t: raikou.style.Theme) {
+/// Draws a row and returns whether it can be picked. The caller says what picking it does.
+priv fn list_row<M: std.Clone + OverlayMsg>(layer: Layer<M>, index: u64, mut v: ui.View<M>, t: raikou.style.Theme) -> bool {
+    let height = item_height(layer, index)
     let item = layer.items[index].clone()
     let side = raikou.style.row_padding(layer.list, layer.size)
-    let box = ui.Box { h: .Fixed(at.h), align: .Center, gap: 8.0, pad: ui.Insets.xy(side, 0.0) }
+    let box = ui.Box { h: .Fixed(height), align: .Center, gap: 8.0, pad: ui.Insets.xy(side, 0.0) }
     if item.kind is .Divider {
         let st = v.style(raikou.style.row_divider_recipe(t))
-        let row = v.open_row("$index", ui.Box { h: .Fixed(at.h), align: .Center })
+        let row = v.open_row("$index", ui.Box { h: .Fixed(height), align: .Center })
         v.row("line", ui.Box { h: .Fixed(1.0), style: st }) { mut _v => }
         v.end(move row)
-        return
+        return false
     }
     if item.kind is .Heading {
         let row = v.open_row("$index", box)
         let st = v.style(raikou.style.row_heading_recipe(t))
         v.text("label", item.label, st)
         v.end(move row)
-        return
+        return false
     }
     let on = layer.highlighted == .Some(index)
     let look = raikou.style.row_recipe(t, layer.list, layer.size, raikou.style.RowState { highlighted: on, disabled: item.disabled, danger: item.danger })
@@ -281,9 +330,9 @@ priv fn list_row<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, ind
     }
     if !item.children.is_empty() { icon("chevron.right").points(10.0).ink(look.ink).build(mut v, "more", t) }
     v.end(move row)
-    v.on_click(o.msg(OverlayChange.Pick { index, at }))
     let flags = ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }) | (if item.disabled { ui.DISABLED } else { 0 }) | (if item.selected { ui.CHECKED } else { 0 })
     v.describe(flags, "")
+    true
 }
 
 /// Text that takes the space left in its row. `ui` ends it with "…" if it doesn't fit on one line.

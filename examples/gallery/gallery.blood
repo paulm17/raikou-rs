@@ -28,6 +28,7 @@ pub enum Msg {
     ToggleMore
     GoTo { page: u64 }
     GoToStep { step: u64 }
+    TypeCity { text: str }
     Confirmed
     Cancelled
     Tick { item: u64, on: bool }
@@ -94,6 +95,7 @@ pub struct State {
     pub more: bool = true
     pub page: u64 = 5
     pub step: u64 = 1
+    pub city: str = ""
     pub answer: Answer = .Waiting
     pub ticks: [bool; 3] = [true, false, false]
     pub wifi: bool = true
@@ -179,6 +181,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .ToggleMore => s.more = !s.more
         .GoTo { page } => s.page = page
         .GoToStep { step } => s.step = step
+        .TypeCity { text } => s.city = text
         .Confirmed => s.answer = .Confirmed
         .Cancelled => s.answer = .Cancelled
         .Tick { item, on } => s.ticks[item] = on
@@ -465,6 +468,7 @@ priv fn float_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: r
         raikou.widgets.select<Msg>("Size", SIZES, s.size).on_change { option => .PickSize { option } }.build(mut v, "size", t, o)
         raikou.widgets.combobox<Msg>("Country", COUNTRIES, s.country).placeholder("Search countries").left_icon("globe")
             .on_change { option => .PickCountry { option } }.on_clear(.ClearCountry).build(mut v, "country", t, o)
+        raikou.widgets.autocomplete<Msg>("Any country", COUNTRIES, s.city).placeholder("Type or pick a country").build(mut v, "any country", t, o) { move text => .TypeCity { text } }
         raikou.widgets.group().gap(.Xs).build(mut v, "sizes") { mut v =>
             for i in 0..4 {
                 raikou.widgets.select<Msg>("Size", SIZES, s.size).hide_label().size(sizes[i]).width(.Fixed(90.0 + i.to_f32() * 14.0))

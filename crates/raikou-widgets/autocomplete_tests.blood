@@ -1,0 +1,209 @@
+namespace raikou.widgets.autocomplete_tests
+
+@derive(Eq)
+priv enum Msg { Over { change: raikou.widgets.OverlayChange<Msg> }, City { text: str }, Clicked }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    city: str = ""
+    clicks: u64 = 0
+}
+
+priv const CITIES: [str; 10] = ["Berlin", "Bern", "Lima", "Lisbon", "London", "Madrid", "Oslo", "Paris", "Rome", "Vienna"]
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets.all(40.0) }) { mut v =>
+                raikou.widgets.autocomplete<Msg>("City", CITIES, s.city).build(mut v, "city", t, s.over) { move text => .City { text } }
+                raikou.widgets.button<Msg>("After").on_click(.Clicked).build(mut v, "after", t)
+                raikou.widgets.button<Msg>("Open").build(mut v, "open", t)
+                raikou.widgets.trigger<Msg>().opens("box").attach(mut v, "open", s.over)
+            }
+            raikou.widgets.modal("box").title("Box").build(mut v, t, s.over) { mut v =>
+                raikou.widgets.autocomplete<Msg>("City", CITIES, s.city).build(mut v, "city", t, s.over) { move text => .City { text } }
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .City { text } => s.city = text.clone()
+            .Clicked => s.clicks += 1
+        }
+    }
+}
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn field() -> ui.Id { window().child("page").child("city").child("control").child("input") }
+
+priv fn panel() -> ui.Id { window().child("main").child("suggestions").child("spot").child("panel") }
+
+priv fn row(index: u64) -> ui.Id { panel().child("$index") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 600.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn shown(w: ui.Scene<Msg>, id: ui.Id) -> bool { w.slab.shown.find(id).is_some() }
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+priv fn write(mut w: ui.Scene<Msg>, mut app: App, text: str) {
+    w.input(mut app, .Commit { text: text.clone(), composed: false })
+    step(mut w, app)
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let .Some(r) = w.rect_of(id) else { assert false; return }
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "typing narrows the suggestions, and a click takes one and keeps the keyboard in the field" {
+    let app = App {}
+    let w = opened(app)
+    assert !shown(w, panel())
+    click(mut w, mut app, field())
+    assert shown(w, row(0)) && shown(w, row(6))
+    write(mut w, mut app, "li")
+    assert app.city == "li"
+    // Berlin, Lima and Lisbon contain it.
+    assert shown(w, row(0)) && shown(w, row(2)) && shown(w, row(3))
+    assert !shown(w, row(1)) && !shown(w, row(4))
+    click(mut w, mut app, row(3))
+    assert app.city == "Lisbon"
+    assert !shown(w, panel())
+    assert w.focused() == field()
+    // Typing more opens it again.
+    press(mut w, mut app, .Backspace)
+    assert app.city == "Lisbo"
+    assert shown(w, row(3))
+}
+
+test "text that isn't an option is kept, and Enter leaves it alone" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, field())
+    write(mut w, mut app, "Li")
+    press(mut w, mut app, .Enter)
+    assert app.city == "Li"
+    write(mut w, mut app, "nz")
+    assert app.city == "Linz"
+    // With nothing to suggest there is no empty panel.
+    assert !shown(w, panel())
+}
+
+test "the arrow keys and Enter take a suggestion" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    assert shown(w, panel())
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Enter)
+    assert app.city == "Bern"
+    assert !shown(w, panel())
+    assert w.focused() == field()
+    // Down opens it again, showing what contains the text.
+    press(mut w, mut app, .Down)
+    assert shown(w, row(1)) && !shown(w, row(2))
+    press(mut w, mut app, .Escape)
+    assert !shown(w, panel())
+    assert w.focused() == field()
+}
+
+test "Tab closes the suggestions and then moves on, and a click elsewhere closes them" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    assert shown(w, panel())
+    press(mut w, mut app, .Tab)
+    assert w.focused() == field()
+    assert !shown(w, panel())
+    press(mut w, mut app, .Tab)
+    assert w.focused() == window().child("page").child("after")
+    // The page isn't covered, so one click is enough.
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Tab)
+    assert w.focused() == field()
+    assert shown(w, panel())
+    w.input(mut app, .Down { x: 590.0, y: 590.0 })
+    step(mut w, app)
+    assert !shown(w, panel())
+}
+
+test "a press on the edge of the list or a wheel over it leaves it open" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, field())
+    let .Some(r) = w.rect_of(panel()) else { assert false; return }
+    w.input(mut app, .Move { x: r.x + 30.0, y: r.y + 2.0 })
+    step(mut w, app)
+    w.input(mut app, .Down { x: r.x + 30.0, y: r.y + 2.0 })
+    step(mut w, app)
+    w.input(mut app, .Up { x: r.x + 30.0, y: r.y + 2.0 })
+    step(mut w, app)
+    assert shown(w, panel()) && w.focused() == field()
+    w.input(mut app, .Wheel { x: r.x + 30.0, y: r.y + 60.0, dy: 60.0 })
+    step(mut w, app)
+    assert !shown(w, row(0))
+    click(mut w, mut app, row(4))
+    assert app.city == "London"
+}
+
+test "Up from the top goes to the last suggestion and scrolls to it" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    assert !shown(w, row(9))
+    press(mut w, mut app, .Up)
+    assert shown(w, row(9)) && !shown(w, row(0))
+    press(mut w, mut app, .Enter)
+    assert app.city == "Vienna"
+}
+
+test "an autocomplete works in a modal, where Escape closes the list first" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, window().child("page").child("open"))
+    assert app.over.is_open("box")
+    let inner = window().child("modal box").child("place").child("panel").child("city").child("control").child("input")
+    click(mut w, mut app, inner)
+    assert shown(w, panel())
+    click(mut w, mut app, row(2))
+    assert app.city == "Lima"
+    assert w.focused() == inner
+    press(mut w, mut app, .Down)
+    assert shown(w, panel())
+    press(mut w, mut app, .Escape)
+    assert !shown(w, panel()) && app.over.is_open("box")
+    press(mut w, mut app, .Escape)
+    assert !app.over.is_open("box")
+}

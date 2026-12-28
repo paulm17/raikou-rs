@@ -1,0 +1,139 @@
+/// Autocomplete: a TextInput that suggests ways to finish the text. Any text is allowed; use a
+/// Combobox to only allow the options.
+///
+/// The list opens when the field gets the keyboard, and shows the options that contain the text.
+/// Nothing is highlighted until Up or Down is pressed, so Enter leaves what was typed alone.
+/// It is drawn by `Overlays`, so it is never cut off by a scroll area.
+namespace raikou.widgets
+
+pub struct Autocomplete<M> {
+    pub field: TextInput<M>
+    pub options: Vec<str>
+}
+
+pub fn autocomplete<M>(label: str, options: [str], text: str) -> Autocomplete<M> {
+    let owned: Vec<str> = []
+    for i in 0..options.len() { owned.push(options[i].clone()) }
+    Autocomplete { field: text_input<M>(label, text), options: move owned }
+}
+
+/// Hides the label but keeps it for screen readers.
+pub fn Autocomplete.hide_label<M>(move b: Autocomplete<M>) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.hide_label(), options }
+}
+
+/// Text under the label, for more detail.
+pub fn Autocomplete.description<M>(move b: Autocomplete<M>, description: str) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.description(description), options }
+}
+
+/// An error message under the field. Also marks the field as wrong.
+pub fn Autocomplete.error<M>(move b: Autocomplete<M>, error: str) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.error(error), options }
+}
+
+/// Faint text shown while the field is empty.
+pub fn Autocomplete.placeholder<M>(move b: Autocomplete<M>, placeholder: str) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.placeholder(placeholder), options }
+}
+
+/// Adds a star to the label. Checking that there is a date is up to the app.
+pub fn Autocomplete.required<M>(move b: Autocomplete<M>) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.required(), options }
+}
+
+/// An SF Symbol before the text.
+pub fn Autocomplete.left_icon<M>(move b: Autocomplete<M>, symbol: str) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.left_icon(symbol), options }
+}
+
+/// An SF Symbol at the right end of the field.
+pub fn Autocomplete.right_icon<M>(move b: Autocomplete<M>, symbol: str) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.right_icon(symbol), options }
+}
+
+pub fn Autocomplete.variant<M>(move b: Autocomplete<M>, variant: raikou.style.FieldVariant) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.variant(variant), options }
+}
+
+pub fn Autocomplete.size<M>(move b: Autocomplete<M>, size: raikou.core.ControlSize) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.size(size), options }
+}
+
+pub fn Autocomplete.radius<M>(move b: Autocomplete<M>, size: raikou.core.ControlSize) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.radius(size), options }
+}
+
+pub fn Autocomplete.width<M>(move b: Autocomplete<M>, width: raikou.core.Length) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.width(width), options }
+}
+
+pub fn Autocomplete.disabled<M>(move b: Autocomplete<M>, disabled: bool) -> Autocomplete<M> {
+    let Autocomplete { field, options } = move b
+    Autocomplete { field: field.disabled(disabled), options }
+}
+
+/// `on_change` is given the new text, whether typed or picked, and returns what to send.
+pub fn Autocomplete.build<M: std.Clone + OverlayMsg + std.Storable>(
+    move b: Autocomplete<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>, on_change: |move str| -> M,
+) {
+    let Autocomplete { field, options } = move b
+    let (frame, text) = field.into_frame()
+    let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
+    let owner = v.scope_id().child("input")
+    let items: Vec<MenuItem<M>> = []
+    for i in 0..options.len() { items.push(MenuItem { label: options[i].clone(), click: .Some(on_change(options[i].clone())) }) }
+    let layer = Layer<M> { owner, items: move items, list: .Options, size: frame.size, query: text.clone() }
+    v.field("input", open.name, text, open.spec) { move next =>
+        let typed = Layer<M> { query: next.clone(), ..layer.clone() }
+        o.msg(OverlayChange.Suggest { layer: move typed, msg: .Some(on_change(move next)) })
+    }
+    if frame.disabled { v.describe(ui.DISABLED, "") } else {
+        let showing = o.suggestions(owner).is_some()
+        // Pressing a suggestion takes the keyboard from the field until the choice is made.
+        let choosing = showing && v.hover_within(o.suggestion_panel())
+        v.on_input { move ev =>
+            match ev.kind {
+                .Focus if !showing => ui.Reply.Send(o.msg(OverlayChange.Suggest { layer: Layer<M> { anchor: ev.rect, ..layer.clone() }, msg: .None }))
+                .Blur if !choosing => .Send(o.msg(OverlayChange.HideSuggestions { owner }))
+                _ => .Pass
+            }
+        }
+        suggestion_keys(o, layer, mut v)
+    }
+    close_field(frame, mut v, move open)
+}
+
+/// The field keeps the keyboard, so the keys that move through the list belong to it.
+priv fn suggestion_keys<M: std.Clone + OverlayMsg + std.Storable>(o: Overlays<M>, closed: Layer<M>, mut v: ui.View<M>) {
+    let plain = ui.Mods {}
+    let .Some(layer) = o.suggestions(closed.owner) else {
+        v.on_key(.Down, plain, o.msg(OverlayChange.Suggest { layer: closed.clone(), msg: .None }))
+        return
+    }
+    let ListPlace { max_height, .. } = place_list(layer, mut v)
+    let list = list_view(layer, max_height)
+    if list.shown.is_empty() { return }
+    for (key, forward) in [(ui.KeyIn.Down, true), (ui.KeyIn.Up, false)] {
+        if list.next(layer, layer.highlighted, forward) is .Some(index) {
+            v.on_key(key, plain, o.msg(OverlayChange.SuggestAt { index: .Some(index), first: list.first_for(layer, index, max_height), left_over: 0.0 }))
+        }
+    }
+    if layer.highlighted is .Some(index) { v.on_key(.Enter, plain, o.msg(OverlayChange.TakeSuggestion { index: .Some(index), pointer: false })) }
+    // The rows are Tab stops, so Tab closes the list, as in a Select. Pressing it again moves on.
+    let hide = o.msg(OverlayChange.HideSuggestions { owner: closed.owner })
+    v.on_key(.Tab, plain, hide.clone())
+    v.on_key(.Tab, ui.Mods { shift: true }, hide.clone())
+    v.on_key(.Escape, plain, move hide)
+}
