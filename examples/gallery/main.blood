@@ -1,8 +1,22 @@
 namespace gallery
 
 /// Opens the component gallery. Returns `0` on a clean exit, `2` if no window could be opened.
+///
+/// It runs its own window loop, not `ui.app.run`, because uploading a picture needs the window.
 pub fn main() -> u8 {
     provide { ui.WindowHost } {
-        ui.app.run("Raikou", 960.0, 640.0, State {}, draw, on)
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let s = State {}
+        while r.next(mut s, { _s, mut sh => sh.window(ui.app.MAIN, "Raikou", 1100.0, 860.0) }, { _w, s, mut v => draw(s, mut v) }, on) {
+            if !r.is_open(ui.app.MAIN) { return 2 }
+            if s.picture.is_none() {
+                let host = r.window_handle(ui.app.MAIN)
+                let raw = ui.WindowHost.image(host, 0, sample_picture(), PICTURE_W, PICTURE_H)
+                s.picture = ui.ImageId { raw: raw.to_u32() }
+                r.invalidate(ui.app.MAIN)
+            }
+        }
+        0
     }
 }

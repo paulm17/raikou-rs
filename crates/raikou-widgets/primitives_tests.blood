@@ -1,0 +1,94 @@
+namespace raikou.widgets.primitives_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy, Eq)
+priv enum Scene { Containers, Labelled, Vertical, Pictures, Scoped }
+
+@derive(Copy)
+priv struct App { scene: Scene }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        match s.scene {
+            .Containers => raikou.widgets.paper().border().pad(.Md).build(mut v, "p", t) { mut v =>
+                raikou.widgets.stack().build(mut v, "s") { mut v =>
+                    raikou.widgets.title("Title").level(.H3).build(mut v, "title", t)
+                    raikou.widgets.box().fill(t.accent).build(mut v, "b") { mut v =>
+                        raikou.widgets.group().build(mut v, "g") { mut v =>
+                            raikou.widgets.label("One").build(mut v, "1", t)
+                            raikou.widgets.label("Two").build(mut v, "2", t)
+                        }
+                    }
+                }
+            }
+            .Labelled => raikou.widgets.divider().label("Or").build(mut v, "d", t)
+            .Vertical => raikou.widgets.divider().vertical().label("Ignored").build(mut v, "d", t)
+            .Pictures => {
+                raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 20.0, h: 10.0 }).build(mut v, "i")
+                raikou.widgets.icon("bell").build(mut v, "bell", t)
+            }
+            .Scoped => raikou.widgets.theme_scope().build(mut v, "scope", raikou.style.Theme.dark()) { mut v, move inner =>
+                assert inner.scheme == .Dark
+                raikou.widgets.label("Dark").build(mut v, "l", inner)
+            }
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+/// `quads` counts every container and line, painted or not; `runs` counts pieces of text.
+priv fn drawn(scene: Scene) -> ui.FakeShell {
+    let app = App { scene }
+    let w = ui.Scene.open<Msg>(64, 400.0, 300.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    shell
+}
+
+test "containers nest and draw their children" {
+    let shell = drawn(.Containers)
+    assert shell.runs == 3
+    assert shell.quads == 4
+}
+
+test "a labelled divider draws a line each side of its label" {
+    let shell = drawn(.Labelled)
+    assert shell.runs == 1
+    assert shell.quads == 3 // the row and two lines
+}
+
+test "a vertical divider is one line with no label" {
+    let shell = drawn(.Vertical)
+    assert shell.runs == 0
+    assert shell.quads == 1
+}
+
+test "an image is one clipped box and an icon adds none" {
+    let shell = drawn(.Pictures)
+    assert shell.presented == 1
+    assert shell.quads == 1
+    assert shell.runs == 0
+}
+
+test "a theme scope hands its block the other theme" {
+    assert drawn(.Scoped).runs == 1
+}
+
+test "an image keeps its proportions until both sides are set" {
+    let i = raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 200.0, h: 100.0 })
+    assert i.area() == ui.Size { w: 200.0, h: 100.0 }
+    assert i.width(50.0).area() == ui.Size { w: 50.0, h: 25.0 }
+    let j = raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 200.0, h: 100.0 }).height(50.0)
+    assert j.area() == ui.Size { w: 100.0, h: 50.0 }
+    assert j.width(50.0).area() == ui.Size { w: 50.0, h: 50.0 }
+}
+
+test "a group is a centred horizontal stack" {
+    let g = raikou.widgets.group().gap(.Xs)
+    assert g.stack.horizontal
+    assert g.stack.align == .Center
+    assert g.stack.gap == 10.0
+}

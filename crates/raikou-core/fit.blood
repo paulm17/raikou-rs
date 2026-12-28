@@ -1,0 +1,25 @@
+/// How a picture fills a box of another shape.
+namespace raikou.core
+
+@derive(Copy, Eq, Show)
+pub enum Fit {
+    /// Fill the box and crop what sticks out.
+    Cover
+    /// Show the whole picture, leaving bars where the shapes differ.
+    Contain
+    /// Fill the box exactly, distorting the picture.
+    Stretch
+}
+
+/// The size to draw `picture` at so that it fits `area`. A picture with no area draws at nothing.
+pub fn Fit.size(f: Fit, picture: ui.Size, area: ui.Size) -> ui.Size {
+    if picture.w <= 0.0 || picture.h <= 0.0 { return ui.Size { w: 0.0, h: 0.0 } }
+    let across = area.w / picture.w
+    let down = area.h / picture.h
+    let scale = match f {
+        .Stretch => return area
+        .Cover => if across > down { across } else { down }
+        .Contain => if across < down { across } else { down }
+    }
+    ui.Size { w: picture.w * scale, h: picture.h * scale }
+}

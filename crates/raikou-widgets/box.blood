@@ -1,0 +1,41 @@
+/// Box: a plain container with a size, padding, and any fill or outline the app asks for.
+/// For a themed surface use Paper.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Box {
+    pub width: raikou.core.Length = .Fill
+    pub height: raikou.core.Length = .Hug
+    pub pad: f32 = 0.0
+    pub fill: Option<ui.Color> = .None
+    pub border: Option<ui.Color> = .None
+    pub radius: f32 = 0.0
+}
+
+pub fn box() -> Box { Box {} }
+
+pub fn Box.width(b: Box, width: raikou.core.Length) -> Box { Box { width, ..b } }
+
+pub fn Box.height(b: Box, height: raikou.core.Length) -> Box { Box { height, ..b } }
+
+/// Space inside all four edges.
+pub fn Box.pad(b: Box, size: raikou.core.ControlSize) -> Box { Box { pad: size.spacing(), ..b } }
+
+pub fn Box.fill(b: Box, color: ui.Color) -> Box { Box { fill: .Some(color), ..b } }
+
+/// A one-point outline.
+pub fn Box.border(b: Box, color: ui.Color) -> Box { Box { border: .Some(color), ..b } }
+
+pub fn Box.radius(b: Box, size: raikou.core.ControlSize) -> Box { Box { radius: size.radius(), ..b } }
+
+pub fn Box.build<M>(b: Box, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let style = v.style(ui.Style {
+        bg: b.fill
+        border: b.border
+        border_w: if b.border is .Some(_) { 1.0 } else { 0.0 }
+        radius: b.radius
+    })
+    v.col(key, ui.Box {
+        w: b.width.to_sizing(), h: b.height.to_sizing(), pad: ui.Insets.all(b.pad), style
+    }, body)
+}

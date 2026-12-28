@@ -1,0 +1,6 @@
+/// How a Title looks.
+namespace raikou.style
+
+pub fn title_recipe(t: Theme, tone: TextTone, level: raikou.core.Heading) -> ui.Style {
+    text_style(tone_color(t, tone), level.font_size(), level.line_height(), ui.FACE_BOLD)
+}

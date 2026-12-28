@@ -1,0 +1,35 @@
+/// Paper: a themed surface that groups content, with an optional outline and shadow.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Paper {
+    pub width: raikou.core.Length = .Fill
+    pub height: raikou.core.Length = .Hug
+    pub pad: f32 = 0.0
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub shadow: Option<raikou.core.ControlSize> = .None
+    pub border: bool = false
+}
+
+pub fn paper() -> Paper { Paper {} }
+
+pub fn Paper.width(b: Paper, width: raikou.core.Length) -> Paper { Paper { width, ..b } }
+
+pub fn Paper.height(b: Paper, height: raikou.core.Length) -> Paper { Paper { height, ..b } }
+
+/// Space inside all four edges.
+pub fn Paper.pad(b: Paper, size: raikou.core.ControlSize) -> Paper { Paper { pad: size.spacing(), ..b } }
+
+pub fn Paper.radius(b: Paper, size: raikou.core.ControlSize) -> Paper { Paper { radius: .Some(size), ..b } }
+
+pub fn Paper.shadow(b: Paper, size: raikou.core.ControlSize) -> Paper { Paper { shadow: .Some(size), ..b } }
+
+pub fn Paper.border(b: Paper) -> Paper { Paper { border: true, ..b } }
+
+pub fn Paper.build<M>(b: Paper, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let style = v.style(raikou.style.paper_recipe(t, b.radius, b.shadow, b.border))
+    v.col(key, ui.Box {
+        w: b.width.to_sizing(), h: b.height.to_sizing(), pad: ui.Insets.all(b.pad), style
+    }, body)
+}

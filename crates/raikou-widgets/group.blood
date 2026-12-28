@@ -1,0 +1,24 @@
+/// Group: children side by side, centred on one line. Unlike Mantine's, it can't wrap onto a
+/// second line, because `ui` rows can't.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Group {
+    pub stack: Stack = Stack { horizontal: true, align: .Center }
+}
+
+pub fn group() -> Group { Group {} }
+
+/// Space between children. Starts at `Md`.
+pub fn Group.gap(b: Group, size: raikou.core.ControlSize) -> Group { Group { stack: b.stack.gap(size) } }
+
+pub fn Group.align(b: Group, align: ui.Align) -> Group { Group { stack: b.stack.align(align) } }
+
+/// Where children sit along the line when there is room to spare.
+pub fn Group.justify(b: Group, justify: ui.Justify) -> Group { Group { stack: b.stack.justify(justify) } }
+
+pub fn Group.width(b: Group, width: raikou.core.Length) -> Group { Group { stack: b.stack.width(width) } }
+
+pub fn Group.build<M>(b: Group, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    b.stack.build(mut v, key, body)
+}

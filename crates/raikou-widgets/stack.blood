@@ -1,0 +1,36 @@
+/// Stack: children one after another with even gaps, top to bottom unless `horizontal`.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Stack {
+    pub horizontal: bool = false
+    pub gap: f32 = 16.0
+    pub align: ui.Align = .Start
+    pub justify: ui.Justify = .Start
+    pub width: raikou.core.Length = .Fill
+    pub height: raikou.core.Length = .Hug
+}
+
+pub fn stack() -> Stack { Stack {} }
+
+pub fn Stack.horizontal(b: Stack) -> Stack { Stack { horizontal: true, ..b } }
+
+/// Space between children. Starts at `Md`.
+pub fn Stack.gap(b: Stack, size: raikou.core.ControlSize) -> Stack { Stack { gap: size.spacing(), ..b } }
+
+/// Where children sit across the stack. To stretch one, give it `.Fill` instead.
+pub fn Stack.align(b: Stack, align: ui.Align) -> Stack { Stack { align, ..b } }
+
+/// Where children sit along the stack when there is room to spare.
+pub fn Stack.justify(b: Stack, justify: ui.Justify) -> Stack { Stack { justify, ..b } }
+
+pub fn Stack.width(b: Stack, width: raikou.core.Length) -> Stack { Stack { width, ..b } }
+
+pub fn Stack.height(b: Stack, height: raikou.core.Length) -> Stack { Stack { height, ..b } }
+
+pub fn Stack.build<M>(b: Stack, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let layout = ui.Box {
+        w: b.width.to_sizing(), h: b.height.to_sizing(), gap: b.gap, align: b.align, justify: b.justify
+    }
+    if b.horizontal { v.row(key, layout, body) } else { v.col(key, layout, body) }
+}

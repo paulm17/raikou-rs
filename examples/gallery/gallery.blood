@@ -1,23 +1,119 @@
-/// A plain page that lists every finished component.
+/// A plain page that lists every finished component, in light and dark side by side.
 namespace gallery
 
-/// The one line of text the page shows until there are components to list.
 pub const TITLE: str = "Raikou component gallery"
+
+/// Size in pixels of the sample picture.
+pub const PICTURE_W: u64 = 96
+pub const PICTURE_H: u64 = 48
 
 @derive(Copy, Eq)
 pub enum Msg { Noop }
 
 @derive(Copy)
-pub struct State {}
+pub struct State {
+    /// The sample picture, once `main` has uploaded it.
+    pub picture: ui.ImageId = ui.ImageId.none()
+}
 
-pub fn draw(_s: State, mut v: ui.View<Msg>) {
-    let theme = raikou.style.Theme.dark()
-    let page = v.style(ui.Style { bg: .Some(theme.bg) })
-    v.col("gallery", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: page }) { mut v =>
-        raikou.widgets.label(TITLE).build(mut v, "title", theme)
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    v.row("gallery", ui.Box { h: .Fill }) { mut v =>
+        page(s, mut v, "light", raikou.style.Theme.light())
+        page(s, mut v, "dark", raikou.style.Theme.dark())
     }
 }
 
 pub fn on(mut _s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
     match move msg { .Noop => {} }
+}
+
+priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme) {
+    raikou.widgets.theme_scope().height(.Fill).build(mut v, key, theme) { mut v, move t =>
+        let bg = v.style(ui.Style { bg: .Some(t.bg) })
+        v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
+            raikou.widgets.stack().build(mut v, "sections") { mut v =>
+                raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                text_section(mut v, t)
+                raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
+                surface_section(mut v, t)
+                raikou.widgets.divider().label("Icon and Group").label_position(.Left).build(mut v, "d2", t)
+                icon_section(mut v, t)
+                raikou.widgets.divider().label("Image").label_position(.Right).build(mut v, "d3", t)
+                image_section(s, mut v, t)
+            }
+        }
+    }
+}
+
+priv fn text_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Xs).build(mut v, "text") { mut v =>
+        raikou.widgets.title("Heading 1").build(mut v, "h1", t)
+        raikou.widgets.title("Heading 2, coloured").level(.H2).color(.Primary).build(mut v, "h2", t)
+        raikou.widgets.title("Heading 4, muted").level(.H4).muted().build(mut v, "h4", t)
+        raikou.widgets.label("A label wraps when it runs out of room, so a longer sentence like this one takes a second line.").build(mut v, "body", t)
+        raikou.widgets.label("Small and muted").size(.Sm).muted().build(mut v, "small", t)
+    }
+}
+
+priv fn surface_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.paper().pad(.Md).border().shadow(.Md).build(mut v, "paper", t) { mut v =>
+        raikou.widgets.stack().gap(.Sm).build(mut v, "outer") { mut v =>
+            raikou.widgets.label("Paper with an outline and a shadow").build(mut v, "caption", t)
+            raikou.widgets.stack().horizontal().gap(.Sm).build(mut v, "inner") { mut v =>
+                raikou.widgets.paper().pad(.Sm).border().radius(.Lg).build(mut v, "round", t) { mut v =>
+                    raikou.widgets.label("Nested").size(.Sm).build(mut v, "l", t)
+                }
+                raikou.widgets.box().pad(.Sm).radius(.Sm).fill(t.tones(.Teal).light).build(mut v, "box") { mut v =>
+                    raikou.widgets.label("Box").size(.Sm).build(mut v, "l", t)
+                }
+            }
+        }
+    }
+}
+
+priv fn icon_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().build(mut v, "icons") { mut v =>
+        raikou.widgets.icon("gearshape").label("Settings").build(mut v, "gear", t)
+        raikou.widgets.icon("heart.fill").color(.Red).size(.Xl).build(mut v, "heart", t)
+        raikou.widgets.icon("bell").muted().points(28.0).build(mut v, "bell", t)
+        raikou.widgets.divider().vertical().build(mut v, "line", t)
+        raikou.widgets.label("After a vertical divider").size(.Sm).build(mut v, "after", t)
+    }
+}
+
+priv fn image_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let size = ui.Size { w: PICTURE_W.to_f32(), h: PICTURE_H.to_f32() }
+    let samples: [(str, raikou.core.Fit); 3] = [("Cover", .Cover), ("Contain", .Contain), ("Stretch", .Stretch)]
+    raikou.widgets.group().build(mut v, "images") { mut v =>
+        for i in 0..3 {
+            let (name, fit) = samples[i]
+            raikou.widgets.stack().gap(.Xs).width(.Hug).build(mut v, name) { mut v =>
+                raikou.widgets.box().width(.Hug).fill(t.surface_hover).radius(.Md).build(mut v, "frame") { mut v =>
+                    raikou.widgets.image(s.picture, size).width(72.0).height(72.0).fit(fit).radius(.Md)
+                        .label("Sample picture").build(mut v, "image")
+                }
+                raikou.widgets.label(name).size(.Xs).muted().build(mut v, "name", t)
+            }
+        }
+    }
+}
+
+/// The sample picture as RGBA bytes: a colour blend with a white disc in the middle.
+pub fn sample_picture() -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity(PICTURE_W * PICTURE_H * 4)
+    for y in 0..PICTURE_H {
+        for x in 0..PICTURE_W {
+            let dx = x.to_f32() - 47.5
+            let dy = y.to_f32() - 23.5
+            if dx * dx + dy * dy < 256.0 {
+                for _ in 0..4 { out.push(255) }
+            } else {
+                out.push((34 + x * 2).to_u8())
+                out.push(120)
+                out.push((230 - y * 2).to_u8())
+                out.push(255)
+            }
+        }
+    }
+    out
 }

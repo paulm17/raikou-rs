@@ -1,7 +1,7 @@
-/// How a Label looks.
+/// How a Label looks, and the text helpers other recipes share.
 namespace raikou.style
 
-/// The colour of a piece of text.
+/// The colour of a piece of text or an icon.
 @derive(Copy, Eq, Show)
 pub enum TextTone {
     /// The theme's body text.
@@ -12,17 +12,29 @@ pub enum TextTone {
 }
 
 pub fn label_recipe(t: Theme, tone: TextTone, size: raikou.core.ControlSize) -> ui.Style {
-    let color = match tone {
+    text_style(tone_color(t, tone), size.font_size(), size.line_height(), ui.FACE_REGULAR)
+}
+
+pub fn tone_color(t: Theme, tone: TextTone) -> ui.Color {
+    match tone {
         .Body => t.text
         .Muted => t.text_muted
         .Colored { hue } => t.tones(hue).text
     }
+}
+
+/// Height of one line of the system font, as a multiple of its size.
+priv const NATURAL_LINE: f32 = 1.193
+
+/// Text whose single line is `line_height` times `size_pt` tall, as in CSS.
+///
+/// The extra height is padding, not `ui.Font.line_height`: in Blood 0.0.25 the Mac host ignores
+/// that field when it draws wrapped text, which leaves a gap under the last line. So wrapped lines
+/// sit closer together than Mantine's.
+priv fn text_style(color: ui.Color, size_pt: f32, line_height: f32, face: u8) -> ui.Style {
     ui.Style {
         color: .Some(color)
-        font: ui.Font {
-            line_height: size.font_size() * size.line_height()
-            trim_line_height: false
-            ..ui.Font.sized(size.font_size(), ui.FACE_REGULAR)
-        }
+        font: ui.Font.sized(size_pt, face)
+        pad: ui.Insets.xy(0.0, size_pt * (line_height - NATURAL_LINE) / 2.0)
     }
 }

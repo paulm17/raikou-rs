@@ -21,6 +21,8 @@ pub struct Theme {
     pub surface: ui.Color
     pub surface_hover: ui.Color
     pub border: ui.Color
+    /// Fainter than `border`; for Paper outlines and dividers.
+    pub border_subtle: ui.Color
     pub disabled_bg: ui.Color
     pub disabled_text: ui.Color
     pub disabled_border: ui.Color
@@ -74,6 +76,7 @@ pub fn Theme.new(scheme: Scheme, primary: Palette) -> Theme {
             surface: white
             surface_hover: gray.shade(0)
             border: gray.shade(4)
+            border_subtle: gray.shade(3)
             disabled_bg: gray.shade(2)
             disabled_text: gray.shade(5)
             disabled_border: gray.shade(3)
@@ -96,6 +99,7 @@ pub fn Theme.new(scheme: Scheme, primary: Palette) -> Theme {
             surface: dark.shade(6)
             surface_hover: dark.shade(5)
             border: dark.shade(4)
+            border_subtle: dark.shade(4)
             disabled_bg: dark.shade(6)
             disabled_text: dark.shade(3)
             disabled_border: dark.shade(4)

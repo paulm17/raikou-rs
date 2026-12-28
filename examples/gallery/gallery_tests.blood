@@ -10,12 +10,17 @@ impl ui.App<gallery.Msg> for App {
     }
 }
 
-test "the gallery draws its background and line of text without a window" {
+test "the gallery draws the same page in light and dark" {
     let app = App {}
-    let w = ui.Scene.open<gallery.Msg>(64, 960.0, 640.0)
+    let w = ui.Scene.open<gallery.Msg>(512, 1100.0, 860.0)
     let shell = ui.FakeShell {}
     let _ = w.step(app, mut shell, ui.OutlineText {})
     assert shell.presented == 1
-    assert shell.quads == 1
-    assert shell.runs == 1
+    assert shell.runs > 20
+    assert shell.runs % 2 == 0
+    assert shell.quads % 2 == 1 // two equal pages inside one row
+}
+
+test "the sample picture has four bytes per pixel" {
+    assert gallery.sample_picture().len() == gallery.PICTURE_W * gallery.PICTURE_H * 4
 }

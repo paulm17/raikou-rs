@@ -1,0 +1,40 @@
+namespace raikou.style.surface_recipe_tests
+
+test "paper is flat and unlined unless asked" {
+    let t = raikou.style.Theme.dark()
+    let plain = raikou.style.paper_recipe(t, .None, .None, false)
+    assert plain.bg == .Some(t.bg)
+    assert plain.radius == t.radius
+    assert plain.border_w == 0.0
+    assert plain.shadow_alpha == 0.0
+    let lifted = raikou.style.paper_recipe(t, .Some(.Xl), .Some(.Md), true)
+    assert lifted.radius == 32.0
+    assert lifted.border_w == 1.0
+    assert lifted.shadow_alpha > 0.0
+}
+
+test "bigger paper shadows reach further" {
+    let t = raikou.style.Theme.light()
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    for i in 1..5 {
+        let smaller = raikou.style.paper_recipe(t, .None, .Some(sizes[i - 1]), false)
+        let bigger = raikou.style.paper_recipe(t, .None, .Some(sizes[i]), false)
+        assert bigger.shadow_blur > smaller.shadow_blur
+        assert bigger.shadow_dy > smaller.shadow_dy
+    }
+}
+
+test "a divider is faint unless given a colour" {
+    let t = raikou.style.Theme.light()
+    assert raikou.style.divider_recipe(t, .None).bg == .Some(t.border_subtle)
+    assert raikou.style.divider_recipe(t, .Some(.Red)).bg == .Some(t.tones(.Red).filled)
+    assert raikou.style.divider_thickness(.Xs) == 1.0
+    assert raikou.style.divider_thickness(.Xl) == 5.0
+}
+
+test "titles and icons take their colour from the theme" {
+    let t = raikou.style.Theme.dark()
+    assert raikou.style.title_recipe(t, .Muted, .H2).color == .Some(t.text_muted)
+    assert raikou.style.title_recipe(t, .Body, .H2).font.size_pt == 26.0
+    assert raikou.style.icon_recipe(t, .Colored { hue: .Green }).color == .Some(t.tones(.Green).text)
+}

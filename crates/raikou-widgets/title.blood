@@ -1,0 +1,26 @@
+/// Title: a heading, announced as one by screen readers.
+namespace raikou.widgets
+
+pub struct Title {
+    pub text: str
+    pub level: raikou.core.Heading = .H1
+    pub tone: raikou.style.TextTone = .Body
+}
+
+pub fn title(text: str) -> Title { Title { text: text.clone() } }
+
+pub fn Title.level(move b: Title, level: raikou.core.Heading) -> Title { Title { level, ..b } }
+
+/// Draws the text in one of the theme's colours. Replaces `muted`.
+pub fn Title.color(move b: Title, hue: raikou.style.Hue) -> Title {
+    Title { tone: .Colored { hue }, ..b }
+}
+
+/// Draws the text quieter than body text. Replaces `color`.
+pub fn Title.muted(move b: Title) -> Title { Title { tone: .Muted, ..b } }
+
+pub fn Title.build<M>(move b: Title, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let st = v.style(raikou.style.title_recipe(t, b.tone, b.level))
+    v.text(key, b.text, st)
+    v.describe_heading()
+}

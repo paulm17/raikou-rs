@@ -1,0 +1,57 @@
+/// Divider: a thin line between things, with an optional label when horizontal.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum LabelPosition { Left, Center, Right }
+
+pub struct Divider {
+    pub vertical: bool = false
+    pub size: raikou.core.ControlSize = .Xs
+    pub hue: Option<raikou.style.Hue> = .None
+    pub label: str = ""
+    pub position: LabelPosition = .Center
+}
+
+pub fn divider() -> Divider { Divider {} }
+
+/// Stands the line up, as tall as the Group it is in. A vertical divider shows no label.
+pub fn Divider.vertical(move b: Divider) -> Divider { Divider { vertical: true, ..b } }
+
+pub fn Divider.size(move b: Divider, size: raikou.core.ControlSize) -> Divider { Divider { size, ..b } }
+
+pub fn Divider.color(move b: Divider, hue: raikou.style.Hue) -> Divider {
+    Divider { hue: .Some(hue), ..b }
+}
+
+pub fn Divider.label(move b: Divider, label: str) -> Divider { Divider { label: label.clone(), ..b } }
+
+pub fn Divider.label_position(move b: Divider, position: LabelPosition) -> Divider {
+    Divider { position, ..b }
+}
+
+pub fn Divider.build<M>(move b: Divider, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let line = v.style(raikou.style.divider_recipe(t, b.hue))
+    let thickness = raikou.style.divider_thickness(b.size)
+    if b.vertical {
+        v.rect(key, ui.Box { w: .Fixed(thickness), h: .Fill, style: line })
+        v.decorative()
+        return
+    }
+    let across = ui.Box { w: .Fill, h: .Fixed(thickness), style: line }
+    if b.label.is_empty() {
+        v.rect(key, across)
+        v.decorative()
+        return
+    }
+    v.row(key, ui.Box { gap: raikou.core.ControlSize.Xs.spacing(), align: .Center }) { mut v =>
+        if b.position != .Left {
+            v.rect("before", across)
+            v.decorative()
+        }
+        label(b.label).muted().size(.Xs).build(mut v, "label", t)
+        if b.position != .Right {
+            v.rect("after", across)
+            v.decorative()
+        }
+    }
+}

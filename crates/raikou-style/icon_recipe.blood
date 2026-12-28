@@ -1,0 +1,6 @@
+/// How an Icon looks.
+namespace raikou.style
+
+pub fn icon_recipe(t: Theme, tone: TextTone) -> ui.Style {
+    ui.Style { color: .Some(tone_color(t, tone)) }
+}

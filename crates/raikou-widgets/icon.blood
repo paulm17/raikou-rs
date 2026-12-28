@@ -1,0 +1,36 @@
+/// Icon: an SF Symbol, such as `gearshape`. SF Symbols exist only on Apple systems.
+namespace raikou.widgets
+
+pub struct Icon {
+    pub symbol: str
+    pub size: f32 = 18.0
+    pub tone: raikou.style.TextTone = .Body
+    /// What a screen reader says. Empty means the icon is decoration and is skipped.
+    pub label: str = ""
+}
+
+pub fn icon(symbol: str) -> Icon { Icon { symbol: symbol.clone() } }
+
+/// Matches the icon to a control or label of this size.
+pub fn Icon.size(move b: Icon, size: raikou.core.ControlSize) -> Icon {
+    Icon { size: size.icon_size(), ..b }
+}
+
+/// Side length in points, for sizes off the ladder.
+pub fn Icon.points(move b: Icon, size: f32) -> Icon { Icon { size, ..b } }
+
+/// Draws the icon in one of the theme's colours. Replaces `muted`.
+pub fn Icon.color(move b: Icon, hue: raikou.style.Hue) -> Icon {
+    Icon { tone: .Colored { hue }, ..b }
+}
+
+/// Draws the icon quieter than body text. Replaces `color`.
+pub fn Icon.muted(move b: Icon) -> Icon { Icon { tone: .Muted, ..b } }
+
+pub fn Icon.label(move b: Icon, label: str) -> Icon { Icon { label: label.clone(), ..b } }
+
+pub fn Icon.build<M>(move b: Icon, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let st = v.style(raikou.style.icon_recipe(t, b.tone))
+    v.icon_styled(key, b.symbol, ui.Size { w: b.size, h: b.size }, ui.IconSpec {}, st)
+    if b.label.is_empty() { v.decorative() } else { v.describe_image(b.label) }
+}

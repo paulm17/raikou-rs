@@ -8,8 +8,13 @@ test "a label's tone picks its colour from the theme" {
     assert red.color == .Some(t.tones(.Red).text)
 }
 
-test "a label's size sets its font size and line height" {
-    let small = raikou.style.label_recipe(raikou.style.Theme.light(), .Body, .Xs).font
-    assert small.size_pt == 12.0
-    assert small.line_height == raikou.core.ControlSize.Xs.font_size() * raikou.core.ControlSize.Xs.line_height()
+test "a label's size sets its font size and the height of a line" {
+    let t = raikou.style.Theme.light()
+    let small = raikou.style.label_recipe(t, .Body, .Xs)
+    let large = raikou.style.label_recipe(t, .Body, .Xl)
+    assert small.font.size_pt == 12.0
+    assert small.font.line_height == 0.0
+    assert small.pad.top == small.pad.bottom
+    assert small.pad.top > 0.0
+    assert large.pad.top > small.pad.top
 }

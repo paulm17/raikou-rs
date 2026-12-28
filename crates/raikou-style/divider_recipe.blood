@@ -1,0 +1,16 @@
+/// How a Divider looks.
+namespace raikou.style
+
+/// The line itself. `.None` uses the theme's faint border colour.
+pub fn divider_recipe(t: Theme, hue: Option<Hue>) -> ui.Style {
+    let color = match hue {
+        .Some(h) => t.tones(h).filled
+        .None => t.border_subtle
+    }
+    ui.Style { bg: .Some(color) }
+}
+
+/// Line thickness in points.
+pub fn divider_thickness(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 1.0, .Sm => 2.0, .Md => 3.0, .Lg => 4.0, .Xl => 5.0 }
+}

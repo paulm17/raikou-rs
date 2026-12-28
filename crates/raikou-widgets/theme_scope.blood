@@ -1,0 +1,25 @@
+/// ThemeScope: hands a different theme to everything in its block. It paints nothing itself.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct ThemeScope {
+    pub width: raikou.core.Length = .Fill
+    pub height: raikou.core.Length = .Hug
+}
+
+pub fn theme_scope() -> ThemeScope { ThemeScope {} }
+
+pub fn ThemeScope.width(b: ThemeScope, width: raikou.core.Length) -> ThemeScope { ThemeScope { width, ..b } }
+
+pub fn ThemeScope.height(b: ThemeScope, height: raikou.core.Length) -> ThemeScope { ThemeScope { height, ..b } }
+
+/// `t` is the theme for the block, which gets its own copy as its second argument.
+pub fn ThemeScope.build<M>(
+    b: ThemeScope,
+    mut v: ui.View<M>,
+    key: str,
+    t: raikou.style.Theme,
+    body: |mut ui.View<M>, move raikou.style.Theme| -> (),
+) {
+    v.col(key, ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing() }) { mut v => body(mut v, t.clone()) }
+}

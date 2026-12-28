@@ -1,0 +1,14 @@
+namespace raikou.core.fit_tests
+
+test "each fit sizes a wide picture for a square" {
+    let wide = ui.Size { w: 200.0, h: 100.0 }
+    let square = ui.Size { w: 50.0, h: 50.0 }
+    assert raikou.core.Fit.Cover.size(wide, square) == ui.Size { w: 100.0, h: 50.0 }
+    assert raikou.core.Fit.Contain.size(wide, square) == ui.Size { w: 50.0, h: 25.0 }
+    assert raikou.core.Fit.Stretch.size(wide, square) == square
+}
+
+test "a picture with no size draws at nothing" {
+    let none = ui.Size { w: 0.0, h: 0.0 }
+    assert raikou.core.Fit.Cover.size(none, ui.Size { w: 50.0, h: 50.0 }) == none
+}
