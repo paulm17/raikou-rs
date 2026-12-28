@@ -1,0 +1,36 @@
+/// What a Modal and a Drawer share: the cover, the panel, its title and its cross.
+namespace raikou.widgets
+
+/// The containers `close_dialog` must close.
+struct OpenDialog {
+    cover: ui.Group
+    place: ui.Group
+    panel: ui.Group
+}
+
+/// Starts a panel over a dimmed window. Nothing behind it can be used until it closes. `place` says
+/// where in the window `panel` goes.
+fn open_dialog<M: std.Clone + OverlayMsg>(
+    o: Overlays<M>, mut v: ui.View<M>, key: str, title: str, t: raikou.style.Theme, place: ui.Box, panel: ui.Box, look: ui.Style,
+) -> OpenDialog {
+    let cover = open_cover(o, mut v, key, raikou.style.modal_dim())
+    let outside = v.scope_id().child(OUTSIDE_KEY)
+    let spot = v.open_col("place", place)
+    let st = v.style(ui.Style { overlay: true, blocks_input: true, focus_for: outside, pad: ui.Insets.all(16.0), ..look })
+    let box = v.open_col("panel", ui.Box { style: st, ..panel })
+    v.describe_dialog()
+    v.describe(0, title)
+    let head = v.open_row("head", ui.Box { align: .Center })
+    if !title.is_empty() { label(title).size(.Md).build(mut v, "title", t) }
+    v.spacer("space", .Fill, .Fixed { pt: 1.0 })
+    action_icon<M>("xmark", "Close").variant(.Subtle).color(.Gray).on_click(o.msg(OverlayChange.Close)).build(mut v, "close", t)
+    v.end(move head)
+    OpenDialog { cover: move cover, place: move spot, panel: move box }
+}
+
+fn close_dialog<M>(mut v: ui.View<M>, move open: OpenDialog) {
+    let OpenDialog { cover, place, panel } = move open
+    v.end(move panel)
+    v.end(move place)
+    v.end(move cover)
+}

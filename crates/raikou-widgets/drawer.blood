@@ -1,0 +1,44 @@
+/// Drawer: a panel along one side of the window, over the rest of it. Nothing behind it can be used
+/// until it closes.
+///
+/// Open it with `trigger().opens(name)`, and draw it inside `window_root`, after the page.
+namespace raikou.widgets
+
+pub struct Drawer {
+    pub name: str
+    pub title: str = ""
+    pub side: raikou.core.Side = .Left
+    pub size: raikou.core.ControlSize = .Md
+    pub gap: raikou.core.ControlSize = .Md
+}
+
+/// `name` is the one its trigger opens.
+pub fn drawer(name: str) -> Drawer { Drawer { name: name.clone() } }
+
+pub fn Drawer.title(move b: Drawer, title: str) -> Drawer { Drawer { title: title.clone(), ..b } }
+
+/// The side of the window it is on. Starts at the left.
+pub fn Drawer.side(move b: Drawer, side: raikou.core.Side) -> Drawer { Drawer { side, ..b } }
+
+/// Sets the width, from 320 to 780 points, or the height of one at the top or bottom. It never
+/// grows past the window.
+pub fn Drawer.size(move b: Drawer, size: raikou.core.ControlSize) -> Drawer { Drawer { size, ..b } }
+
+/// Space between the things in it.
+pub fn Drawer.gap(move b: Drawer, size: raikou.core.ControlSize) -> Drawer { Drawer { gap: size, ..b } }
+
+/// Draws nothing while closed. Put a ScrollArea in it if the content may be longer than the window.
+pub fn Drawer.build<M: std.Clone + OverlayMsg>(move b: Drawer, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
+    if !o.is_open(b.name) { return }
+    let window = v.vp()
+    let upright = b.side is .Left | .Right
+    let length = std.num.min(raikou.style.modal_width(b.size), if upright { window.w } else { window.h })
+    let far = b.side is .Right | .Bottom
+    let place = if upright { ui.Box { h: .Fill, align: if far { .End } else { .Start } } }
+        else { ui.Box { h: .Fill, justify: if far { .End } else { .Start } } }
+    let gap = b.gap.spacing()
+    let panel = if upright { ui.Box { w: .Fixed(length), h: .Fill, gap } } else { ui.Box { h: .Fixed(length), gap } }
+    let open = open_dialog(o, mut v, "drawer ${b.name}", b.title, t, place, panel, raikou.style.drawer_recipe(t))
+    body(mut v)
+    close_dialog(mut v, move open)
+}

@@ -30,6 +30,7 @@ impl ui.App<Msg> for App {
             }
             raikou.widgets.popover("popover").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
             raikou.widgets.modal("modal").title("Sure?").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
+            raikou.widgets.drawer("drawer").title("Settings").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
             s.over.build(mut v, t)
         }
     }

@@ -139,6 +139,13 @@ priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.w
         raikou.widgets.button<Msg>("Join").width(.Fill).on_click(.Did { what: "Join" }).build(mut v, "join", t)
         raikou.widgets.label("Last picked: ${s.did}").size(.Sm).muted().build(mut v, "did", t)
     }
+    let sides: [(str, raikou.core.Side); 4] = [("Left", .Left), ("Right", .Right), ("Top", .Top), ("Bottom", .Bottom)]
+    for (name, side) in sides {
+        raikou.widgets.drawer("drawer $name").title("$name drawer").side(side).size(.Xs).build(mut v, t, o) { mut v =>
+            raikou.widgets.text_input<Msg>("Name", s.form.name).build(mut v, "name", t) { move text => .Fill { change: .Name { text } } }
+            raikou.widgets.switch<Msg>("Wi-Fi", s.wifi).on_change { on => .SetWifi { on } }.build(mut v, "wifi", t)
+        }
+    }
     o.build(mut v, t)
 }
 
@@ -372,6 +379,12 @@ priv fn float_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: r
             raikou.widgets.trigger<Msg>().menu([act("Rename"), act("Duplicate"), act("Archive")]).attach(mut v, "menu", o)
             raikou.widgets.action_icon<Msg>("info", "Help").variant(.Default).build(mut v, "help", t)
             raikou.widgets.trigger<Msg>().tooltip("A tooltip on an icon").attach(mut v, "help", o)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "drawers") { mut v =>
+            for (name, _side) in sides {
+                raikou.widgets.button<Msg>("$name drawer").variant(.Default).size(.Xs).build(mut v, name, t)
+                raikou.widgets.trigger<Msg>().opens("drawer $name").attach(mut v, name, o)
+            }
         }
         raikou.widgets.group().gap(.Xs).build(mut v, "tips") { mut v =>
             for i in 0..4 {

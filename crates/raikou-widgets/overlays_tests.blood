@@ -27,6 +27,8 @@ priv fn new_app(fruit: Option<u64> = .None) -> App {
 
 priv const FRUITS: [str; 12] = ["Apple", "Apricot", "Banana", "Cherry", "Date", "Elderberry", "Fig", "Grape", "Kiwi", "Lemon", "Mango", "Pear"]
 
+priv const DRAWERS: [(str, raikou.core.Side); 4] = [("left", .Left), ("right", .Right), ("top", .Top), ("bottom", .Bottom)]
+
 impl ui.App<Msg> for App {
     fn draw(s: App, mut v: ui.View<Msg>) {
         let t = raikou.style.Theme.light()
@@ -64,6 +66,11 @@ impl ui.App<Msg> for App {
             raikou.widgets.modal("confirm").title("Sure?").build(mut v, t, s.over) { mut v =>
                 raikou.widgets.button<Msg>("Yes").on_click(.Did { what: "yes" }).build(mut v, "yes", t)
                 raikou.widgets.button<Msg>("No").on_click(.Did { what: "no" }).build(mut v, "no", t)
+            }
+            for (name, side) in DRAWERS {
+                raikou.widgets.drawer(name).title(name).side(side).size(.Xs).build(mut v, t, s.over) { mut v =>
+                    raikou.widgets.button<Msg>("Inside").on_click(.Did { what: "inside" }).build(mut v, "inside", t)
+                }
             }
             s.over.build(mut v, t)
         }
@@ -476,4 +483,56 @@ test "a popover's arrow touches the panel and points at the middle of its contro
     // It is over part of the panel, but doesn't get in the way of a click.
     click(mut w, mut app, fruit())
     assert shown(w, list(1))
+}
+
+priv fn drawer(name: str) -> ui.Id { window().child("drawer $name").child("place").child("panel") }
+
+/// Opens a drawer the way an app does.
+priv fn open_drawer(mut w: ui.Scene<Msg>, mut app: App, name: str) {
+    let cmds = ui.Cmds.new<Msg>()
+    app.over.open(name, mut cmds)
+    step(mut w, app)
+}
+
+test "a drawer fills its side of the window" {
+    // The window is 600 by 500.
+    let wanted: [ui.Rect; 4] = [
+        ui.Rect { x: 0.0, y: 0.0, w: 320.0, h: 500.0 }, ui.Rect { x: 280.0, y: 0.0, w: 320.0, h: 500.0 }
+        ui.Rect { x: 0.0, y: 0.0, w: 600.0, h: 320.0 }, ui.Rect { x: 0.0, y: 180.0, w: 600.0, h: 320.0 }
+    ]
+    for i in 0..4 {
+        let app = new_app()
+        let w = opened(app)
+        open_drawer(mut w, mut app, DRAWERS[i].0)
+        assert rect(w, drawer(DRAWERS[i].0)) == wanted[i]
+    }
+}
+
+test "a drawer closes with its cross, Escape or a click outside, but not a click inside" {
+    for way in 0..3 {
+        let app = new_app()
+        let w = opened(app)
+        open_drawer(mut w, mut app, "left")
+        click(mut w, mut app, drawer("left").child("inside"))
+        assert app.log == "inside"
+        assert app.over.is_open("left")
+        if way == 0 { click(mut w, mut app, drawer("left").child("head").child("close")) }
+        else if way == 1 { press(mut w, mut app, .Escape) }
+        else { click_at(mut w, mut app, 500.0, 250.0) }
+        assert !app.over.any_open()
+    }
+}
+
+test "Tab can't leave an open drawer" {
+    let app = new_app()
+    let w = opened(app)
+    open_drawer(mut w, mut app, "right")
+    let seen: u64 = 0
+    for _ in 0..8 {
+        press(mut w, mut app, .Tab)
+        let id = w.focused()
+        assert id == window().child("drawer right").child("outside") || id == drawer("right").child("head").child("close") || id == drawer("right").child("inside")
+        if id == drawer("right").child("inside") { seen += 1 }
+    }
+    assert seen >= 2
 }

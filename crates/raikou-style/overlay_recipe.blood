@@ -103,9 +103,13 @@ pub fn modal_recipe(t: Theme, radius: Option<raikou.core.ControlSize>) -> ui.Sty
     paper_recipe(t, radius, .Some(.Xl), false)
 }
 
+/// The panel of a Drawer: a Modal's with square corners, because it touches the window's edges.
+pub fn drawer_recipe(t: Theme) -> ui.Style { ui.Style { radius: 0.0, ..modal_recipe(t, .None) } }
+
 /// What a Modal lays over the rest of the window.
 pub fn modal_dim() -> ui.Color { ui.Color.from_rgb(0x000000, 0.6) }
 
+/// Width of a Modal, and of a Drawer.
 pub fn modal_width(size: raikou.core.ControlSize) -> f32 {
     match size { .Xs => 320.0, .Sm => 380.0, .Md => 440.0, .Lg => 620.0, .Xl => 780.0 }
 }

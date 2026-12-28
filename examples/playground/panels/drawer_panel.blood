@@ -1,0 +1,80 @@
+namespace playground.drawer_panel
+
+const SIDES: [(str, raikou.core.Side); 4] = [("Left", .Left), ("Right", .Right), ("Top", .Top), ("Bottom", .Bottom)]
+
+pub struct State {
+    pub title: str = "Settings"
+    pub side: raikou.core.Side = .Left
+    pub size: raikou.core.ControlSize = .Md
+    pub gap: raikou.core.ControlSize = .Md
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("drawer floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Title { text: str }
+    Side { value: raikou.core.Side }
+    Size { value: raikou.core.ControlSize }
+    Gap { value: raikou.core.ControlSize }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.button<Msg>("Open drawer").build(mut v, "button", t)
+        raikou.widgets.trigger<Msg>().opens("settings").attach(mut v, "button", s.floats)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Title", s.title).build(mut v, "title", t) { move text => .Title { text } }
+        raikou.playground.list_control(mut v, "side", t, s.floats, "Side", SIDES, s.side) { value => Msg.Side { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.drawer("settings")
+            .title(s.title).side(s.side).size(s.size).gap(s.gap)
+            .build(mut v, t, s.floats) { mut v =>
+                raikou.widgets.label("A drawer covers one side of the window.").size(.Sm).build(mut v, "words", t)
+            }
+        s.floats.build(mut v, t)
+    }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Title { text } => s.title = text
+            .Side { value } => s.side = value
+            .Size { value } => s.size = value
+            .Gap { value } => s.gap = value
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.button<Msg>(\"Open drawer\").build(mut v, \"button\", t)")
+            .below("raikou.widgets.trigger<Msg>().opens(\"settings\").attach(mut v, \"button\", s.floats)")
+            .below("// Directly inside window_root:")
+            .below("raikou.widgets.drawer(\"settings\")")
+            .words(!s.title.is_empty(), "title", s.title)
+            .variant(s.side != .Left, "side", raikou.playground.name_of(SIDES, s.side))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(s.gap != .Md, "gap", raikou.playground.size_name(s.gap))
+            .line(".build(mut v, t, s.floats) { mut v =>")
+            .line("    raikou.widgets.label(\"A drawer covers one side of the window.\").size(.Sm).build(mut v, \"words\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State {
+        let next = State { title: "Something else", side: .Bottom, size: .Xs, gap: .Xl }
+        let cmds = ui.Cmds.new<Msg>()
+        next.floats.open("settings", mut cmds)
+        next
+    }
+}
