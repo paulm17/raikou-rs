@@ -1,0 +1,25 @@
+/// Code: a piece of code, in letters of one width. Inside a line, or as a block of several lines.
+namespace raikou.widgets
+
+pub struct Code {
+    pub text: str
+    pub block: bool = false
+    /// `.None` is a neutral grey.
+    pub hue: Option<raikou.style.Hue> = .None
+}
+
+pub fn code(text: str) -> Code { Code { text: text.clone() } }
+
+/// Fills the width it is given and keeps the line breaks in the text. Longer lines wrap.
+pub fn Code.block(move b: Code) -> Code { Code { block: true, ..b } }
+
+pub fn Code.color(move b: Code, hue: raikou.style.Hue) -> Code { Code { hue: .Some(hue), ..b } }
+
+pub fn Code.build<M>(move b: Code, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.code_recipe(t, b.hue, b.block)
+    let width: ui.Sizing = if b.block { .Fill } else { .Hug }
+    // `ui` paints no background behind text, so the box around it has the fill.
+    let frame = v.open_col(key, ui.Box { w: width, style: v.style(look.frame) })
+    v.text_box("text", b.text, width, .Hug, v.style(look.label))
+    v.end(move frame)
+}

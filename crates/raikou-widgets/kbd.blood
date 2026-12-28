@@ -1,0 +1,21 @@
+/// Kbd: the name of a key, drawn as the key. For a shortcut, put several in a Group.
+namespace raikou.widgets
+
+pub struct Kbd {
+    pub text: str
+    pub size: raikou.core.ControlSize = .Sm
+}
+
+/// `text` is what is written on the key, such as "⌘" or "Enter".
+pub fn kbd(text: str) -> Kbd { Kbd { text: text.clone() } }
+
+pub fn Kbd.size(move b: Kbd, size: raikou.core.ControlSize) -> Kbd { Kbd { size, ..b } }
+
+pub fn Kbd.build<M>(move b: Kbd, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.kbd_recipe(t, b.size)
+    let edge = v.open_col(key, ui.Box { w: .Hug, style: v.style(look.edge) })
+    let face = v.open_col("face", ui.Box { w: .Hug, style: v.style(look.face) })
+    v.text("label", b.text, v.style(look.label))
+    v.end(move face)
+    v.end(move edge)
+}

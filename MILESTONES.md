@@ -515,6 +515,16 @@ Commit `M13-pre: FileInput`
 | Looping | No dead end at the last slide | Large | TBD |
 | Auto height | The carousel fits each slide | Large: `ui` can't measure content before drawing it | TBD |
 
+## M14: Text, small components and inputs
+
+One commit for each step
+
+**Added**
+- Code: inside a line or as a block, in grey or a colour. Kbd: the name of a key, drawn as the key.
+
+**Issues**
+- **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
+
 ## Checking a milestone
 
 ```sh

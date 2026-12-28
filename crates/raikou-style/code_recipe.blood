@@ -1,0 +1,52 @@
+/// How Code and Kbd look.
+namespace raikou.style
+
+@derive(Eq)
+pub struct CodeLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+}
+
+/// `hue` is `.None` for a neutral grey.
+pub fn code_recipe(t: Theme, hue: Option<Hue>, block: bool) -> CodeLook {
+    let (bg, ink) = match hue {
+        .Some(h) => (t.tones(h).light, t.tones(h).on_light)
+        .None => (quiet_fill(t), t.text)
+    }
+    CodeLook {
+        frame: ui.Style {
+            bg: .Some(bg)
+            radius: raikou.core.ControlSize.Sm.radius()
+            pad: if block { ui.Insets.all(raikou.core.ControlSize.Xs.spacing()) } else { ui.Insets.xy(5.0, 2.0) }
+        }
+        label: text_style(ink, 12.0, 1.4, ui.FACE_MONO)
+    }
+}
+
+@derive(Eq)
+pub struct KbdLook {
+    /// The outline, which shows more at the bottom, like the side of a key.
+    pub edge: ui.Style
+    /// The top of the key, inside the outline.
+    pub face: ui.Style
+    pub label: ui.Style
+}
+
+pub fn kbd_recipe(t: Theme, size: raikou.core.ControlSize) -> KbdLook {
+    let font = kbd_font(size)
+    let ink = match t.scheme { .Light => Palette.gray().shade(7), .Dark => Palette.dark().shade(0) }
+    KbdLook {
+        edge: ui.Style { bg: .Some(t.border_subtle), radius: 4.0, pad: ui.Insets { left: 1.0, top: 1.0, right: 1.0, bottom: 3.0 } }
+        face: ui.Style { bg: .Some(quiet_fill(t)), radius: 3.0, pad: ui.Insets.xy(font * 0.45, font * 0.12) }
+        label: text_style(ink, font, 1.55, ui.FACE_MONO)
+    }
+}
+
+pub fn kbd_font(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 10.0, .Sm => 12.0, .Md => 14.0, .Lg => 16.0, .Xl => 20.0 }
+}
+
+/// A fill just off the page's own colour.
+priv fn quiet_fill(t: Theme) -> ui.Color {
+    match t.scheme { .Light => Palette.gray().shade(0), .Dark => Palette.dark().shade(6) }
+}

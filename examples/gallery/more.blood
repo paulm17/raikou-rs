@@ -1,0 +1,14 @@
+/// The gallery's samples of M14's components.
+namespace gallery
+
+fn code_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Xs).build(mut v, "code") { mut v =>
+        raikou.widgets.label("Press").size(.Sm).build(mut v, "press", t)
+        raikou.widgets.kbd("⌘").build(mut v, "command", t)
+        raikou.widgets.kbd("K").build(mut v, "k", t)
+        raikou.widgets.label("or run").size(.Sm).build(mut v, "or", t)
+        raikou.widgets.code("blood run").build(mut v, "inline", t)
+        raikou.widgets.code("--release").color(.Grape).build(mut v, "coloured", t)
+    }
+    raikou.widgets.code("let name = \"Ada\"\nlet born = 1815").block().build(mut v, "block", t)
+}

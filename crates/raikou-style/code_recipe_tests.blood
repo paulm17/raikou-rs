@@ -1,0 +1,25 @@
+namespace raikou.style.code_recipe_tests
+
+test "code is grey unless it is given a colour" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let plain = raikou.style.code_recipe(t, .None, false)
+        assert plain.label.color == .Some(t.text)
+        assert plain.frame.bg != .Some(t.bg)
+        let red = raikou.style.code_recipe(t, .Some(.Red), false)
+        assert red.frame.bg == .Some(t.tones(.Red).light) && red.label.color == .Some(t.tones(.Red).on_light)
+        assert plain.label.font.face == ui.FACE_MONO
+    }
+}
+
+test "a block has more room around it" {
+    let t = raikou.style.Theme.light()
+    assert raikou.style.code_recipe(t, .None, true).frame.pad.top > raikou.style.code_recipe(t, .None, false).frame.pad.top
+}
+
+test "a key is thicker at the bottom, and its text grows with its size" {
+    let t = raikou.style.Theme.dark()
+    let look = raikou.style.kbd_recipe(t, .Sm)
+    assert look.edge.pad.bottom > look.edge.pad.top
+    assert look.edge.bg != look.face.bg
+    assert raikou.style.kbd_recipe(t, .Xl).label.font.size_pt > look.label.font.size_pt
+}

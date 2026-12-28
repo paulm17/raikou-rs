@@ -302,6 +302,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 small_section(mut v, t)
                 raikou.widgets.divider().label("Text").build(mut v, "d0", t)
                 text_section(mut v, t)
+                raikou.widgets.divider().label("Code and Kbd").build(mut v, "d0-code", t)
+                code_section(mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
                 raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)

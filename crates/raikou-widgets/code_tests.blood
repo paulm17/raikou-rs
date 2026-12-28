@@ -1,0 +1,55 @@
+namespace raikou.widgets.code_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy)
+priv struct App {}
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.code("let x = 1").build(mut v, "inline", t)
+            raikou.widgets.code("one").block().build(mut v, "one", t)
+            raikou.widgets.code("one\ntwo\nthree").block().color(.Teal).build(mut v, "three", t)
+            raikou.widgets.kbd("Enter").build(mut v, "key", t)
+            raikou.widgets.kbd("Enter").size(.Xl).build(mut v, "big", t)
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn opened() -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(64, 400.0, 300.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(App {}, mut shell, ui.OutlineText {})
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, key: str) -> ui.Rect { w.rect_of(id(key)) ?? ui.Rect.zero() }
+
+test "inline code is as wide as its text, and a block fills its width" {
+    let w = opened()
+    assert rect(w, "inline").w < 200.0
+    assert rect(w, "one").w == 400.0
+}
+
+test "a block keeps its line breaks" {
+    let w = opened()
+    assert rect(w, "three").h > rect(w, "one").h * 1.7
+}
+
+test "a key grows with its size" {
+    let w = opened()
+    assert rect(w, "big").h > rect(w, "key").h
+    assert rect(w, "big").w > rect(w, "key").w
+}
+
+test "a screen reader hears the text of both" {
+    let w = opened()
+    assert w.a11y.speak(id("inline").child("text")).contains("let x = 1")
+    assert w.a11y.speak(id("key").child("face").child("label")).contains("Enter")
+}

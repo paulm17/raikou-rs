@@ -56,6 +56,9 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.divider().label("Divider").build(mut v, "divider", t)
     raikou.widgets.group().gap(.Xs).build(mut v, "display") { mut v =>
         raikou.widgets.icon("bell").label("Alerts").build(mut v, "icon", t)
+        raikou.widgets.code("let x = 1").build(mut v, "code", t)
+        raikou.widgets.code("let y = 2").color(.Teal).build(mut v, "code2", t)
+        raikou.widgets.kbd("Enter").build(mut v, "kbd", t)
         let looks: [raikou.style.BadgeVariant; 8] = [
             .Filled, .Light, .Outline, .Dot, .Transparent, .White, .Default, .Gradient { from: .Blue, to: .Cyan }
         ]
