@@ -1,0 +1,123 @@
+/// Tabs: titles that switch between panels. The app draws the open panel itself.
+namespace raikou.widgets
+
+pub struct Tab {
+    pub label: str
+    pub icon: str = ""
+    pub disabled: bool = false
+}
+
+pub fn tab(label: str) -> Tab { Tab { label: label.clone() } }
+
+/// An SF Symbol before the label.
+pub fn Tab.icon(move b: Tab, symbol: str) -> Tab { Tab { icon: symbol.clone(), ..b } }
+
+pub fn Tab.disabled(move b: Tab, disabled: bool) -> Tab { Tab { disabled, ..b } }
+
+pub struct Tabs {
+    pub items: Vec<Tab>
+    /// Index of the open tab.
+    pub active: u64
+    pub variant: raikou.style.TabsVariant = .Default
+    pub hue: raikou.style.Hue = .Primary
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub vertical: bool = false
+    pub grow: bool = false
+}
+
+pub fn tabs(move items: Vec<Tab>, active: u64) -> Tabs { Tabs { items: move items, active } }
+
+pub fn Tabs.variant(move b: Tabs, variant: raikou.style.TabsVariant) -> Tabs { Tabs { variant, ..b } }
+
+pub fn Tabs.color(move b: Tabs, hue: raikou.style.Hue) -> Tabs { Tabs { hue, ..b } }
+
+pub fn Tabs.radius(move b: Tabs, size: raikou.core.ControlSize) -> Tabs { Tabs { radius: .Some(size), ..b } }
+
+/// One above the other. Put the panel beside them in a horizontal Stack.
+pub fn Tabs.vertical(move b: Tabs) -> Tabs { Tabs { vertical: true, ..b } }
+
+/// Shares the whole width between the tabs.
+pub fn Tabs.grow(move b: Tabs) -> Tabs { Tabs { grow: true, ..b } }
+
+/// Moves the keyboard to `id`, or leaves it alone if `id` is none. Call it with the id that Tabs
+/// and Accordion send, so that their arrow keys work.
+pub fn move_focus<M>(id: ui.Id, mut cmds: ui.Cmds<M>) { if !id.is_none() { cmds.focus(id) } }
+
+/// The nearest index that `skip` doesn't rule out, going round at the ends.
+fn step_index(count: u64, from: u64, forward: bool, skip: |u64| -> bool) -> u64 {
+    let at = from
+    for _ in 0..count {
+        at = if forward { (at + 1) % count } else { (at + count - 1) % count }
+        if !skip(at) { return at }
+    }
+    from
+}
+
+/// `on_change` is given the index of the tab to open, and an id for `move_focus`.
+pub fn Tabs.build<M>(move b: Tabs, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |u64, ui.Id| -> M) {
+    let line = raikou.style.tabs_line(b.variant)
+    let line_st = v.style(ui.Style { bg: .Some(raikou.style.tabs_line_color(t)) })
+    let height = raikou.style.tab_height(b.variant)
+    let gap: f32 = if b.variant is .Pills { 6.0 } else { 0.0 }
+    let count = b.items.len()
+    let widest: f32 = 0.0
+    if b.vertical {
+        for i in 0..count {
+            let w = v.measure_text(b.items[i].label, ui.Font.sized(14.0, ui.FACE_REGULAR)) + 34.0 + line
+            let full = if b.items[i].icon.is_empty() { w } else { w + 26.0 }
+            if full > widest { widest = full }
+        }
+    }
+    let across: ui.Sizing = if b.vertical { .Fixed { pt: widest } } else { .Fill }
+    let root = v.open_stack(key, ui.Box { w: across, h: .Hug })
+    if line > 0.0 { edge_line(mut v, "line", b.vertical, line, 0.0, line_st) }
+    let list = if b.vertical { v.open_col("tabs", ui.Box { h: .Hug, gap }) } else { v.open_row("tabs", ui.Box { h: .Hug, gap }) }
+    let scope = v.scope_id()
+    for i in 0..count {
+        let item = b.items[i].clone()
+        let state = raikou.style.TabState { active: i == b.active, disabled: item.disabled }
+        let look = raikou.style.tab_recipe(t, b.variant, b.hue, b.radius, b.vertical, state)
+        let frame = v.style(look.frame)
+        let label_st = v.style(look.label)
+        let wide: ui.Sizing = if b.vertical || b.grow { .Fill } else { .Hug }
+        let box = v.open_stack("$i", ui.Box { w: wide, h: .Fixed(height), style: frame })
+        let content = v.open_row("content", ui.Box {
+            w: wide, h: .Fill, gap: 10.0, align: .Center, justify: if b.vertical { .Start } else { .Center }, pad: ui.Insets.xy(16.0, 0.0)
+        })
+        if !item.icon.is_empty() { icon(item.icon).points(16.0).ink(look.ink).build(mut v, "icon", t) }
+        v.text("label", item.label, label_st)
+        v.end(move content)
+        if state.active && line > 0.0 {
+            let bar = v.style(ui.Style { bg: .Some(look.bar) })
+            // The outline's border stays visible at both ends.
+            edge_line(mut v, "bar", b.vertical, line, if b.variant is .Outline { 1.0 } else { 0.0 }, bar)
+        }
+        v.end(move box)
+        v.on_click(on_change(i, ui.Id.none()))
+        v.describe(ui.SELECTABLE | (if state.active { ui.SELECTED } else { 0 }) | (if item.disabled { ui.DISABLED } else { 0 }), "")
+        if !item.disabled {
+            let next = step_index(count, i, true, { at => b.items[at].disabled })
+            let last = step_index(count, i, false, { at => b.items[at].disabled })
+            let first_of_all = step_index(count, count - 1, true, { at => b.items[at].disabled })
+            let last_of_all = step_index(count, 0, false, { at => b.items[at].disabled })
+            let (ahead, back): (ui.KeyIn, ui.KeyIn) = if b.vertical { (.Down, .Up) } else { (.Right, .Left) }
+            v.on_key(ahead, ui.Mods {}, on_change(next, scope.child("$next")))
+            v.on_key(back, ui.Mods {}, on_change(last, scope.child("$last")))
+            v.on_key(.Home, ui.Mods {}, on_change(first_of_all, scope.child("$first_of_all")))
+            v.on_key(.End, ui.Mods {}, on_change(last_of_all, scope.child("$last_of_all")))
+        }
+    }
+    v.end(move list)
+    v.end(move root)
+}
+
+/// A line along the bottom of the stack it is in, or down its right side.
+priv fn edge_line<M>(mut v: ui.View<M>, key: str, vertical: bool, thickness: f32, inset: f32, style: ui.StyleId) {
+    let pad = if vertical { ui.Insets.xy(0.0, inset) } else { ui.Insets.xy(inset, 0.0) }
+    let box = ui.Box { h: .Fill, justify: .End, pad }
+    let edge = if vertical { v.open_row(key, box) } else { v.open_col(key, box) }
+    v.decorative()
+    v.rect("line", if vertical { ui.Box { w: .Fixed(thickness), h: .Fill, style } } else { ui.Box { h: .Fixed(thickness), style } })
+    v.end(move edge)
+}

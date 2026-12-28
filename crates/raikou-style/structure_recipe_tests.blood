@@ -1,0 +1,30 @@
+namespace raikou.style.structure_recipe_tests
+
+test "the open tab stands out in every variant" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let on = raikou.style.TabState { active: true }
+        let accent = t.tones(.Primary)
+        assert raikou.style.tab_recipe(t, .Default, .Primary, .None, false, on).bar == accent.filled
+        let pill = raikou.style.tab_recipe(t, .Pills, .Primary, .None, false, on)
+        assert pill.frame.bg == .Some(accent.filled) && pill.ink == accent.on_filled
+        assert raikou.style.tab_recipe(t, .Outline, .Primary, .None, false, on).frame.border == .Some(t.border_subtle)
+        assert raikou.style.tab_recipe(t, .Default, .Primary, .None, false, raikou.style.TabState {}).bar == ui.Color.clear()
+    }
+}
+
+test "a disabled accordion heading is faded and doesn't react to the pointer" {
+    let t = raikou.style.Theme.light()
+    let look = raikou.style.accordion_item_recipe(t, .Default, .None, raikou.style.AccordionState { disabled: true })
+    assert look.header.opacity == 0.4 && look.header.hover_bg == .Some(ui.Color.clear())
+}
+
+test "a chosen row outranks a hovered one, which outranks a striped one" {
+    let t = raikou.style.Theme.dark()
+    let all = raikou.style.ListRowState { selected: true, hovered: true, striped: true }
+    let hovered = raikou.style.ListRowState { hovered: true, striped: true }
+    let striped = raikou.style.ListRowState { striped: true }
+    assert raikou.style.list_row_color(t, all) == t.tones(.Primary).light
+    assert raikou.style.list_row_color(t, hovered) == raikou.style.Palette.dark().shade(5)
+    assert raikou.style.list_row_color(t, striped) == raikou.style.Palette.dark().shade(6)
+    assert raikou.style.list_row_color(t, raikou.style.ListRowState {}) == ui.Color.clear()
+}

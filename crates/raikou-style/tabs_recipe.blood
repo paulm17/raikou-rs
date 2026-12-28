@@ -1,0 +1,60 @@
+/// How Tabs look.
+namespace raikou.style
+
+@derive(Copy, Eq, Show)
+pub enum TabsVariant {
+    /// A line under the tabs, thicker under the open one.
+    Default
+    /// The open tab is a box joined to the panel.
+    Outline
+    /// The open tab is filled.
+    Pills
+}
+
+@derive(Copy, Eq)
+pub struct TabState {
+    pub active: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub struct TabLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    pub ink: ui.Color
+    /// The line along the tab's edge, over the one that runs along all of them.
+    pub bar: ui.Color
+}
+
+/// Thickness of the line along the tabs.
+pub fn tabs_line(variant: TabsVariant) -> f32 { match variant { .Default => 2.0, .Outline => 1.0, .Pills => 0.0 } }
+
+pub fn tabs_line_color(t: Theme) -> ui.Color { t.border_subtle }
+
+pub fn tab_height(variant: TabsVariant) -> f32 { 34.0 + tabs_line(variant) }
+
+pub fn tab_recipe(
+    t: Theme, variant: TabsVariant, hue: Hue, radius: Option<raikou.core.ControlSize>, vertical: bool, state: TabState,
+) -> TabLook {
+    let clear = ui.Color.clear()
+    let tones = t.tones(hue)
+    let r = match radius { .Some(size) => size.radius(), .None => t.radius }
+    let pill = variant is .Pills
+    let ink = if pill && state.active { tones.on_filled } else { t.text }
+    let bg = if !state.active { clear } else if pill { tones.filled } else if variant is .Outline { t.bg } else { clear }
+    let over = if state.disabled || variant is .Outline || (pill && state.active) { bg } else { list_hover(t) }
+    let radii = if pill { ui.CornerRadii.new(r, r, r, r) }
+        else if vertical { ui.CornerRadii.new(r, 0.0, 0.0, r) }
+        else { ui.CornerRadii.new(r, r, 0.0, 0.0) }
+    let boxed = variant is .Outline && state.active
+    TabLook {
+        frame: ui.Style {
+            bg: .Some(bg), hover_bg: .Some(over), pressed_bg: .Some(over), radii: .Some(radii)
+            border: .Some(if boxed { t.border_subtle } else { clear }), border_w: if boxed { 1.0 } else { 0.0 }
+            opacity: if state.disabled { 0.5 } else { 1.0 }
+        }
+        label: text_style(ink, 14.0, 1.0, ui.FACE_REGULAR)
+        ink
+        bar: if !state.active { clear } else if variant is .Outline { t.bg } else if pill { clear } else { tones.filled }
+    }
+}

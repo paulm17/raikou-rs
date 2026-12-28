@@ -1,0 +1,63 @@
+/// How an Accordion looks.
+namespace raikou.style
+
+@derive(Copy, Eq, Show)
+pub enum AccordionVariant {
+    /// A line under each item.
+    Default
+    /// One outlined box around them all.
+    Contained
+    /// Open items are filled.
+    Filled
+    /// Every item is a card.
+    Separated
+}
+
+@derive(Copy, Eq)
+pub struct AccordionState {
+    pub open: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub struct AccordionLook {
+    pub item: ui.Style
+    pub header: ui.Style
+    pub label: ui.Style
+    pub ink: ui.Color
+}
+
+/// Around all the items. Only `.Contained` has a box.
+pub fn accordion_recipe(t: Theme, variant: AccordionVariant, radius: Option<raikou.core.ControlSize>) -> ui.Style {
+    if !(variant is .Contained) { return ui.Style {} }
+    let r = match radius { .Some(size) => size.radius(), .None => t.radius }
+    ui.Style { border: .Some(t.border_subtle), border_w: 1.0, radius: r, clip_children: true }
+}
+
+pub fn accordion_item_recipe(
+    t: Theme, variant: AccordionVariant, radius: Option<raikou.core.ControlSize>, state: AccordionState,
+) -> AccordionLook {
+    let clear = ui.Color.clear()
+    let r = match radius { .Some(size) => size.radius(), .None => t.radius }
+    let filled = list_hover(t)
+    let own_box = variant is .Filled | .Separated
+    let bg = match variant {
+        .Default => clear
+        .Contained | .Filled => if state.open { filled } else { clear }
+        .Separated => if state.open { t.bg } else { filled }
+    }
+    let over = if !state.disabled && (variant is .Default | .Contained) { filled } else { clear }
+    let outlined = variant is .Separated
+    AccordionLook {
+        item: ui.Style {
+            bg: .Some(bg), radius: if own_box { r } else { 0.0 }
+            border: .Some(if outlined && state.open { t.border_subtle } else { clear }), border_w: if outlined { 1.0 } else { 0.0 }
+        }
+        header: ui.Style {
+            bg: .Some(clear), hover_bg: .Some(over), pressed_bg: .Some(over), radius: if own_box { r } else { 0.0 }
+            opacity: if state.disabled { 0.4 } else { 1.0 }
+        }
+        label: text_style(t.text_bright, 16.0, 1.55, ui.FACE_REGULAR)
+        ink: t.text_bright
+    }
+}

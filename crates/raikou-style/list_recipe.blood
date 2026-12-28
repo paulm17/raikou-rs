@@ -1,0 +1,40 @@
+/// How the rows of a Table and a Tree look, and the scrollbar beside them.
+namespace raikou.style
+
+@derive(Copy, Eq)
+pub struct ListRowState {
+    pub selected: bool = false
+    pub hovered: bool = false
+    pub striped: bool = false
+}
+
+@derive(Eq)
+pub struct TableLook {
+    pub header: ui.Style
+    pub cell: ui.Style
+    pub line: ui.Color
+}
+
+/// Shade under the pointer, for things that sit straight on the page.
+pub fn list_hover(t: Theme) -> ui.Color {
+    match t.scheme { .Light => Palette.gray().shade(0), .Dark => Palette.dark().shade(6) }
+}
+
+pub fn list_row_color(t: Theme, state: ListRowState) -> ui.Color {
+    if state.selected { return t.tones(.Primary).light }
+    if state.hovered { return match t.scheme { .Light => Palette.gray().shade(1), .Dark => Palette.dark().shade(5) } }
+    if state.striped { list_hover(t) } else { ui.Color.clear() }
+}
+
+pub fn table_recipe(t: Theme) -> TableLook {
+    TableLook {
+        header: text_style(t.text, 14.0, 1.55, ui.FACE_BOLD)
+        cell: text_style(t.text, 14.0, 1.55, ui.FACE_REGULAR)
+        line: t.border_subtle
+    }
+}
+
+pub fn scrollbar_recipe(t: Theme, held: bool) -> ui.Style {
+    let ink = match t.scheme { .Light => ui.Color.from_rgb(0x000000, 1.0), .Dark => ui.Color.from_rgb(0xffffff, 1.0) }
+    ui.Style { bg: .Some(ink.with_alpha(if held { 0.5 } else { 0.4 })), radius: 4.0 }
+}

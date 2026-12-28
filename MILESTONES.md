@@ -8,6 +8,9 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| A table cell holds only text on one line, and all rows have the same height | Table, Tree | M7 |
+| A scrolling table or tree needs a fixed height | Table, Tree | M7 |
+| Every tab is a stop for the Tab key | Tabs | M7 |
 | The page can't be used while a popover or menu is open, and the first outside click only closes it | Popover, Select, menus | M6 |
 | Dropdowns and long menus scroll a row at a time, with no scrollbar | Select, Combobox, menus | M6 |
 | A panel stays where it opened if the window is resized | Everything that floats | M6 |
@@ -237,6 +240,36 @@ Commit `M6: Things that float`
 - A Combobox searches plain letters without regard to case, but accented letters must match exactly.
 - A popover opened by a screen reader's press goes to the middle of the window, because Blood doesn't say where the control is.
 - ActionIcon is now a single clickable box, so a trigger can be attached to it. Its look hasn't changed.
+
+## M7: Structured components
+
+Commit `M7: Structured components`
+
+**Added**
+- Tabs: three variants, vertical, icons, disabled tabs. The app draws the open panel.
+- Accordion: four variants, one or several items open.
+- Table: column widths and alignment, stripes, lines. `build` draws a small table whole; `build_scrolling` draws only the rows in view and lets one be chosen.
+- Tree: also draws only the rows in view.
+- `ListState`: scrolling, a draggable scrollbar, hover and arrow keys, shared by Table and Tree.
+- Two gallery sections. One has a 10,000-row table and a folder of 1,000 files.
+
+**Checked**
+- 123 tests. Check, lint and the layer check clean.
+- Arrow keys, Home and End in all four. Page Up and Page Down in Table and Tree.
+- The 10,000-row table, scrolled 13 rows further on every frame: about 4 ms per frame over 1,200 frames, for the whole gallery in both themes. A 120 Hz screen allows 8.3 ms.
+- Rendered in both themes and looked over.
+- Not checked by hand: how scrolling feels with a real trackpad or mouse.
+
+**Issues**
+- **Cells hold only text**, on one line. A cell can't hold a badge or a button yet.
+- **Rows all have the same height**, and a scrolling table or tree needs a fixed height in points.
+- **Every tab is a stop for the Tab key.** In Mantine only the open one is. Blood makes everything clickable a stop.
+- **Arrow keys need one line in the app**, `move_focus`, for Tabs and Accordion. Only the app can move the keyboard.
+- **A Tree takes a flat list** in reading order, each row with its depth, not nested nodes. If rows are added or removed, the app must update the open and chosen ones, which are kept by position.
+- Clicking a Tree row with children opens or closes it, as in Mantine.
+- Accordion panels open at once, without Mantine's animation. That belongs to M8.
+- A table's columns can't be sorted by clicking a heading. Mantine's can't either.
+- Screen readers say which row is chosen, but call a table a list.
 
 ## Checking a milestone
 

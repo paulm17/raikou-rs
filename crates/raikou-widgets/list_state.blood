@@ -1,0 +1,138 @@
+/// ListState: where a long list is scrolled and which row is chosen. Table and Tree share it, so
+/// the wheel, the scrollbar and the keyboard work the same in both.
+///
+/// Only the rows in view are drawn, so the number of rows doesn't affect the speed.
+namespace raikou.widgets
+
+/// The app keeps one per list and replaces it with each one it is sent.
+@derive(Copy, Eq)
+pub struct ListState {
+    pub selected: Option<u64> = .None
+    /// How far down the list is scrolled, in points.
+    offset: f64 = 0.0
+    hovered: Option<u64> = .None
+    /// Where on the scrollbar the pointer is holding it.
+    grip: Option<f32> = .None
+}
+
+/// Chooses a row, or none. Use `ListState.show` to scroll to it as well.
+pub fn ListState.select(s: ListState, row: Option<u64>) -> ListState { ListState { selected: row, ..s } }
+
+/// The size of a list. Every row has the same height.
+@derive(Copy, Eq)
+pub struct ListSize {
+    pub count: u64
+    pub row: f32
+    /// Height of the part that shows.
+    pub view: f32
+}
+
+/// Width of the strip where the scrollbar can be grabbed.
+priv const BAR_WIDTH: f32 = 12.0
+
+fn ListSize.most(z: ListSize) -> f64 {
+    let all = z.count.to_f64() * z.row.to_f64()
+    if all > z.view.to_f64() { all - z.view.to_f64() } else { 0.0 }
+}
+
+/// Scrolls to `offset`, or as near as the list allows.
+priv fn ListState.to(s: ListState, offset: f64, z: ListSize) -> ListState {
+    ListState { offset: if offset < 0.0 { 0.0 } else if offset > z.most() { z.most() } else { offset }, ..s }
+}
+
+/// Scrolls just far enough to bring `row` into view.
+pub fn ListState.show(s: ListState, row: u64, z: ListSize) -> ListState {
+    let top = row.to_f64() * z.row.to_f64()
+    let bottom = top + z.row.to_f64() - z.view.to_f64()
+    if top < s.offset { s.to(top, z) } else if bottom > s.offset { s.to(bottom, z) } else { s.to(s.offset, z) }
+}
+
+/// The row at `y` points below the top of the view.
+fn ListState.row_at(s: ListState, y: f32, z: ListSize) -> Option<u64> {
+    if y < 0.0 || y >= z.view { return .None }
+    let row = ((s.offset + y.to_f64()) / z.row.to_f64()).to_u64()
+    if row < z.count { .Some(row) } else { .None }
+}
+
+/// Top and height of the scrollbar's thumb, or none if everything fits.
+fn ListState.thumb(s: ListState, z: ListSize) -> Option<(f32, f32)> {
+    let most = z.most()
+    if most <= 0.0 { return .None }
+    let share = z.view.to_f64() / (most + z.view.to_f64()) * z.view.to_f64()
+    let height = if share < 24.0 { 24.0 } else { share }
+    .Some(((s.offset / most * (z.view.to_f64() - height)).to_f32(), height.to_f32()))
+}
+
+/// The state after an event, or none if the event isn't for the list.
+fn ListState.after(s: ListState, ev: ui.InputEvent, z: ListSize) -> Option<ListState> {
+    match ev.kind {
+        .Wheel { dy, .. } => {
+            let next = s.to(s.offset + dy.to_f64(), z)
+            // At either end, let whatever the list is in scroll instead.
+            if next.offset == s.offset { .None } else { .Some(ListState { hovered: next.row_at(ev.y, z), ..next }) }
+        }
+        .Down { button: .Left, .. } => {
+            if s.thumb(z) is .Some((top, height)) && ev.x >= ev.rect.w - BAR_WIDTH {
+                let on_thumb = ev.y >= top && ev.y < top + height
+                let held = ListState { grip: .Some(if on_thumb { ev.y - top } else { height / 2.0 }), hovered: .None, ..s }
+                return .Some(held.dragged(ev.y, z))
+            }
+            let row = s.row_at(ev.y, z)
+            .Some(if row is .Some(_) { ListState { selected: row, ..s } } else { s })
+        }
+        .Move => {
+            if s.grip is .Some(_) { return .Some(s.dragged(ev.y, z)) }
+            let row = s.row_at(ev.y, z)
+            if row == s.hovered { .None } else { .Some(ListState { hovered: row, ..s }) }
+        }
+        .Up { .. } | .Cancel => .Some(ListState { grip: .None, ..s })
+        .Leave => .Some(ListState { hovered: .None, ..s })
+        .Key { key, .. } if ev.mods == ui.Mods {} && z.count > 0 => {
+            let last = z.count - 1
+            let page = if z.view > z.row * 2.0 { (z.view / z.row).to_u64() - 1 } else { 1 }
+            let here = s.selected ?? 0
+            let fresh = s.selected.is_none()
+            let target: u64 = match key {
+                .Down => if fresh { 0 } else { here + 1 }
+                .Up => if fresh { last } else if here == 0 { 0 } else { here - 1 }
+                .PageDown => here + page
+                .PageUp => if here < page { 0 } else { here - page }
+                .Home => 0
+                .End => last
+                _ => return .None
+            }
+            let row = if target > last { last } else { target }
+            .Some(ListState { selected: .Some(row), hovered: .None, ..s }.show(row, z))
+        }
+        _ => .None
+    }
+}
+
+/// Scrolls so that the held point of the thumb is at `y`.
+priv fn ListState.dragged(s: ListState, y: f32, z: ListSize) -> ListState {
+    let .Some((_, height)) = s.thumb(z) else { return s }
+    let travel = z.view - height
+    if travel <= 0.0 { return s }
+    s.to(((y - (s.grip ?? 0.0)) / travel).to_f64() * z.most(), z)
+}
+
+/// Which rows `ui` must draw: those in view.
+fn ListState.window(s: ListState, z: ListSize) -> ui.ListAt {
+    let at = s.to(s.offset, z).offset
+    let first = (at / z.row.to_f64()).to_u64()
+    let end = first + (z.view / z.row).to_u64() + 2
+    ui.ListAt {
+        first, end: if end > z.count { z.count } else { end }, anchor: first
+        top: (first.to_f64() * z.row.to_f64() - at).to_f32(), sticky: .None, count: z.count
+    }
+}
+
+/// The scrollbar, over the right edge of the stack it is drawn in.
+fn draw_scrollbar<M>(mut v: ui.View<M>, s: ListState, z: ListSize, t: raikou.style.Theme) {
+    let .Some((top, height)) = s.to(s.offset, z).thumb(z) else { return }
+    let st = v.style(raikou.style.scrollbar_recipe(t, s.grip.is_some()))
+    let strip = v.open_col("scrollbar", ui.Box { h: .Fill, align: .End, pad: ui.Insets { top, right: 2.0 } })
+    v.decorative()
+    v.rect("thumb", ui.Box { w: .Fixed(8.0), h: .Fixed(height), style: st })
+    v.end(move strip)
+}

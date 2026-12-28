@@ -1,0 +1,156 @@
+/// Tree: a list whose rows open to show more rows, such as files in folders.
+/// Only the rows in view are drawn.
+namespace raikou.widgets
+
+/// A row of a Tree. List them in reading order: each row's children follow it, one level deeper.
+@derive(Eq)
+pub struct TreeNode {
+    pub label: str
+    /// 0 for the outermost rows.
+    pub depth: u64
+    pub icon: str = ""
+}
+
+pub fn tree_node(label: str, depth: u64) -> TreeNode { TreeNode { label: label.clone(), depth } }
+
+/// An SF Symbol before the label.
+pub fn TreeNode.icon(move b: TreeNode, symbol: str) -> TreeNode { TreeNode { icon: symbol.clone(), ..b } }
+
+/// The app keeps one per Tree and replaces it with each one it is sent.
+@derive(Eq)
+pub struct TreeState {
+    /// Index of the chosen node.
+    pub selected: Option<u64> = .None
+    /// Whether each node is open. Nodes past the end are closed.
+    opened: Vec<bool> = []
+    list: ListState = ListState {}
+}
+
+pub fn TreeState.is_open(s: TreeState, node: u64) -> bool { node < s.opened.len() && s.opened[node] }
+
+pub fn TreeState.set_open(mut s: TreeState, node: u64, open: bool) {
+    if node >= s.opened.len() {
+        let longer = Vec.filled<bool>(node + 1, false)
+        for i in 0..s.opened.len() { longer[i] = s.opened[i] }
+        s.opened = move longer
+    }
+    s.opened[node] = open
+}
+
+/// Opens every node, given how many there are.
+pub fn TreeState.open_all(mut s: TreeState, count: u64) { s.opened = Vec.filled<bool>(count, true) }
+
+pub fn TreeState.close_all(mut s: TreeState) { s.opened = [] }
+
+pub struct Tree {
+    /// What a screen reader calls it.
+    pub label: str
+    pub height: f32 = 320.0
+    pub row_height: f32 = 30.0
+}
+
+pub fn tree(label: str) -> Tree { Tree { label: label.clone() } }
+
+/// Height in points.
+pub fn Tree.height(move b: Tree, height: f32) -> Tree { Tree { height, ..b } }
+
+pub fn Tree.row_height(move b: Tree, height: f32) -> Tree { Tree { row_height: height, ..b } }
+
+fn has_children(nodes: [TreeNode], node: u64) -> bool { node + 1 < nodes.len() && nodes[node + 1].depth > nodes[node].depth }
+
+/// Indices of the nodes whose parents are all open.
+fn TreeState.rows(s: TreeState, nodes: [TreeNode]) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let shut: Option<u64> = .None
+    for i in 0..nodes.len() {
+        if shut is .Some(depth) {
+            if nodes[i].depth > depth { continue }
+            shut = .None
+        }
+        out.push(i)
+        if !s.is_open(i) { shut = .Some(nodes[i].depth) }
+    }
+    out
+}
+
+/// The list state with the chosen node as a row number.
+priv fn TreeState.as_list(s: TreeState, rows: Vec<u64>) -> ListState {
+    let at: Option<u64> = .None
+    if s.selected is .Some(node) { for i in 0..rows.len() { if rows[i] == node { at = .Some(i) } } }
+    s.list.select(at)
+}
+
+/// The state after an event, or none if the event isn't for the tree.
+fn TreeState.after(s: TreeState, nodes: [TreeNode], rows: Vec<u64>, ev: ui.InputEvent, z: ListSize) -> Option<TreeState> {
+    let list = s.as_list(rows)
+    let plain = ev.mods == ui.Mods {}
+    if ev.kind is .Key { key, .. } && plain && list.selected is .Some(at) {
+        let node = rows[at]
+        let parent = has_children(nodes, node)
+        let open = s.is_open(node)
+        if (key == .Enter || key == .Space) && parent { return .Some(s.toggled(node)) }
+        if key == .Right && parent && !open { return .Some(s.toggled(node)) }
+        if key == .Left && parent && open { return .Some(s.toggled(node)) }
+        if key == .Right { return if parent { .Some(s.moved(rows, at + 1, z)) } else { .Some(s.clone()) } }
+        if key == .Left {
+            let up = at
+            while up > 0 && nodes[rows[up]].depth >= nodes[node].depth { up -= 1 }
+            return .Some(if nodes[rows[up]].depth < nodes[node].depth { s.moved(rows, up, z) } else { s.clone() })
+        }
+    }
+    let .Some(next) = list.after(ev, z) else { return .None }
+    let out = TreeState { list: next, ..s.clone() }
+    if next.selected is .Some(at) { out.selected = .Some(rows[at]) }
+    // A press on a row also opens or closes it. Holding the scrollbar doesn't.
+    if ev.kind is .Down { .. } && next.grip.is_none() && list.row_at(ev.y, z) is .Some(at) && has_children(nodes, rows[at]) {
+        return .Some(out.toggled(rows[at]))
+    }
+    .Some(out)
+}
+
+priv fn TreeState.toggled(s: TreeState, node: u64) -> TreeState {
+    let next = s.clone()
+    next.set_open(node, !s.is_open(node))
+    next
+}
+
+priv fn TreeState.moved(s: TreeState, rows: Vec<u64>, at: u64, z: ListSize) -> TreeState {
+    TreeState { selected: .Some(rows[at]), list: s.list.show(at, z), ..s.clone() }
+}
+
+/// `on_change` is given the state to keep.
+pub fn Tree.build<M>(
+    move b: Tree, mut v: ui.View<M>, key: str, t: raikou.style.Theme, nodes: [TreeNode], s: TreeState, on_change: |move TreeState| -> M,
+) {
+    let rows = s.rows(nodes)
+    let z = ListSize { count: rows.len(), row: b.row_height, view: b.height }
+    let list_state = s.as_list(rows)
+    let at = list_state.window(z)
+    let label_st = v.style(raikou.style.table_recipe(t).cell)
+    let clip = v.style(ui.Style { clip_children: true })
+    let frame = v.open_stack(key, ui.Box { h: .Fixed(b.height), style: clip })
+    let list = v.open_list("rows", ui.Box { h: .Fill }, at)
+    for i in at.first..at.end {
+        let node = rows[i]
+        let state = raikou.style.ListRowState { selected: s.selected == .Some(node), hovered: list_state.hovered == .Some(i) }
+        let st = v.style(ui.Style { bg: .Some(raikou.style.list_row_color(t, state)), radius: 4.0 })
+        let indent = nodes[node].depth.to_f32() * 20.0
+        let row = v.open_row("$node", ui.Box { h: .Fixed(b.row_height), gap: 8.0, align: .Center, pad: ui.Insets { left: 8.0 + indent, right: 14.0 }, style: st })
+        let parent = has_children(nodes, node)
+        if parent {
+            icon(if s.is_open(node) { "chevron.down" } else { "chevron.right" }).points(12.0).ink(t.text_muted).build(mut v, "chevron", t)
+        } else { v.spacer("chevron", .Fixed { pt: 12.0 }, .Fixed { pt: 12.0 }) }
+        if !nodes[node].icon.is_empty() { icon(nodes[node].icon).points(16.0).build(mut v, "icon", t) }
+        one_line(mut v, nodes[node].label, 14.0, label_st)
+        v.end(move row)
+        v.describe(ui.SELECTABLE | (if state.selected { ui.SELECTED } else { 0 }) | (if parent && s.is_open(node) { ui.EXPANDED } else { 0 }), "")
+    }
+    v.end(move list)
+    draw_scrollbar(mut v, list_state, z, t)
+    v.end(move frame)
+    let chosen = if s.selected is .Some(node) && node < nodes.len() { ", ${nodes[node].label}" } else { "" }
+    v.describe(0, "${b.label}$chosen")
+    v.on_input { move ev =>
+        if s.after(nodes, rows, ev, z) is .Some(next) { ui.Reply.Send(on_change(next.clone())) } else { .Pass }
+    }
+}

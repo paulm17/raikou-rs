@@ -1,0 +1,300 @@
+/// Tests for Tabs, Accordion, Table and Tree, which share one test app.
+namespace raikou.widgets.structure_tests
+
+@derive(Eq)
+priv enum Msg {
+    Tab { index: u64, id: ui.Id }
+    Open { items: Vec<u64> }
+    Focus { id: ui.Id }
+    Rows { state: raikou.widgets.ListState }
+    Files { state: raikou.widgets.TreeState }
+}
+
+priv struct App {
+    tab: u64 = 0
+    vertical: bool = false
+    open: Vec<u64> = []
+    multiple: bool = false
+    count: u64 = 10000
+    rows: raikou.widgets.ListState = raikou.widgets.ListState {}
+    files: raikou.widgets.TreeState = raikou.widgets.TreeState {}
+    changes: u64 = 0
+}
+
+/// src (a, sub (deep), b), docs, end
+priv fn nodes() -> Vec<raikou.widgets.TreeNode> {
+    [
+        raikou.widgets.tree_node("src", 0), raikou.widgets.tree_node("a", 1), raikou.widgets.tree_node("sub", 1),
+        raikou.widgets.tree_node("deep", 2), raikou.widgets.tree_node("b", 1), raikou.widgets.tree_node("docs", 0),
+    ]
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { h: .Fill }) { mut v =>
+            let items: Vec<raikou.widgets.Tab> = [raikou.widgets.tab("One"), raikou.widgets.tab("Two").disabled(true), raikou.widgets.tab("Three")]
+            let tabs = raikou.widgets.tabs(move items, s.tab)
+            let shaped = if s.vertical { tabs.vertical() } else { tabs }
+            shaped.build(mut v, "tabs", t) { index, id => .Tab { index, id } }
+            let parts: Vec<raikou.widgets.AccordionItem> = [
+                raikou.widgets.accordion_item("First"), raikou.widgets.accordion_item("Second"), raikou.widgets.accordion_item("Off").disabled(true)
+            ]
+            let plain = raikou.widgets.accordion<Msg>(move parts, s.open)
+            let many = if s.multiple { plain.multiple() } else { plain }
+            many.on_change { move items => .Open { items } }.build(mut v, "faq", t, { id => .Focus { id } }) { mut v, i =>
+                raikou.widgets.label("Inside $i").build(mut v, "text", t)
+            }
+            raikou.widgets.table("People", [raikou.widgets.column("Name").width(100.0), raikou.widgets.column("Score").align(.End)], s.count)
+                .height(180.0).build_scrolling(mut v, "table", t, s.rows, { row, col => "r$row c$col" }) { state => .Rows { state } }
+            raikou.widgets.tree("Files").height(120.0).build(mut v, "tree", t, nodes(), s.files) { move state => .Files { state } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        s.changes += 1
+        match msg {
+            .Tab { index, id } => {
+                s.tab = index
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Open { items } => s.open = items.clone()
+            .Focus { id } => raikou.widgets.move_focus(id, mut cmds)
+            .Rows { state } => s.rows = state
+            .Files { state } => s.files = state.clone()
+        }
+    }
+}
+
+priv fn root() -> ui.Id { ui.Id.root().child("root") }
+
+priv fn tab(index: u64) -> ui.Id { root().child("tabs").child("tabs").child("$index") }
+
+priv fn header(index: u64) -> ui.Id { root().child("faq").child("$index").child("header") }
+
+priv fn body() -> ui.Id { root().child("table").child("body") }
+
+priv fn row(index: u64) -> ui.Id { body().child("rows").child("$index") }
+
+priv fn node(index: u64) -> ui.Id { root().child("tree").child("rows").child("$index") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(1024, 500.0, 800.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn shown(w: ui.Scene<Msg>, id: ui.Id) -> bool { w.slab.shown.find(id).is_some() }
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(ix) = w.slab.shown.find(id) else {
+        assert false
+        return ui.Rect.zero()
+    }
+    w.slab.shown.presented[ix]
+}
+
+priv fn send(mut w: ui.Scene<Msg>, mut app: App, ev: ui.Input) {
+    w.input(mut app, ev)
+    step(mut w, app)
+}
+
+priv fn click_at(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    send(mut w, mut app, .Move { x, y })
+    send(mut w, mut app, .Down { x, y })
+    send(mut w, mut app, .Up { x, y })
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    click_at(mut w, mut app, r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) { send(mut w, mut app, .Key { key }) }
+
+test "tabs open with a click, and the arrow keys move, skip disabled tabs and go round" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, tab(1))
+    assert app.tab == 0
+    click(mut w, mut app, tab(2))
+    assert app.tab == 2 && w.focused() == tab(2)
+    press(mut w, mut app, .Right)
+    assert app.tab == 0 && w.focused() == tab(0)
+    press(mut w, mut app, .Right)
+    assert app.tab == 2 && w.focused() == tab(2)
+    press(mut w, mut app, .Home)
+    assert app.tab == 0
+    press(mut w, mut app, .End)
+    assert app.tab == 2
+    assert w.a11y.speak(tab(2)) == "Three, button, selected"
+}
+
+test "vertical tabs use up and down" {
+    let app = App { vertical: true }
+    let w = opened(app)
+    assert rect(w, tab(2)).y > rect(w, tab(0)).y && rect(w, tab(2)).w == rect(w, tab(0)).w
+    click(mut w, mut app, tab(0))
+    press(mut w, mut app, .Right)
+    assert app.tab == 0
+    press(mut w, mut app, .Down)
+    assert app.tab == 2 && w.focused() == tab(2)
+}
+
+test "an accordion keeps one item open, or several if asked" {
+    let app = App {}
+    let w = opened(app)
+    let panel = root().child("faq").child("0").child("panel")
+    assert !shown(w, panel)
+    click(mut w, mut app, header(0))
+    assert app.open == [0] && shown(w, panel)
+    assert w.a11y.speak(header(0)) == "First, button, expanded"
+    click(mut w, mut app, header(1))
+    assert app.open == [1] && !shown(w, panel)
+    click(mut w, mut app, header(1))
+    assert app.open.is_empty()
+    app.multiple = true
+    step(mut w, app)
+    click(mut w, mut app, header(0))
+    click(mut w, mut app, header(1))
+    assert app.open == [0, 1]
+    click(mut w, mut app, header(2))
+    assert app.open == [0, 1]
+}
+
+test "arrow keys move between an accordion's headings without opening them" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, header(0))
+    press(mut w, mut app, .Down)
+    assert w.focused() == header(1) && app.open == [0]
+    press(mut w, mut app, .Down)
+    assert w.focused() == header(0)
+    press(mut w, mut app, .End)
+    press(mut w, mut app, .Enter)
+    assert app.open == [1]
+}
+
+test "a table of 10,000 rows draws only what shows" {
+    let app = App {}
+    let w = opened(app)
+    assert shown(w, row(0)) && shown(w, row(5)) && !shown(w, row(12))
+    let r = rect(w, body())
+    send(mut w, mut app, .Wheel { x: r.x + 20.0, y: r.y + 20.0, dy: 100.0 })
+    assert rect(w, row(3)).y == r.y + 8.0
+    press(mut w, mut app, .Tab)
+    click_at(mut w, mut app, r.x + 20.0, r.y + 10.0)
+    assert app.rows.selected == .Some(3)
+    press(mut w, mut app, .End)
+    assert app.rows.selected == .Some(9999)
+    let last = rect(w, row(9999))
+    assert (last.y + last.h - r.y - r.h).abs() < 0.1
+    assert !shown(w, row(9990))
+    press(mut w, mut app, .PageUp)
+    assert app.rows.selected == .Some(9995)
+    press(mut w, mut app, .Down)
+    assert app.rows.selected == .Some(9996)
+    press(mut w, mut app, .Home)
+    assert app.rows.selected == .Some(0) && rect(w, row(0)).y == r.y
+    assert w.a11y.speak(body()).contains("People, r0 c0")
+    assert w.a11y.speak(row(0)).contains("1 of 10000")
+}
+
+test "the scrollbar can be dragged, and lets go" {
+    let app = App {}
+    let w = opened(app)
+    let r = rect(w, body())
+    let x = r.x + r.w - 5.0
+    send(mut w, mut app, .Move { x, y: r.y + 5.0 })
+    send(mut w, mut app, .Down { x, y: r.y + 5.0 })
+    assert app.rows.selected.is_none()
+    send(mut w, mut app, .Move { x: x - 100.0, y: r.y + 83.0 })
+    assert shown(w, row(5000))
+    send(mut w, mut app, .Move { x, y: r.y + 900.0 })
+    assert shown(w, row(9999))
+    send(mut w, mut app, .Up { x, y: r.y + 900.0 })
+    send(mut w, mut app, .Move { x, y: r.y + 5.0 })
+    assert shown(w, row(9999))
+}
+
+test "a short or shrunken list needs no scrollbar and stays in range" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, body())
+    press(mut w, mut app, .End)
+    app.count = 3
+    step(mut w, app)
+    assert shown(w, row(0)) && shown(w, row(2))
+    assert !shown(w, body().child("scrollbar"))
+    app.count = 0
+    step(mut w, app)
+    press(mut w, mut app, .Down)
+    assert !shown(w, row(0))
+}
+
+test "a wheel at the end of a list is left for whatever is around it" {
+    let app = App {}
+    let w = opened(app)
+    let r = rect(w, body())
+    send(mut w, mut app, .Move { x: r.x + 20.0, y: r.y + 20.0 })
+    let before = app.changes
+    send(mut w, mut app, .Wheel { x: r.x + 20.0, y: r.y + 20.0, dy: -50.0 })
+    assert app.changes == before
+}
+
+test "a tree opens and closes with a click" {
+    let app = App {}
+    let w = opened(app)
+    assert shown(w, node(0)) && shown(w, node(5)) && !shown(w, node(1))
+    click(mut w, mut app, node(0))
+    assert app.files.selected == .Some(0)
+    assert shown(w, node(1)) && shown(w, node(4)) && !shown(w, node(3))
+    assert w.a11y.speak(node(0)).contains("expanded")
+    click(mut w, mut app, node(1))
+    assert app.files.selected == .Some(1)
+    click(mut w, mut app, node(0))
+    assert !shown(w, node(1))
+}
+
+test "the arrow keys walk through a tree" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, node(5))
+    press(mut w, mut app, .Up)
+    assert app.files.selected == .Some(0)
+    press(mut w, mut app, .Right)
+    press(mut w, mut app, .Right)
+    assert app.files.selected == .Some(1)
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Right)
+    press(mut w, mut app, .Right)
+    assert app.files.selected == .Some(3)
+    press(mut w, mut app, .Left)
+    assert app.files.selected == .Some(2)
+    press(mut w, mut app, .Left)
+    assert !app.files.is_open(2)
+    press(mut w, mut app, .Left)
+    assert app.files.selected == .Some(0)
+    press(mut w, mut app, .End)
+    assert app.files.selected == .Some(5)
+    press(mut w, mut app, .PageUp)
+    assert app.files.selected == .Some(1)
+    press(mut w, mut app, .Home)
+    press(mut w, mut app, .Enter)
+    assert !app.files.is_open(0)
+}
+
+test "keyboard focus stays in the list while its rows come and go" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, body())
+    for _ in 0..30 { press(mut w, mut app, .Down) }
+    assert w.focused() == body()
+    assert app.rows.selected == .Some(32)
+}

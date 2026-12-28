@@ -1,0 +1,150 @@
+/// Table: rows of text under a heading for each column.
+///
+/// `build` draws every row. For a long table use `build_scrolling`, which draws only what shows.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum ColumnAlign { Start, Center, End }
+
+pub struct Column {
+    pub title: str
+    /// `.Fill` shares the space left. `.Hug` isn't possible, and acts as `.Fill`.
+    pub width: raikou.core.Length = .Fill
+    pub align: ColumnAlign = .Start
+}
+
+pub fn column(title: str) -> Column { Column { title: title.clone() } }
+
+/// Width in points.
+pub fn Column.width(move b: Column, width: f32) -> Column { Column { width: .Fixed(width), ..b } }
+
+pub fn Column.align(move b: Column, align: ColumnAlign) -> Column { Column { align, ..b } }
+
+pub struct Table {
+    /// What a screen reader calls it.
+    pub label: str
+    pub columns: Vec<Column>
+    pub rows: u64
+    pub height: f32 = 320.0
+    pub row_height: f32 = 36.0
+    pub striped: bool = false
+    pub border: bool = false
+    pub column_lines: bool = false
+    pub row_lines: bool = true
+    /// Keeps the last column clear of the scrollbar.
+    bar_room: f32 = 0.0
+}
+
+pub fn table(label: str, move columns: Vec<Column>, rows: u64) -> Table { Table { label: label.clone(), columns: move columns, rows } }
+
+/// Height in points of the scrolling part, without the headings. Only for `build_scrolling`.
+pub fn Table.height(move b: Table, height: f32) -> Table { Table { height, ..b } }
+
+pub fn Table.row_height(move b: Table, height: f32) -> Table { Table { row_height: height, ..b } }
+
+/// Shades every other row.
+pub fn Table.striped(move b: Table) -> Table { Table { striped: true, ..b } }
+
+/// An outline around the whole table.
+pub fn Table.border(move b: Table) -> Table { Table { border: true, ..b } }
+
+pub fn Table.column_lines(move b: Table) -> Table { Table { column_lines: true, ..b } }
+
+/// Lines between rows. On unless turned off.
+pub fn Table.row_lines(move b: Table, on: bool) -> Table { Table { row_lines: on, ..b } }
+
+/// `cell` returns the text for a row and column, both counted from 0.
+pub fn Table.build<M>(move b: Table, mut v: ui.View<M>, key: str, t: raikou.style.Theme, cell: |u64, u64| -> str) {
+    let look = raikou.style.table_recipe(t)
+    let root = open_table(b, mut v, key, t, look)
+    for row in 0..b.rows {
+        let state = raikou.style.ListRowState { striped: b.striped && row % 2 == 0 }
+        table_row(b, mut v, row, t, look, state, row + 1 < b.rows, cell)
+    }
+    v.end(move root)
+}
+
+/// Draws only the rows in view, and lets the user choose one. `on_change` is given the state to
+/// keep, whose `selected` is the chosen row.
+pub fn Table.build_scrolling<M>(
+    move b: Table,
+    mut v: ui.View<M>,
+    key: str,
+    t: raikou.style.Theme,
+    s: ListState,
+    cell: |u64, u64| -> str,
+    on_change: |ListState| -> M,
+) {
+    let look = raikou.style.table_recipe(t)
+    let z = ListSize { count: b.rows, row: b.row_height, view: b.height }
+    if z.most() > 0.0 { b.bar_room = 8.0 }
+    let root = open_table(b, mut v, key, t, look)
+    let at = s.window(z)
+    let frame = v.open_stack("body", ui.Box { h: .Fixed(b.height) })
+    let list = v.open_list("rows", ui.Box { h: .Fill }, at)
+    for row in at.first..at.end {
+        let state = raikou.style.ListRowState {
+            striped: b.striped && row % 2 == 0, selected: s.selected == .Some(row), hovered: s.hovered == .Some(row)
+        }
+        table_row(b, mut v, row, t, look, state, row + 1 < b.rows, cell)
+        v.describe(ui.SELECTABLE | (if state.selected { ui.SELECTED } else { 0 }), "")
+    }
+    v.end(move list)
+    draw_scrollbar(mut v, s, z, t)
+    v.end(move frame)
+    let chosen = if s.selected is .Some(row) && row < b.rows && b.columns.len() > 0 { ", ${cell(row, 0)}" } else { "" }
+    v.describe(0, "${b.label}$chosen")
+    v.on_input { move ev =>
+        if s.after(ev, z) is .Some(next) { ui.Reply.Send(on_change(next)) } else { .Pass }
+    }
+    v.end(move root)
+}
+
+/// Starts the table and draws its headings.
+priv fn open_table<M>(b: Table, mut v: ui.View<M>, key: str, t: raikou.style.Theme, look: raikou.style.TableLook) -> ui.Group {
+    let st = v.style(ui.Style { border: .Some(look.line), border_w: if b.border { 1.0 } else { 0.0 }, radius: 0.0, clip_children: true })
+    let root = v.open_col(key, ui.Box { h: .Hug, style: st })
+    let header_st = v.style(look.header)
+    let line = v.style(ui.Style { bg: .Some(look.line) })
+    let head = v.open_row("head", ui.Box { h: .Fixed(b.row_height) })
+    for c in 0..b.columns.len() { table_cell(b, mut v, c, b.columns[c].title, header_st, line) }
+    v.end(move head)
+    v.rect("head line", ui.Box { h: .Fixed(1.0), style: line })
+    v.decorative()
+    root
+}
+
+priv fn table_row<M>(
+    b: Table, mut v: ui.View<M>, row: u64, t: raikou.style.Theme, look: raikou.style.TableLook,
+    state: raikou.style.ListRowState, line_below: bool, cell: |u64, u64| -> str,
+) {
+    let st = v.style(ui.Style { bg: .Some(raikou.style.list_row_color(t, state)) })
+    let cell_st = v.style(look.cell)
+    let line = v.style(ui.Style { bg: .Some(look.line) })
+    let box = v.open_col("$row", ui.Box { h: .Fixed(b.row_height), style: st })
+    let cells = v.open_row("cells", ui.Box { h: .Fill })
+    for c in 0..b.columns.len() { table_cell(b, mut v, c, cell(row, c), cell_st, line) }
+    v.end(move cells)
+    if b.row_lines && line_below {
+        v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+        v.decorative()
+    }
+    v.end(move box)
+}
+
+priv fn table_cell<M>(b: Table, mut v: ui.View<M>, c: u64, text: str, style: ui.StyleId, line: ui.StyleId) {
+    if b.column_lines && c > 0 {
+        v.rect("line$c", ui.Box { w: .Fixed(1.0), h: .Fill, style: line })
+        v.decorative()
+    }
+    let width: ui.Sizing = match b.columns[c].width { .Fixed { pt } => .Fixed { pt }, _ => .Fill }
+    let right = if c + 1 == b.columns.len() { 10.0 + b.bar_room } else { 10.0 }
+    let pad = ui.Insets { left: 10.0, right, top: 0.0, bottom: 0.0 }
+    let box = v.open_row("$c", ui.Box { w: width, h: .Fill, align: .Center, pad })
+    let clip = v.style(ui.Style { clip_children: true })
+    let justify: ui.Justify = match b.columns[c].align { .Start => .Start, .Center => .Center, .End => .End }
+    let one = v.open_row("line", ui.Box { h: .Fixed(14.0 * 1.55), align: .Center, justify, style: clip })
+    v.text("text", text, style)
+    v.end(move one)
+    v.end(move box)
+}

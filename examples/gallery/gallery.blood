@@ -13,6 +13,12 @@ pub enum Msg {
     Fill { change: FormChange }
     /// Something floating over the light or dark page changed.
     Float { dark: bool, change: raikou.widgets.OverlayChange<Msg> }
+    ShowTab { index: u64, id: ui.Id }
+    OpenItems { items: Vec<u64> }
+    /// An arrow key moved the keyboard to another heading.
+    Focus { id: ui.Id }
+    Rows { state: raikou.widgets.ListState }
+    Files { state: raikou.widgets.TreeState }
     PickSize { option: u64 }
     PickCountry { option: u64 }
     Did { what: str }
@@ -66,6 +72,10 @@ pub struct State {
     pub dark: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("dark floats")
     pub size: Option<u64> = .Some(1)
     pub country: Option<u64> = .None
+    pub tab: u64 = 0
+    pub open_items: Vec<u64> = [0]
+    pub rows: raikou.widgets.ListState = raikou.widgets.ListState {}
+    pub files: raikou.widgets.TreeState = raikou.widgets.TreeState {}
     /// The last menu item picked.
     pub did: str = "nothing yet"
     pub form: Form = Form {}
@@ -120,6 +130,14 @@ priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.w
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Float { dark, change } => if dark { s.dark.apply(change, mut cmds) } else { s.light.apply(change, mut cmds) }
+        .ShowTab { index, id } => {
+            s.tab = index
+            raikou.widgets.move_focus(id, mut cmds)
+        }
+        .OpenItems { items } => s.open_items = move items
+        .Focus { id } => raikou.widgets.move_focus(id, mut cmds)
+        .Rows { state } => s.rows = state
+        .Files { state } => s.files = move state
         .PickSize { option } => s.size = .Some(option)
         .PickCountry { option } => s.country = .Some(option)
         .Did { what } => s.did = move what
@@ -154,6 +172,10 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
         v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                list_section(s, mut v, t)
+                raikou.widgets.divider().label("Tabs and Accordion").build(mut v, "d-7", t)
+                panel_section(s, mut v, t)
+                raikou.widgets.divider().label("Things that float").build(mut v, "d-6", t)
                 float_section(s, mut v, t, o)
                 raikou.widgets.divider().label("A form").build(mut v, "d-5", t)
                 form_section(s.form, mut v, t)
@@ -175,6 +197,89 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 raikou.widgets.divider().label("Image").label_position(.Right).build(mut v, "d3", t)
                 image_section(s, mut v, t)
             }
+        }
+    }
+}
+
+pub const PEOPLE: u64 = 10000
+
+priv const FIRST_NAMES: [str; 8] = ["Ada", "Grace", "Alan", "Katherine", "Edsger", "Barbara", "Donald", "Radia"]
+priv const LAST_NAMES: [str; 7] = ["Lovelace", "Hopper", "Turing", "Johnson", "Dijkstra", "Liskov", "Perlman"]
+
+/// Text for one cell of the 10,000-row table.
+priv fn person(row: u64, col: u64) -> str {
+    match col {
+        0 => "${row + 1}"
+        1 => "${FIRST_NAMES[row % 8]} ${LAST_NAMES[row / 8 % 7]}"
+        _ => "${(row * 7919) % 1000}"
+    }
+}
+
+/// Files for the sample tree: a small project and a folder with 1,000 pictures.
+priv fn sample_files() -> Vec<raikou.widgets.TreeNode> {
+    let out: Vec<raikou.widgets.TreeNode> = [
+        raikou.widgets.tree_node("raikou", 0).icon("folder")
+        raikou.widgets.tree_node("crates", 1).icon("folder")
+        raikou.widgets.tree_node("raikou-widgets", 2).icon("folder")
+        raikou.widgets.tree_node("button.blood", 3).icon("doc")
+        raikou.widgets.tree_node("tree.blood", 3).icon("doc")
+        raikou.widgets.tree_node("README.md", 1).icon("doc")
+        raikou.widgets.tree_node("Pictures", 0).icon("folder")
+    ]
+    for i in 1..=1000 { out.push(raikou.widgets.tree_node("Picture $i", 1).icon("photo")) }
+    out
+}
+
+priv fn list_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Sm).build(mut v, "lists") { mut v =>
+        let columns: Vec<raikou.widgets.Column> = [
+            raikou.widgets.column("#").width(64.0), raikou.widgets.column("Name"), raikou.widgets.column("Score").width(90.0).align(.End)
+        ]
+        raikou.widgets.table("People", move columns, PEOPLE).striped().border().height(216.0)
+            .build_scrolling(mut v, "people", t, s.rows, person) { state => .Rows { state } }
+        raikou.widgets.tree("Files").height(180.0).build(mut v, "files", t, sample_files(), s.files) { move state => .Files { state } }
+        let sizes: Vec<raikou.widgets.Column> = [raikou.widgets.column("Size"), raikou.widgets.column("Height").align(.Center), raikou.widgets.column("Text").align(.End)]
+        raikou.widgets.table("Sizes", move sizes, 3).column_lines().border().build(mut v, "small", t) { row, col =>
+            let size = [raikou.core.ControlSize.Xs, .Sm, .Md][row]
+            if col == 0 { ["Xs", "Sm", "Md"][row].clone() } else if col == 1 { "${size.height().to_u64()}" } else { "${size.font_size().to_u64()}" }
+        }
+    }
+}
+
+priv fn sample_tabs() -> Vec<raikou.widgets.Tab> {
+    [
+        raikou.widgets.tab("Gallery").icon("photo"), raikou.widgets.tab("Messages").icon("bubble.left")
+        raikou.widgets.tab("Settings").icon("gearshape"), raikou.widgets.tab("Off").disabled(true)
+    ]
+}
+
+priv fn sample_items() -> Vec<raikou.widgets.AccordionItem> {
+    [
+        raikou.widgets.accordion_item("What is raikou?").icon("questionmark.circle")
+        raikou.widgets.accordion_item("Can I use it in my own app?")
+        raikou.widgets.accordion_item("A disabled heading").disabled(true)
+    ]
+}
+
+priv fn panel_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let panels: [str; 4] = ["The gallery panel", "The messages panel", "The settings panel", ""]
+    let looks: [raikou.style.TabsVariant; 3] = [.Default, .Outline, .Pills]
+    let kinds: [raikou.style.AccordionVariant; 4] = [.Default, .Contained, .Filled, .Separated]
+    raikou.widgets.stack().gap(.Md).build(mut v, "panels") { mut v =>
+        for i in 0..3 {
+            raikou.widgets.tabs(sample_tabs(), s.tab).variant(looks[i]).build(mut v, "tabs$i", t) { index, id => .ShowTab { index, id } }
+        }
+        raikou.widgets.label(panels[s.tab]).size(.Sm).build(mut v, "panel", t)
+        raikou.widgets.stack().horizontal().gap(.Md).build(mut v, "beside") { mut v =>
+            raikou.widgets.tabs(sample_tabs(), s.tab).vertical().color(.Teal).build(mut v, "side", t) { index, id => .ShowTab { index, id } }
+            raikou.widgets.label(panels[s.tab]).size(.Sm).build(mut v, "panel", t)
+        }
+        for k in 0..4 {
+            raikou.widgets.accordion<Msg>(sample_items(), s.open_items).variant(kinds[k]).multiple()
+                .on_change { move items => .OpenItems { items } }.build(mut v, "faq$k", t, { id => .Focus { id } }) { mut v, i =>
+                    raikou.widgets.label(if i == 0 { "A set of interface parts for Blood apps." } else { "Yes. It is a library of its own." })
+                        .size(.Sm).build(mut v, "text", t)
+                }
         }
     }
 }

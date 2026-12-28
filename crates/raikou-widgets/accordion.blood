@@ -1,0 +1,121 @@
+/// Accordion: headings that open to show more. The app keeps which are open.
+namespace raikou.widgets
+
+pub struct AccordionItem {
+    pub label: str
+    pub icon: str = ""
+    pub disabled: bool = false
+}
+
+pub fn accordion_item(label: str) -> AccordionItem { AccordionItem { label: label.clone() } }
+
+/// An SF Symbol before the label.
+pub fn AccordionItem.icon(move b: AccordionItem, symbol: str) -> AccordionItem { AccordionItem { icon: symbol.clone(), ..b } }
+
+pub fn AccordionItem.disabled(move b: AccordionItem, disabled: bool) -> AccordionItem { AccordionItem { disabled, ..b } }
+
+pub struct Accordion<M> {
+    pub items: Vec<AccordionItem>
+    /// Indices of the open items.
+    pub open: Vec<u64>
+    pub multiple: bool = false
+    pub variant: raikou.style.AccordionVariant = .Default
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub chevron_left: bool = false
+    /// The message for each item, in order. Empty until `on_change`.
+    pub clicks: Vec<M> = []
+}
+
+pub fn accordion<M>(move items: Vec<AccordionItem>, open: [u64]) -> Accordion<M> {
+    let owned: Vec<u64> = []
+    for i in 0..open.len() { owned.push(open[i]) }
+    Accordion { items: move items, open: move owned }
+}
+
+/// Lets several items stay open. Call it before `on_change`.
+pub fn Accordion.multiple<M>(move b: Accordion<M>) -> Accordion<M> { Accordion { multiple: true, ..b } }
+
+pub fn Accordion.variant<M>(move b: Accordion<M>, variant: raikou.style.AccordionVariant) -> Accordion<M> { Accordion { variant, ..b } }
+
+pub fn Accordion.radius<M>(move b: Accordion<M>, size: raikou.core.ControlSize) -> Accordion<M> { Accordion { radius: .Some(size), ..b } }
+
+/// Puts the arrow before the label.
+pub fn Accordion.chevron_left<M>(move b: Accordion<M>) -> Accordion<M> { Accordion { chevron_left: true, ..b } }
+
+/// `message` is given the indices that should be open next.
+pub fn Accordion.on_change<M: std.Storable>(move b: Accordion<M>, message: |move Vec<u64>| -> M) -> Accordion<M> {
+    let clicks: Vec<M> = []
+    for i in 0..b.items.len() { clicks.push(message(b.after(i))) }
+    Accordion { clicks: move clicks, ..b }
+}
+
+/// What is open after a press on item `index`.
+priv fn Accordion.after<M>(b: Accordion<M>, index: u64) -> Vec<u64> {
+    let next: Vec<u64> = []
+    if b.multiple { for i in 0..b.open.len() { if b.open[i] != index { next.push(b.open[i]) } } }
+    if !b.open.contains(index) { next.push(index) }
+    next
+}
+
+/// `on_move` is given an id for `move_focus` when an arrow key is pressed on a heading. `body`
+/// draws what is inside the item with the given index, and is called only for open ones.
+pub fn Accordion.build<M: std.Clone>(
+    move b: Accordion<M>,
+    mut v: ui.View<M>,
+    key: str,
+    t: raikou.style.Theme,
+    on_move: |ui.Id| -> M,
+    body: |mut ui.View<M>, u64| -> (),
+) {
+    let st = v.style(raikou.style.accordion_recipe(t, b.variant, b.radius))
+    let root = v.open_col(key, ui.Box { h: .Hug, gap: if b.variant is .Separated { 16.0 } else { 0.0 }, style: st })
+    let scope = v.scope_id()
+    let count = b.items.len()
+    let line_st = v.style(ui.Style { bg: .Some(t.border_subtle) })
+    for i in 0..count {
+        let item = b.items[i].clone()
+        let open = b.open.contains(i)
+        let look = raikou.style.accordion_item_recipe(t, b.variant, b.radius, raikou.style.AccordionState { open, disabled: item.disabled })
+        let item_st = v.style(look.item)
+        let header_st = v.style(look.header)
+        let label_st = v.style(look.label)
+        let box = v.open_col("$i", ui.Box { h: .Hug, style: item_st })
+        let header = v.open_row("header", ui.Box { h: .Hug, gap: 12.0, align: .Center, pad: ui.Insets.xy(16.0, 12.0), style: header_st })
+        if b.chevron_left { chevron(mut v, open, look.ink) }
+        if !item.icon.is_empty() { icon(item.icon).points(18.0).ink(look.ink).build(mut v, "icon", t) }
+        v.text_box("label", item.label, .Fill, .Hug, label_st)
+        if !b.chevron_left { chevron(mut v, open, look.ink) }
+        v.end(move header)
+        if b.clicks.get_cloned(i) is .Some(msg) { v.on_click(move msg) }
+        v.describe((if open { ui.EXPANDED } else { 0 }) | (if item.disabled { ui.DISABLED } else { 0 }), "")
+        if !item.disabled {
+            let next = step_index(count, i, true, { at => b.items[at].disabled })
+            let last = step_index(count, i, false, { at => b.items[at].disabled })
+            let first_of_all = step_index(count, count - 1, true, { at => b.items[at].disabled })
+            let last_of_all = step_index(count, 0, false, { at => b.items[at].disabled })
+            v.on_key(.Down, ui.Mods {}, on_move(scope.child("$next").child("header")))
+            v.on_key(.Up, ui.Mods {}, on_move(scope.child("$last").child("header")))
+            v.on_key(.Home, ui.Mods {}, on_move(scope.child("$first_of_all").child("header")))
+            v.on_key(.End, ui.Mods {}, on_move(scope.child("$last_of_all").child("header")))
+        }
+        if open {
+            let panel = v.open_col("panel", ui.Box { h: .Hug, pad: ui.Insets { left: 16.0, top: 5.0, right: 16.0, bottom: 16.0 } })
+            body(mut v, i)
+            v.end(move panel)
+        }
+        v.end(move box)
+        if b.variant is .Default || (b.variant is .Contained && i + 1 < count) {
+            v.rect("line$i", ui.Box { h: .Fixed(1.0), style: line_st })
+            v.decorative()
+        }
+    }
+    v.end(move root)
+}
+
+/// Points down, and turns over while open.
+priv fn chevron<M>(mut v: ui.View<M>, open: bool, ink: ui.Color) {
+    let st = v.style(ui.Style { color: .Some(ink) })
+    v.icon_styled("chevron", if open { "chevron.up" } else { "chevron.down" }, ui.Size { w: 15.0, h: 15.0 }, ui.IconSpec {}, st)
+    v.decorative()
+}
