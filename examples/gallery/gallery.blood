@@ -262,6 +262,11 @@ priv fn list_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.table("People", move columns, PEOPLE).striped().border().height(216.0)
             .build_scrolling(mut v, "people", t, s.rows, person) { state => .Rows { state } }
         raikou.widgets.tree("Files").height(180.0).build(mut v, "files", t, sample_files(), s.files) { move state => .Files { state } }
+        raikou.widgets.tree("Files with sizes").height(120.0).row_height(36.0).build_content(mut v, "content", t, sample_files(), s.files, { mut v, node =>
+            raikou.widgets.theme_icon("doc").variant(.Light).size(.Sm).build(mut v, "icon", t)
+            raikou.widgets.label(sample_files()[node].label).size(.Sm).truncate().build(mut v, "name", t)
+            raikou.widgets.badge("${node * 3 + 1} kB").variant(.Default).size(.Sm).build(mut v, "size", t)
+        }) { move state => .Files { state } }
         let sizes: Vec<raikou.widgets.Column> = [raikou.widgets.column("Size"), raikou.widgets.column("Height").align(.Center), raikou.widgets.column("Text").align(.End)]
         raikou.widgets.table("Sizes", move sizes, 3).column_lines().border().build(mut v, "small", t) { row, col =>
             let size = [raikou.core.ControlSize.Xs, .Sm, .Md][row]

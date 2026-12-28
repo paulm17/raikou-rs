@@ -11,6 +11,8 @@ priv enum Msg {
 }
 
 priv struct App {
+    /// The tree draws its own row content.
+    custom: bool = false
     tab: u64 = 0
     vertical: bool = false
     open: Vec<u64> = []
@@ -47,7 +49,13 @@ impl ui.App<Msg> for App {
             }
             raikou.widgets.table("People", [raikou.widgets.column("Name").width(100.0), raikou.widgets.column("Score").align(.End)], s.count)
                 .height(180.0).build_scrolling(mut v, "table", t, s.rows, { row, col => "r$row c$col" }) { state => .Rows { state } }
-            raikou.widgets.tree("Files").height(120.0).build(mut v, "tree", t, nodes(), s.files) { move state => .Files { state } }
+            let files = raikou.widgets.tree("Files").height(120.0)
+            if s.custom {
+                files.build_content(mut v, "tree", t, nodes(), s.files, { mut v, node =>
+                    raikou.widgets.badge("Node $node").build(mut v, "badge", t)
+                    raikou.widgets.box().width(.Fixed(10.0)).height(.Fixed(90.0)).build(mut v, "tall") { mut _v => }
+                }) { move state => .Files { state } }
+            } else { files.build(mut v, "tree", t, nodes(), s.files) { move state => .Files { state } } }
         }
     }
     fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
@@ -266,8 +274,19 @@ test "a tree opens and closes with a click" {
     assert !shown(w, node(1))
 }
 
-test "the arrow keys walk through a tree" {
-    let app = App {}
+test "the arrow keys walk through a tree" { walk_tree(App {}) }
+
+test "a tree with its own row content works the same, and keeps its row height" {
+    walk_tree(App { custom: true })
+    let app = App { custom: true }
+    let w = opened(app)
+    assert rect(w, node(0)).h == 30.0 && rect(w, node(5)).y - rect(w, node(0)).y == 30.0
+    assert shown(w, node(0).child("content").child("badge"))
+    click(mut w, mut app, node(0))
+    assert app.files.is_open(0) && w.a11y.speak(node(0)).contains("expanded")
+}
+
+priv fn walk_tree(move app: App) {
     let w = opened(app)
     click(mut w, mut app, node(5))
     press(mut w, mut app, .Up)

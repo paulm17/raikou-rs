@@ -2,6 +2,7 @@ namespace playground.tree_panel
 
 pub struct State {
     pub icons: bool = true
+    pub content: bool = false
     pub colored: bool = true
     pub row_height: f32 = 30.0
     pub height: f32 = 240.0
@@ -20,6 +21,7 @@ pub enum Msg {
     Files { state: raikou.widgets.TreeState }
     Icons { on: bool }
     Colored { on: bool }
+    Content { on: bool }
     RowHeight { value: f32 }
     Height { value: f32 }
 }
@@ -39,11 +41,16 @@ impl raikou.playground.Panel<Msg> for State {
             if s.icons && s.colored { node = node.color(if symbol == "folder" { .Blue } else { .Teal }) }
             files.push(move node)
         }
-        raikou.widgets.tree("Files").height(s.height).row_height(s.row_height)
-            .build(mut v, "files", t, files, s.files) { move state => .Files { state } }
+        let b = raikou.widgets.tree("Files").height(s.height).row_height(s.row_height)
+        if s.content {
+            b.build_content(mut v, "files", t, files, s.files, { mut v, node =>
+                raikou.widgets.badge(files[node].label).variant(.Dot).build(mut v, "badge", t)
+            }) { move state => .Files { state } }
+        } else { b.build(mut v, "files", t, files, s.files) { move state => .Files { state } } }
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Your own row content", s.content).on_change { on => .Content { on } }.build(mut v, "content", t)
         raikou.widgets.switch<Msg>("Icons", s.icons).on_change { on => .Icons { on } }.build(mut v, "icons", t)
         raikou.widgets.switch<Msg>("Colored icons", s.colored).disabled(!s.icons).on_change { on => .Colored { on } }.build(mut v, "colored", t)
         raikou.playground.number_control(mut v, "row_height", t, "Row height", s.row_height, raikou.playground.Range { min: 24.0, max: 44.0, step: 2.0 }) { value => Msg.RowHeight { value } }
@@ -57,6 +64,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Files { state } => s.files = state
             .Icons { on } => s.icons = on
             .Colored { on } => s.colored = on
+            .Content { on } => s.content = on
             .RowHeight { value } => s.row_height = value
             .Height { value } => s.height = value
         }
@@ -70,12 +78,15 @@ impl raikou.playground.Panel<Msg> for State {
             let color = if !s.icons || !s.colored { "" } else if symbol == "folder" { ".color(.Blue)" } else { ".color(.Teal)" }
             c = c.line("raikou.widgets.tree_node(\"$name\", $depth)$icon$color")
         }
-        c.below("]").below("raikou.widgets.tree(\"Files\")").option(true, "height", raikou.playground.number(s.height))
+        let tree = c.below("]").below("raikou.widgets.tree(\"Files\")").option(true, "height", raikou.playground.number(s.height))
             .option(s.row_height != 30.0, "row_height", raikou.playground.number(s.row_height))
-            .line(".build(mut v, \"files\", t, files, s.files) { move state => .Files { state } }").done()
+        if !s.content { return tree.line(".build(mut v, \"files\", t, files, s.files) { move state => .Files { state } }").done() }
+        tree.line(".build_content(mut v, \"files\", t, files, s.files, { mut v, node =>")
+            .line("    raikou.widgets.badge(files[node].label).variant(.Dot).build(mut v, \"badge\", t)")
+            .line("}) { move state => .Files { state } }").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { icons: true, colored: false, row_height: 40.0, height: 180.0 } }
+    fn changed(_s: State) -> State { State { icons: true, colored: false, row_height: 40.0, height: 180.0, content: true } }
 }
