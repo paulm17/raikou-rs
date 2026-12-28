@@ -1,0 +1,125 @@
+/// DateInput: a TextInput for a date, typed as `YYYY-MM-DD`. There is no calendar.
+///
+/// It takes only digits and dashes, and says so when no such day exists. Leaving the field fills in
+/// what is clear, so `2024-2-9` becomes `2024-02-09`, and empties it if part of the date is missing.
+/// Read the text with `raikou.core.parse_date`.
+namespace raikou.widgets
+
+pub struct DateInput<M> {
+    pub field: TextInput<M>
+    /// Shown under the field when no such day exists.
+    pub invalid: str = "There is no such date"
+}
+
+pub fn date_input<M>(label: str, text: str) -> DateInput<M> {
+    DateInput { field: text_input<M>(label, text).placeholder("YYYY-MM-DD") }
+}
+
+/// The message for a day that doesn't exist, such as February 30.
+pub fn DateInput.invalid<M>(move b: DateInput<M>, message: str) -> DateInput<M> { DateInput { invalid: message.clone(), ..b } }
+
+/// Hides the label but keeps it for screen readers.
+pub fn DateInput.hide_label<M>(move b: DateInput<M>) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.hide_label(), invalid }
+}
+
+/// Text under the label, for more detail.
+pub fn DateInput.description<M>(move b: DateInput<M>, description: str) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.description(description), invalid }
+}
+
+/// The app's own error, such as a date that is too late. It replaces `invalid`.
+pub fn DateInput.error<M>(move b: DateInput<M>, error: str) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.error(error), invalid }
+}
+
+/// Faint text shown while the field is empty.
+pub fn DateInput.placeholder<M>(move b: DateInput<M>, placeholder: str) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.placeholder(placeholder), invalid }
+}
+
+/// Adds a star to the label. Checking that there is a date is up to the app.
+pub fn DateInput.required<M>(move b: DateInput<M>) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.required(), invalid }
+}
+
+/// An SF Symbol before the text.
+pub fn DateInput.left_icon<M>(move b: DateInput<M>, symbol: str) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.left_icon(symbol), invalid }
+}
+
+/// An SF Symbol at the right end of the field.
+pub fn DateInput.right_icon<M>(move b: DateInput<M>, symbol: str) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.right_icon(symbol), invalid }
+}
+
+pub fn DateInput.variant<M>(move b: DateInput<M>, variant: raikou.style.FieldVariant) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.variant(variant), invalid }
+}
+
+pub fn DateInput.size<M>(move b: DateInput<M>, size: raikou.core.ControlSize) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.size(size), invalid }
+}
+
+pub fn DateInput.radius<M>(move b: DateInput<M>, size: raikou.core.ControlSize) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.radius(size), invalid }
+}
+
+pub fn DateInput.width<M>(move b: DateInput<M>, width: raikou.core.Length) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.width(width), invalid }
+}
+
+pub fn DateInput.disabled<M>(move b: DateInput<M>, disabled: bool) -> DateInput<M> {
+    let DateInput { field, invalid } = move b
+    DateInput { field: field.disabled(disabled), invalid }
+}
+
+/// `on_change` is given the new text and returns what to send.
+pub fn DateInput.build<M>(move b: DateInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |move str| -> M) {
+    let DateInput { field, invalid } = move b
+    let (plain, text) = field.into_frame()
+    let error = if plain.error.is_empty() && is_wrong_date(text) { move invalid } else { plain.error.clone() }
+    let frame = FieldFrame { error, ..plain }
+    let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
+    // A character that can't be part of a date is refused by sending the old text back.
+    v.field("input", open.name, text, open.spec) { move next =>
+        on_change(if could_be_date(next) { move next } else { text.clone() })
+    }
+    if frame.disabled {
+        v.describe(ui.DISABLED, "")
+    } else {
+        v.on_input { move ev =>
+            if !(ev.kind is .Blur) { return .Pass }
+            let next = raikou.core.complete_date(text) ?? ""
+            if next == text { .Pass } else { ui.Reply.Send(on_change(move next)) }
+        }
+    }
+    close_field(frame, mut v, move open)
+}
+
+priv fn could_be_date(text: str) -> bool {
+    if text.len() > 10 { return false }
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c != '-' && (c < '0' || c > '9') { return false }
+    }
+    true
+}
+
+/// Whether the text is a whole date, but one that doesn't exist. Shorter text may still be on its
+/// way to one.
+fn is_wrong_date(text: str) -> bool {
+    let whole = text.len() == 10 || (text.len() == 8 && !text.contains("-"))
+    whole && raikou.core.parse_date(raikou.core.complete_date(text) ?? "").is_none()
+}

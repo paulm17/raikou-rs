@@ -9,6 +9,7 @@ struct FieldFrame {
     error: str = ""
     placeholder: str = ""
     left_icon: str = ""
+    right_icon: str = ""
     required: bool = false
     disabled: bool = false
     variant: raikou.style.FieldVariant = .Default
@@ -52,9 +53,10 @@ fn open_field<M>(f: FieldFrame, mut v: ui.View<M>, key: str, t: raikou.style.The
     let control = v.open_stack("control", ui.Box { h: .Fixed(height) })
     let edge = raikou.style.field_padding(f.size)
     let left = if f.left_icon.is_empty() { edge } else { height - 2.0 }
+    let keep = if right > 0.0 { right } else if f.right_icon.is_empty() { edge } else { height - 2.0 }
     // The caret is as tall as the space inside the padding, so leave it one line.
     let above = (height - f.size.font_size() * 1.55) / 2.0
-    let pad = ui.Insets { left, top: above, right: if right > edge { right } else { edge }, bottom: above }
+    let pad = ui.Insets { left, top: above, right: if keep > edge { keep } else { edge }, bottom: above }
     let style = v.style(ui.Style { pad, ..look.input })
     OpenField {
         root: move root, control: move control
@@ -67,13 +69,11 @@ fn open_field<M>(f: FieldFrame, mut v: ui.View<M>, key: str, t: raikou.style.The
 /// Draws what sits on top of the field, then the error under it.
 fn close_field<M>(f: FieldFrame, mut v: ui.View<M>, move open: OpenField) {
     let OpenField { root, control, look, left, empty, .. } = move open
-    if !f.left_icon.is_empty() {
-        let icon = v.open_row("icon", ui.Box { w: .Fixed(left), h: .Fill, align: .Center, justify: .Center })
-        v.decorative()
-        let st = v.style(ui.Style { color: .Some(look.ink) })
-        let side = f.size.icon_size()
-        v.icon_styled("symbol", f.left_icon, ui.Size { w: side, h: side }, ui.IconSpec {}, st)
-        v.end(move icon)
+    if !f.left_icon.is_empty() { field_icon(mut v, "icon", f.left_icon, f.size, left, look.ink) }
+    if !f.right_icon.is_empty() {
+        let side = v.open_row("right", ui.Box { h: .Fill, justify: .End })
+        field_icon(mut v, "icon", f.right_icon, f.size, f.size.height() - 2.0, look.ink)
+        v.end(move side)
     }
     if empty && !f.placeholder.is_empty() {
         let hint = v.open_row("hint", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { left } })
@@ -85,6 +85,15 @@ fn close_field<M>(f: FieldFrame, mut v: ui.View<M>, move open: OpenField) {
     v.end(move control)
     field_note(mut v, "error", f.error, look.error)
     v.end(move root)
+}
+
+priv fn field_icon<M>(mut v: ui.View<M>, key: str, symbol: str, size: raikou.core.ControlSize, width: f32, ink: ui.Color) {
+    let icon = v.open_row(key, ui.Box { w: .Fixed(width), h: .Fill, align: .Center, justify: .Center })
+    v.decorative()
+    let st = v.style(ui.Style { color: .Some(ink) })
+    let side = size.icon_size()
+    v.icon_styled("symbol", symbol, ui.Size { w: side, h: side }, ui.IconSpec {}, st)
+    v.end(move icon)
 }
 
 priv fn field_note<M>(mut v: ui.View<M>, key: str, words: str, look: ui.Style) {

@@ -39,6 +39,7 @@ pub enum FormChange {
     Name { text: str }
     Email { text: str }
     Guests { text: str }
+    Born { text: str }
     Volume { value: f32 }
     Agree { on: bool }
     Submit
@@ -48,6 +49,7 @@ pub struct Form {
     pub name: str = ""
     pub email: str = ""
     pub guests: str = "2"
+    pub born: str = "1815-12-10"
     pub volume: f32 = 40.0
     pub agree: bool = false
     /// The Send button has been pressed since the last change.
@@ -170,6 +172,7 @@ priv fn fill(mut f: Form, move change: FormChange) {
     match move change {
         .Name { text } => f.name = move text
         .Email { text } => f.email = move text
+        .Born { text } => f.born = move text
         .Guests { text } => f.guests = move text
         .Volume { value } => f.volume = value
         .Agree { on } => f.agree = on
@@ -364,6 +367,8 @@ priv fn form_section(f: Form, mut v: ui.View<Msg>, t: raikou.style.Theme) {
             .build(mut v, "name", t) { move text => .Fill { change: .Name { text } } }
         raikou.widgets.text_input<Msg>("Email", f.email).placeholder("ada@example.com").required().description("We only write once")
             .error(f.email_error()).build(mut v, "email", t) { move text => .Fill { change: .Email { text } } }
+        raikou.widgets.date_input<Msg>("Date of birth", f.born).left_icon("calendar")
+            .build(mut v, "born", t) { move text => .Fill { change: .Born { text } } }
         raikou.widgets.step_input<Msg>("Guests", f.guests).min(0.0).max(20.0)
             .build(mut v, "guests", t) { move text => .Fill { change: .Guests { text } } }
         raikou.widgets.label("Music volume: ${f.volume.to_u64()}").size(.Sm).build(mut v, "volume label", t)
@@ -394,6 +399,9 @@ priv fn field_section(f: Form, mut v: ui.View<Msg>, t: raikou.style.Theme) {
             .build(mut v, "bare", t) { move text => .Fill { change: .Name { text } } }
         raikou.widgets.text_input<Msg>("Disabled", "Can't be changed").hide_label().disabled(true)
             .build(mut v, "off", t) { move _text => .Clicked }
+        raikou.widgets.text_input<Msg>("Member number", "4711").description("Read-only").right_icon("lock").read_only(true)
+            .build(mut v, "fixed", t) { move _text => .Clicked }
+        raikou.widgets.date_input<Msg>("No such day", "2023-02-29").build(mut v, "wrong date", t) { move _text => .Clicked }
         raikou.widgets.text_input<Msg>("Wrong", "not an address").radius(.Xl).error("An email address needs an @")
             .build(mut v, "wrong", t) { move _text => .Clicked }
         for i in 0..5 {

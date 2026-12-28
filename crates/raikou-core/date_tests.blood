@@ -1,0 +1,22 @@
+namespace raikou.core.date_tests
+
+test "only days that exist are dates" {
+    assert raikou.core.parse_date("2024-02-29") == .Some(raikou.core.Date { year: 2024, month: 2, day: 29 })
+    assert raikou.core.parse_date("2000-02-29").is_some()
+    for text in ["2023-02-29", "1900-02-29", "2024-13-01", "2024-00-10", "2024-04-31", "2024-01-00", "0000-01-01", "2024-1-1", "2024/01/01", "20240101", "2024-0a-01", ""] {
+        assert raikou.core.parse_date(text).is_none()
+    }
+}
+
+test "a date is written the way it is read" {
+    let d = raikou.core.Date { year: 33, month: 4, day: 5 }
+    assert d.to_text() == "0033-04-05"
+    assert raikou.core.parse_date(d.to_text()) == .Some(d)
+}
+
+test "dashes and zeros are filled in, but not missing parts" {
+    assert raikou.core.complete_date("20240209") == .Some("2024-02-09")
+    assert raikou.core.complete_date("2024-2-9") == .Some("2024-02-09")
+    assert raikou.core.complete_date("2024-2-30") == .Some("2024-02-30")
+    for text in ["2024", "2024-2", "2024-2-", "24-2-9", "2024--9", ""] { assert raikou.core.complete_date(text).is_none() }
+}

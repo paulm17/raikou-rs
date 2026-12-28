@@ -1,0 +1,70 @@
+/// A calendar date, and how one is typed: `YYYY-MM-DD`.
+namespace raikou.core
+
+@derive(Copy, Eq, Show)
+pub struct Date {
+    pub year: u64
+    /// 1 to 12.
+    pub month: u64
+    pub day: u64
+}
+
+/// Reads `YYYY-MM-DD`. `.None` if the text is anything else, or no such day exists.
+pub fn parse_date(text: str) -> Option<Date> {
+    if text.len() != 10 || text.byte(4) != '-' || text.byte(7) != '-' { return .None }
+    let year = digits(text[0..4]) ?? 0
+    let month = digits(text[5..7]) ?? 0
+    let day = digits(text[8..10]) ?? 0
+    let date = Date { year, month, day }
+    if date.is_real() { .Some(date) } else { .None }
+}
+
+/// Whether the day exists. Years start at 1.
+pub fn Date.is_real(d: Date) -> bool {
+    d.year >= 1 && d.year <= 9999 && d.month >= 1 && d.month <= 12 && d.day >= 1 && d.day <= days_in_month(d.year, d.month)
+}
+
+/// The date as `YYYY-MM-DD`.
+pub fn Date.to_text(d: Date) -> str { "${padded(d.year, 4)}-${padded(d.month, 2)}-${padded(d.day, 2)}" }
+
+pub fn days_in_month(year: u64, month: u64) -> u64 {
+    match month {
+        2 => if (year % 4 == 0 && year % 100 != 0) || year % 400 == 0 { 29 } else { 28 }
+        4 => 30
+        6 => 30
+        9 => 30
+        11 => 30
+        _ => 31
+    }
+}
+
+/// `text` with its dashes and zeros filled in: `20240209` and `2024-2-9` become `2024-02-09`.
+/// The day may not exist. `.None` if a part is missing.
+pub fn complete_date(text: str) -> Option<str> {
+    let parts: Vec<str> = if text.len() == 8 && digits(text).is_some() {
+        [text[0..4].clone(), text[4..6].clone(), text[6..8].clone()]
+    } else { text.split("-") }
+    if parts.len() != 3 || parts[0].len() != 4 || parts[1].len() > 2 || parts[2].len() > 2 { return .None }
+    let .Some(year) = digits(parts[0]) else { return .None }
+    let .Some(month) = digits(parts[1]) else { return .None }
+    let .Some(day) = digits(parts[2]) else { return .None }
+    .Some(Date { year, month, day }.to_text())
+}
+
+/// The number that `text` spells. `.None` if it is empty or has anything but digits.
+priv fn digits(text: str) -> Option<u64> {
+    if text.is_empty() { return .None }
+    let n: u64 = 0
+    for i in 0..text.len() {
+        let c = text.byte(i)
+        if c < '0' || c > '9' { return .None }
+        n = n * 10 + (c - '0').to_u64()
+    }
+    .Some(n)
+}
+
+priv fn padded(n: u64, width: u64) -> str {
+    let out = "$n"
+    while out.len() < width { out = "0$out" }
+    out
+}

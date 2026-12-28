@@ -9,9 +9,11 @@ pub struct State {
     pub description: str = "Input description"
     pub error: str = ""
     pub with_icon: bool = false
+    pub with_right_icon: bool = false
     pub size: raikou.core.ControlSize = .Sm
     pub radius: raikou.core.ControlSize = .Md
     pub required: bool = false
+    pub read_only: bool = false
     pub disabled: bool = false
     pub text: str = ""
 }
@@ -25,9 +27,11 @@ pub enum Msg {
     Description { text: str }
     Error { text: str }
     WithIcon { on: bool }
+    WithRightIcon { on: bool }
     Size { value: raikou.core.ControlSize }
     Radius { value: raikou.core.ControlSize }
     Required { on: bool }
+    ReadOnly { on: bool }
     Disabled { on: bool }
 }
 
@@ -35,8 +39,9 @@ impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         let b = raikou.widgets.text_input<Msg>(s.label, s.text)
             .variant(s.variant).placeholder(s.placeholder).description(s.description).error(s.error).size(s.size)
-            .radius(s.radius).disabled(s.disabled)
+            .radius(s.radius).read_only(s.read_only).disabled(s.disabled)
         if s.with_icon { b = b.left_icon("person") }
+        if s.with_right_icon { b = b.right_icon("checkmark") }
         if s.required { b = b.required() }
         b.build(mut v, "name", t) { move text => .Typed { text } }
     }
@@ -48,9 +53,11 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.widgets.text_input<Msg>("Description", s.description).build(mut v, "description", t) { move text => .Description { text } }
         raikou.widgets.text_input<Msg>("Error", s.error).build(mut v, "error", t) { move text => .Error { text } }
         raikou.widgets.switch<Msg>("Left icon", s.with_icon).on_change { on => .WithIcon { on } }.build(mut v, "with_icon", t)
+        raikou.widgets.switch<Msg>("Right icon", s.with_right_icon).on_change { on => .WithRightIcon { on } }.build(mut v, "with_right_icon", t)
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
+        raikou.widgets.switch<Msg>("Read-only", s.read_only).on_change { on => .ReadOnly { on } }.build(mut v, "read_only", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
     }
 
@@ -68,9 +75,11 @@ impl raikou.playground.Panel<Msg> for State {
             .Description { text } => s.description = text
             .Error { text } => s.error = text
             .WithIcon { on } => s.with_icon = on
+            .WithRightIcon { on } => s.with_right_icon = on
             .Size { value } => s.size = value
             .Radius { value } => s.radius = value
             .Required { on } => s.required = on
+            .ReadOnly { on } => s.read_only = on
             .Disabled { on } => s.disabled = on
         }
     }
@@ -82,14 +91,16 @@ impl raikou.playground.Panel<Msg> for State {
             .words(!s.description.is_empty(), "description", s.description)
             .words(!s.error.is_empty(), "error", s.error)
             .option(s.with_icon, "left_icon", "\"person\"")
+            .option(s.with_right_icon, "right_icon", "\"checkmark\"")
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
             .option(s.required, "required", "")
+            .option(s.read_only, "read_only", "true")
             .option(s.disabled, "disabled", "true")
             .line(".build(mut v, \"name\", t) { move text => .Typed { text } }").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", with_icon: true, size: .Lg, radius: .Xl, required: true, disabled: true } }
+    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", with_icon: true, size: .Lg, radius: .Xl, required: true, disabled: true, with_right_icon: true, read_only: true } }
 }

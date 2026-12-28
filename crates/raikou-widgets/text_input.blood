@@ -9,6 +9,8 @@ pub struct TextInput<M> {
     pub error: str = ""
     pub placeholder: str = ""
     pub left_icon: str = ""
+    pub right_icon: str = ""
+    pub read_only: bool = false
     pub required: bool = false
     pub disabled: bool = false
     pub variant: raikou.style.FieldVariant = .Default
@@ -50,6 +52,17 @@ pub fn TextInput.left_icon<M>(move b: TextInput<M>, symbol: str) -> TextInput<M>
     TextInput { left_icon: symbol.clone(), ..b }
 }
 
+/// An SF Symbol at the right end of the field.
+pub fn TextInput.right_icon<M>(move b: TextInput<M>, symbol: str) -> TextInput<M> {
+    TextInput { right_icon: symbol.clone(), ..b }
+}
+
+/// Shows the text without letting it be changed. The field still takes the keyboard, so a screen
+/// reader can read it. `ui` doesn't let the text of such a field be selected.
+pub fn TextInput.read_only<M>(move b: TextInput<M>, read_only: bool) -> TextInput<M> {
+    TextInput { read_only, ..b }
+}
+
 pub fn TextInput.variant<M>(move b: TextInput<M>, variant: raikou.style.FieldVariant) -> TextInput<M> {
     TextInput { variant, ..b }
 }
@@ -72,10 +85,22 @@ pub fn TextInput.disabled<M>(move b: TextInput<M>, disabled: bool) -> TextInput<
 
 /// `on_change` is given the new text and returns what to send.
 pub fn TextInput.build<M>(move b: TextInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |move str| -> M) {
-    let TextInput { label, text, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width } = move b
-    let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width }
+    let read_only = b.read_only
+    let (frame, text) = b.into_frame()
     let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
-    v.field("input", open.name, text, open.spec, on_change)
-    if disabled { v.describe(ui.DISABLED, "") }
+    if read_only {
+        let shown = ui.TextField {}
+        shown.set(text)
+        shown.read_only = true
+        // `ui` never calls this for a read-only field.
+        v.text_field("input", open.name, shown, open.spec) { move _change => on_change(text.clone()) }
+    } else { v.field("input", open.name, text, open.spec, on_change) }
+    if frame.disabled { v.describe(ui.DISABLED, "") }
     close_field(frame, mut v, move open)
+}
+
+/// The frame around the field, and the text in it.
+fn TextInput.into_frame<M>(move b: TextInput<M>) -> (FieldFrame, str) {
+    let TextInput { label, text, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, .. } = move b
+    (FieldFrame { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width }, text)
 }
