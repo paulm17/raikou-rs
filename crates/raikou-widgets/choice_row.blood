@@ -46,7 +46,7 @@ fn open_choice<M>(
                 .Toggle => v.describe_switch(on)
                 .Radio => v.describe_radio(on)
             }
-            v.describe(if row.disabled { ui.DISABLED } else { 0 }, if row.mixed { "mixed" } else { "" })
+            v.describe(if row.disabled { ui.DISABLED } else { 0 }, if row.mixed { "mixed" } else { radio_words(kind, on) })
         }
         .None => {
             v.row("action", ui.Box { h: .Fill, style: st }) { mut _v => }
@@ -58,6 +58,11 @@ fn open_choice<M>(
     v.decorative()
     if row.label_left { choice_label(row, mut v, t) }
     OpenChoice { root: move root, control: move control, face: move face, action }
+}
+
+/// On a Mac, `ui` tells VoiceOver that a radio button is a plain group, so its state is said in words.
+priv fn radio_words(kind: ChoiceKind, on: bool) -> str {
+    match kind { .Toggle => "", .Radio => if on { "selected" } else { "not selected" } }
 }
 
 /// Adds the text around the control. `control_width` lines the description up with the label.

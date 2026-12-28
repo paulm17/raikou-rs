@@ -8,6 +8,7 @@ Package {
         Dep { name: "ui.app", source: .Blood, allow_ffi: true }
         Dep { name: "raikou.core" }
         Dep { name: "raikou.style" }
+        Dep { name: "raikou.system", allow_ffi: true }
         Dep { name: "raikou.widgets" }
     ]
 }

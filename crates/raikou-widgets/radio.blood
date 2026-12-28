@@ -46,10 +46,10 @@ pub fn Radio.build<M>(move b: Radio<M>, mut v: ui.View<M>, key: str, t: raikou.s
     let dot = raikou.style.radio_dot_size(size)
     let row = ChoiceRow { label, description, error, size, label_left, disabled }
     let open = open_choice(row, mut v, key, t, .Radio, selected, move click)
-    let frame = v.style(ui.Style { focus_for: open.action, ..look.frame })
+    let frame = v.style(ui.Style { focus_for: open.action, transition: .Curve(motion.INSTANT.enter), ..look.frame })
     v.row("circle", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
         if selected {
-            let st = v.style(ui.Style { bg: .Some(look.ink), radius: dot / 2.0 })
+            let st = v.style(ui.Style { bg: .Some(look.ink), radius: dot / 2.0, fade_enter: true, fade_exit: true, transition: .Curve(motion.INSTANT.enter) })
             v.row("dot", ui.Box { w: .Fixed(dot), h: .Fixed(dot), style: st }) { mut _v => }
         }
     }

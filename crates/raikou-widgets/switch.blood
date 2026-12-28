@@ -61,7 +61,7 @@ pub fn Switch.build<M>(move b: Switch<M>, mut v: ui.View<M>, key: str, t: raikou
     let words = if checked { move on_label } else { move off_label }
     let row = ChoiceRow { label, description, error, size, label_left, disabled }
     let open = open_choice(row, mut v, key, t, .Toggle, checked, move click)
-    let track = v.style(ui.Style { focus_for: open.action, ..look.track })
+    let track = v.style(ui.Style { focus_for: open.action, transition: .Curve(motion.SWIFT.enter), ..look.track })
     let label_st = v.style(look.label)
     let thumb_st = v.style(ui.Style { transition: .Curve(motion.SWIFT.enter), ..look.thumb })
     let dot_st = v.style(look.dot)

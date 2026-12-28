@@ -59,3 +59,20 @@ test "radius falls back to the theme's" {
     assert look(t, .Filled, .Ready).frame.radius == 3.0
     assert raikou.style.button_recipe(t, .Filled, .Red, .Sm, .Some(.Xl), .Ready).frame.radius == 32.0
 }
+
+test "a gradient runs between two colours, and goes away when disabled" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let blend = raikou.style.Variant.Gradient { from: .Blue, to: .Cyan }
+        let ready = raikou.style.button_recipe(t, blend, .Red, .Sm, .None, .Ready)
+        let .Some(g) = ready.frame.gradient else { assert false; return }
+        assert g.from == t.tones(.Blue).filled && g.to == t.tones(.Cyan).filled
+        assert raikou.style.button_recipe(t, blend, .Red, .Sm, .None, .Disabled).frame.gradient is .None
+        assert raikou.style.button_recipe(t, .Filled, .Red, .Sm, .None, .Ready).frame.gradient is .None
+    }
+}
+
+test "a loading indicator doesn't spin with reduced motion" {
+    let ink = ui.Color.from_rgb(0x000000, 1.0)
+    assert raikou.style.loading_indicator_recipe(ink, 36.0, false).drift is .Spin { .. }
+    assert raikou.style.loading_indicator_recipe(ink, 36.0, true).drift is .Breathe { .. }
+}

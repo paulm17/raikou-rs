@@ -1,7 +1,7 @@
 /// How a Button looks.
 namespace raikou.style
 
-/// Mantine's button variants, except gradient.
+/// Mantine's button variants.
 @derive(Copy, Eq, Show)
 pub enum Variant {
     /// Solid colour. The main action.
@@ -18,6 +18,8 @@ pub enum Variant {
     White
     /// Neutral, with a grey outline. Ignores the colour.
     Default
+    /// One colour blending into another, left to right. Ignores the colour option.
+    Gradient { from: Hue, to: Hue }
 }
 
 @derive(Copy, Eq, Show)
@@ -48,7 +50,11 @@ pub fn button_recipe(
         }
         .Loading => {
             let bg = veiled(t, base.bg)
-            VariantColors { bg, hover: bg, pressed: bg, ..base }
+            let gradient: Option<ui.Gradient> = match base.gradient {
+                .Some(g) => .Some(ui.Gradient { from: veiled(t, g.from), to: veiled(t, g.to) })
+                .None => .None
+            }
+            VariantColors { bg, hover: bg, pressed: bg, gradient, ..base }
         }
     }
     ButtonLook {
@@ -57,6 +63,7 @@ pub fn button_recipe(
             hover_bg: .Some(colors.hover)
             pressed_bg: .Some(colors.pressed)
             border: colors.border
+            gradient: colors.gradient
             border_w: if colors.border is .Some(_) { 1.0 } else { 0.0 }
             radius: match radius { .Some(r) => r.radius(), .None => t.radius }
         }
@@ -75,6 +82,8 @@ struct VariantColors {
     pressed: ui.Color
     border: Option<ui.Color>
     ink: ui.Color
+    /// Painted instead of `bg`, `hover` and `pressed`.
+    gradient: Option<ui.Gradient> = .None
 }
 
 /// Mantine's colours for a variant. Badge uses them too.
@@ -108,6 +117,13 @@ fn variant_colors(t: Theme, variant: Variant, hue: Hue) -> VariantColors {
             pressed: darker(t.surface_hover)
             border: .Some(t.border)
             ink: t.text_bright
+        }
+        .Gradient { from, to } => {
+            let start = t.tones(from)
+            VariantColors {
+                bg: start.filled, hover: start.filled, pressed: start.filled, border: .None, ink: start.on_filled
+                gradient: .Some(ui.Gradient { from: start.filled, to: t.tones(to).filled })
+            }
         }
     }
 }

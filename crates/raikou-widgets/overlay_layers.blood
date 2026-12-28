@@ -12,7 +12,7 @@ pub fn window_root<M>(mut v: ui.View<M>, body: |mut ui.View<M>| -> ()) {
 pub fn Overlays.build<M: std.Clone + OverlayMsg>(o: Overlays<M>, mut v: ui.View<M>, t: raikou.style.Theme) {
     if o.layers.is_empty() && o.tip.is_none() { return }
     // Clicks go straight through this box to whatever is under it.
-    let st = v.style(ui.Style { overlay: true, blocks_input: false })
+    let st = v.style(ui.Style { overlay: true, blocks_input: false, ..fading() })
     let all = v.open_stack(o.name, ui.Box { h: .Fill, style: st })
     for i in 0..o.layers.len() {
         if o.layers[i].name.is_empty() { draw_list(o, i, mut v, t) }
@@ -24,14 +24,19 @@ pub fn Overlays.build<M: std.Clone + OverlayMsg>(o: Overlays<M>, mut v: ui.View<
 /// Starts a layer that covers the window. A press outside whatever is drawn in it, or Escape,
 /// closes it.
 fn open_cover<M: std.Clone + OverlayMsg>(o: Overlays<M>, mut v: ui.View<M>, key: str, dim: ui.Color) -> ui.Group {
-    let st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(dim) })
+    let st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(dim), ..fading() })
     let cover = v.open_stack(key, ui.Box { h: .Fill, style: st })
     v.key(.Escape, ui.Mods {}, o.msg(OverlayChange.Close))
-    let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()) })
-    v.rect(OUTSIDE_KEY, ui.Box { h: .Fill, style: clear })
-    v.on_click(o.msg(OverlayChange.Close))
-    v.describe(0, "Close")
+    // The label is only for screen readers, so its text takes no space.
+    let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
+    v.button_box(OUTSIDE_KEY, "Close", .Fill, .Fill, clear, o.msg(OverlayChange.Close))
     cover
+}
+
+/// Fades in when it opens and out when it closes. `ui` keeps drawing it while it fades out, but it
+/// can no longer be clicked. Reduced motion keeps fades, since nothing moves.
+priv fn fading() -> ui.Style {
+    ui.Style { fade_enter: true, fade_exit: true, transition: .Curve(motion.SWIFT.enter) }
 }
 
 const OUTSIDE_KEY: str = "outside"
@@ -72,7 +77,8 @@ priv fn draw_tip<M>(tip: Tip, mut v: ui.View<M>, t: raikou.style.Theme) {
         left: at.x, top: if above { 0.0 } else { at.y }
         right: 0.0, bottom: if above { v.vp().h - at.y } else { 0.0 }
     }
-    let spot = v.open_col("tip", ui.Box { h: .Fill, pad, justify: if above { .End } else { .Start } })
+    let spot_st = v.style(fading())
+    let spot = v.open_col("tip", ui.Box { h: .Fill, pad, justify: if above { .End } else { .Start }, style: spot_st })
     // The box and the text are separate, because `ui` doesn't paint a background behind text.
     let box_st = v.style(ui.Style { bg: look.bg, radius: look.radius, pad: look.pad })
     let box = v.open_row("box", ui.Box { w: .Fixed(width), h: .Hug, style: box_st })

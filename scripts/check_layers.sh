@@ -9,8 +9,9 @@ deny() {
         bad=1
     fi
 }
-deny raikou-core '(raikou\.(style|widgets|playground)|gallery|playground)\.'
-deny raikou-style '(raikou\.(widgets|playground)|gallery|playground)\.'
-deny raikou-widgets '(raikou\.playground|gallery|playground)\.'
+deny raikou-core '(raikou\.(system|style|widgets|playground)|gallery|playground)\.'
+deny raikou-style '(raikou\.(system|widgets|playground)|gallery|playground)\.'
+deny raikou-system '(raikou\.(core|style|widgets|playground)|gallery|playground)\.'
+deny raikou-widgets '(raikou\.(system|playground)|gallery|playground)\.'
 deny raikou-playground '(^|[^.a-z_])(gallery|playground)\.'
 exit $bad

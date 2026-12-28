@@ -8,6 +8,11 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| Accordion panels open at once: `ui` can't say how tall a panel will be before drawing it | Accordion | M8 |
+| VoiceOver calls radio buttons, pictures and progress bars groups, and sliders buttons | Radio, Icon, Image, ProgressBar, LoadingIndicator, Slider | M8 |
+| Some small text has less contrast than accessibility guidelines ask for, as in Mantine | Filled buttons, muted and error text | M8 |
+| A change to "Reduce motion" is only noticed when the app starts | Every app using raikou | M8 |
+| A gradient runs left to right or top to bottom only, and doesn't darken when pressed | Button, ActionIcon, Badge | M8 |
 | A table cell holds only text on one line, and all rows have the same height | Table, Tree | M7 |
 | A scrolling table or tree needs a fixed height | Table, Tree | M7 |
 | Every tab is a stop for the Tab key | Tabs | M7 |
@@ -23,7 +28,6 @@ These still apply today. Each is explained under the milestone that found it.
 | A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button and ActionIcon | M3 |
 | Arrow keys don't move between options | RadioGroup | M4 |
 | Screen readers call a checkbox a switch | Checkbox | M4 |
-| Screen readers call a progress bar an image | ProgressBar | M4 |
 | Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
 | Group can't wrap onto a second line | Group | M2 |
 | Shadows are single, and chosen by eye | Paper | M2 |
@@ -139,7 +143,7 @@ Commits `fa710c8` (Button) and `M3: ActionIcon and Badge`. Paul approved Button'
 - **The focus ring is Blood's.** It is thinner than Mantine's and grey instead of the primary colour. `ui` has no setting for it.
 - **A pressed button darkens.** Mantine moves it down one point, which `ui` styles can't do. The amount was chosen by eye.
 - **LoadingIndicator has one style.** Mantine also has bars and dots, and the old raikou had nine styles.
-- **There is no gradient variant.** It is planned for M8.
+- **There is no gradient variant.** Added in M8.
 - **ActionIcon's icon is 70% of the button.** Mantine leaves the icon size to the app.
 - **Badge letters are slightly closer together.** Mantine adds a quarter of a pixel between them, which Blood supports only on Android.
 
@@ -267,9 +271,57 @@ Commit `M7: Structured components`
 - **Arrow keys need one line in the app**, `move_focus`, for Tabs and Accordion. Only the app can move the keyboard.
 - **A Tree takes a flat list** in reading order, each row with its depth, not nested nodes. If rows are added or removed, the app must update the open and chosen ones, which are kept by position.
 - Clicking a Tree row with children opens or closes it, as in Mantine.
-- Accordion panels open at once, without Mantine's animation. That belongs to M8.
+- Accordion panels open at once, without Mantine's animation. M8 fades their contents in; see there.
 - A table's columns can't be sorted by clicking a heading. Mantine's can't either.
 - Screen readers say which row is chosen, but call a table a list.
+
+## M8: Polish
+
+Commit `M8: Polish`
+
+**Added**
+- Popovers, modals, menus, dropdowns and tooltips fade in and out. While one fades out it can't be clicked.
+- Checkbox, Radio and Switch fade between colours. Accordion's arrow turns over and its contents fade in.
+- Reduced motion: fades stay, nothing slides, and loading indicators fade instead of spinning.
+- `raikou-system`, a new package that reads macOS's "Reduce motion" setting, because Blood's window doesn't. It contains a few lines of Objective-C, so an app must allow it, and it is optional.
+- A gradient variant for Button, ActionIcon and Badge.
+- `polish_tests.blood`, which draws every component on one page for the checks below.
+
+**Checked**
+- 132 tests. Check, lint and the layer check clean.
+- **Idle:** with every component except LoadingIndicator on the page, the window settles and then draws 0 of the next 100 frames. It does so again after everything changes, in both themes.
+- **Idle in a real window:** the gallery without its loading indicators used no measurable CPU over 8 seconds.
+- **Names:** every button, switch, radio button, field and picture has a name, with nothing open and with each kind of panel open.
+- **Contrast:** all enabled text is at least 3 to 1 against what is behind it, in both themes.
+- Every gallery section rendered in both themes and looked over.
+- Not checked: VoiceOver itself, and "Reduce motion" switched on in System Settings. Tests set the window's preference directly.
+
+**What screen readers are told**
+
+| Component | Role | Fits? |
+|---|---|---|
+| Button, ActionIcon, menu items | button | Yes |
+| TextInput, StepInput | text field, with its text | Yes. The error is separate text |
+| Switch | switch, checked or not | Yes |
+| Modal | dialog, with its title | Yes |
+| Title | heading | Its level isn't given |
+| Checkbox | switch. VoiceOver says checkbox | Nearly |
+| Radio | radio button. VoiceOver says group, so the state is also given in words | No |
+| Slider | button, with its value. Pressing it steps forward | No |
+| Select, Combobox | button, with the choice | No role for a dropdown |
+| Tabs | button, selected or not | No role for a tab |
+| Accordion | button, expanded or not | Yes |
+| Table, Tree | group holding a list | No role for a table or tree |
+| ProgressBar, LoadingIndicator, Icon, Image | image, with its name. VoiceOver says group | No |
+| Tooltip | read out when it appears | Not tied to its control |
+
+**Issues**
+- **Accordion panels still open at once.** Sliding them open needs their height before they are drawn, which `ui` doesn't give.
+- **Blood's Mac window passes on fewer roles than Blood has.** Radio buttons and images arrive as groups. This can only be fixed in Blood.
+- **Contrast below 4.5 to 1.** White on a filled blue button is 3.6, and muted and error text about 3.0 to 4.0. These are Mantine's colours, so they are kept.
+- **Reduce motion is read once, at launch,** and only on macOS.
+- **Gradients** can't run at Mantine's 45 degrees, and a pressed gradient button doesn't darken.
+- LoadingIndicator still keeps the window drawing for as long as it shows.
 
 ## Checking a milestone
 

@@ -1,0 +1,12 @@
+/// The user's system settings. Provide `raikou.system.Settings` in `main` to use them.
+namespace raikou.system
+
+pub extern service Settings {
+    priv fn reduce_motion() -> u32 = "raikou_system_reduce_motion";
+}
+
+/// How much should move, from macOS's "Reduce motion" setting. Pass it to `ui.app.WindowSpec.motion`.
+/// Always `.Full` on other systems.
+pub fn motion_pref() -> ui.MotionPref needs { Settings } {
+    if Settings.reduce_motion() == 0 { .Full } else { .Reduced }
+}

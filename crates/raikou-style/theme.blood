@@ -35,6 +35,8 @@ pub struct Theme {
     pub link: ui.Color
     /// Corner radius for components that don't set their own.
     pub radius: f32
+    /// Nothing should spin. Set it when the window's `ui.MotionPref` isn't `.Full`.
+    pub reduced_motion: bool = false
 }
 
 /// The colours of one hue in one scheme, ready for a component's variants.

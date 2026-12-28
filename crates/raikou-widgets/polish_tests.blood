@@ -1,0 +1,305 @@
+/// Tests that cover every component at once: idle windows, screen readers, motion and both themes.
+namespace raikou.widgets.polish_tests
+
+@derive(Eq)
+priv enum Msg { Nothing, Over { change: raikou.widgets.OverlayChange<Msg> } }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+/// Every component except LoadingIndicator, which never stops moving.
+priv struct App {
+    dark: bool = false
+    on: bool = false
+    busy: bool = false
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("floats")
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = if s.dark { raikou.style.Theme.dark() } else { raikou.style.Theme.light() }
+        raikou.widgets.window_root(mut v) { mut v =>
+            let bg = v.style(ui.Style { bg: .Some(t.bg) })
+            v.col("page", ui.Box { h: .Fill, gap: 8.0, style: bg }) { mut v =>
+                display(mut v, t)
+                buttons(s, mut v, t)
+                choices(s.on, mut v, t)
+                fields(s, mut v, t)
+                structure(s.on, mut v, t)
+            }
+            raikou.widgets.popover("popover").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
+            raikou.widgets.modal("modal").title("Sure?").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg { .Nothing => {}, .Over { change } => s.over.apply(change.clone(), mut cmds) }
+    }
+}
+
+priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.title("Title").build(mut v, "title", t)
+    raikou.widgets.label("Label").muted().build(mut v, "label", t)
+    raikou.widgets.divider().label("Divider").build(mut v, "divider", t)
+    raikou.widgets.group().gap(.Xs).build(mut v, "display") { mut v =>
+        raikou.widgets.icon("bell").label("Alerts").build(mut v, "icon", t)
+        let looks: [raikou.style.BadgeVariant; 8] = [
+            .Filled, .Light, .Outline, .Dot, .Transparent, .White, .Default, .Gradient { from: .Blue, to: .Cyan }
+        ]
+        for i in 0..8 { raikou.widgets.badge("Badge $i").variant(looks[i]).build(mut v, "badge$i", t) }
+        raikou.widgets.paper().border().shadow(.Md).build(mut v, "paper", t) { mut v => raikou.widgets.label("Paper").build(mut v, "in", t) }
+        raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 20.0, h: 20.0 }).label("Picture").build(mut v, "image")
+    }
+}
+
+priv const OPENERS: [str; 4] = ["Popover", "Modal", "Menu", "Hint"]
+
+priv fn buttons(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let looks: [raikou.style.Variant; 8] = [
+        .Filled, .Light, .Outline, .Subtle, .Transparent, .White, .Default, .Gradient { from: .Blue, to: .Cyan }
+    ]
+    raikou.widgets.group().gap(.Xs).build(mut v, "buttons") { mut v =>
+        for i in 0..8 { raikou.widgets.button<Msg>("Button $i").variant(looks[i]).on_click(.Nothing).build(mut v, "$i", t) }
+        raikou.widgets.button<Msg>("Off").disabled(true).on_click(.Nothing).build(mut v, "off", t)
+        raikou.widgets.action_icon<Msg>("plus", "Add").on_click(.Nothing).build(mut v, "add", t)
+        for i in 0..4 {
+            let name = OPENERS[i]
+            let plain = raikou.widgets.button<Msg>(name)
+            let shown = if i == 3 { plain.on_click(.Nothing) } else { plain }
+            shown.build(mut v, name, t)
+            let opener = if i == 0 { raikou.widgets.trigger<Msg>().opens("popover") }
+                else if i == 1 { raikou.widgets.trigger<Msg>().opens("modal") }
+                else if i == 2 { raikou.widgets.trigger<Msg>().menu([raikou.widgets.menu_item<Msg>("Copy"), raikou.widgets.menu_item<Msg>("Paste").disabled(true)]) }
+                else { raikou.widgets.trigger<Msg>().tooltip("A hint") }
+            opener.attach(mut v, name, s.over)
+        }
+        if s.busy { raikou.widgets.loading_indicator().build(mut v, "busy", t) }
+    }
+}
+
+priv fn choices(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().build(mut v, "choices") { mut v =>
+        raikou.widgets.checkbox<Msg>("Check", on).on_change { _on => .Nothing }.build(mut v, "check", t)
+        raikou.widgets.switch<Msg>("Switch", on).on_change { _on => .Nothing }.build(mut v, "switch", t)
+        raikou.widgets.radio_group<Msg>(["Small", "Large"], .Some(if on { 1 } else { 0 })).label("Size")
+            .on_change { _option => .Nothing }.build(mut v, "radios", t)
+        raikou.widgets.progress_bar(if on { 0.9 } else { 0.2 }).width(.Fixed(100.0)).label("Upload").build(mut v, "progress", t)
+    }
+}
+
+priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().build(mut v, "fields") { mut v =>
+        raikou.widgets.text_input<Msg>("Name", "Ada").width(.Fixed(120.0)).error("Too short").build(mut v, "name", t) { move _text => .Nothing }
+        raikou.widgets.step_input<Msg>("Guests", "2").width(.Fixed(120.0)).build(mut v, "guests", t) { move _text => .Nothing }
+        raikou.widgets.slider<Msg>("Volume", 40.0).width(.Fixed(120.0)).build(mut v, "volume", t) { _value => .Nothing }
+        raikou.widgets.select<Msg>("Fruit", ["Apple", "Pear"], .Some(0)).on_change { _option => .Nothing }.build(mut v, "fruit", t, s.over)
+    }
+}
+
+priv fn structure(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.tabs([raikou.widgets.tab("One"), raikou.widgets.tab("Two")], if on { 1 } else { 0 })
+        .build(mut v, "tabs", t) { _index, _id => .Nothing }
+    let open: Vec<u64> = if on { [0] } else { [] }
+    raikou.widgets.accordion<Msg>([raikou.widgets.accordion_item("Question"), raikou.widgets.accordion_item("Another")], open)
+        .on_change { move _items => .Nothing }.build(mut v, "faq", t, { _id => .Nothing }) { mut v, _i => raikou.widgets.label("Answer").build(mut v, "text", t) }
+    raikou.widgets.table("People", [raikou.widgets.column("Name")], 50).height(120.0)
+        .build_scrolling(mut v, "table", t, raikou.widgets.ListState {}.select(.Some(1)), { row, _col => "Person $row" }) { _state => .Nothing }
+    raikou.widgets.tree("Files").height(60.0).build(mut v, "tree", t, [raikou.widgets.tree_node("src", 0), raikou.widgets.tree_node("a", 1)], raikou.widgets.TreeState {}) { move _state => .Nothing }
+    raikou.widgets.scroll_area().height(.Fixed(20.0)).build(mut v, "scroll") { mut v => raikou.widgets.label("Row").build(mut v, "row", t) }
+}
+
+priv const FRAME: u64 = 16_000_000
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(1024, 1200.0, 900.0)
+    w.now_ns = 1_000_000_000
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    w
+}
+
+/// Runs frames until the window has nothing left to draw, and returns how many it took.
+priv fn settle(mut w: ui.Scene<Msg>, mut app: App) -> u64 {
+    let shell = ui.FakeShell {}
+    for i in 0..200 {
+        if !w.wants_frame() { return i }
+        w.input(mut app, .Tick { now_ns: w.now_ns + FRAME })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+    200
+}
+
+/// How many of the next 100 refreshes draw something.
+priv fn drawn(mut w: ui.Scene<Msg>, mut app: App) -> u64 {
+    let shell = ui.FakeShell {}
+    for _ in 0..100 {
+        w.input(mut app, .Tick { now_ns: w.now_ns + FRAME })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+    shell.presented
+}
+
+test "an idle window with every component in it draws no new frames" {
+    for dark in [false, true] {
+        let app = App { dark }
+        let w = opened(app)
+        assert settle(mut w, mut app) < 60
+        assert drawn(mut w, mut app) == 0
+        // Everything that can change does, then comes to rest again.
+        app.on = true
+        w.invalidate()
+        let frames = settle(mut w, mut app)
+        assert frames > 1 && frames < 60
+        assert drawn(mut w, mut app) == 0
+    }
+}
+
+test "only a loading indicator keeps a window drawing" {
+    let app = App { busy: true }
+    let w = opened(app)
+    assert settle(mut w, mut app) == 200
+    assert drawn(mut w, mut app) == 100
+}
+
+priv fn page(key: str) -> ui.Id { ui.Id.root().child("window").child("page").child(key) }
+
+priv fn alpha(w: ui.Scene<Msg>, id: ui.Id) -> f32 {
+    if w.slab.shown.find(id) is .Some(ix) { w.slab.shown.alpha[ix] } else { 0.0 }
+}
+
+/// Presses one of `OPENERS`, or only points at the last.
+priv fn open(mut w: ui.Scene<Msg>, mut app: App, name: str) {
+    let .Some(ix) = w.slab.shown.find(page("buttons").child(name)) else { assert false; return }
+    let r = w.slab.shown.presented[ix]
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    let shell = ui.FakeShell {}
+    w.input(mut app, .Move { x, y })
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    if name == "Hint" { return }
+    w.input(mut app, .Down { x, y })
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    w.input(mut app, .Up { x, y })
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+test "every control has a name, with nothing open and with each thing open" {
+    for i in 0..5 {
+        let app = App {}
+        let w = opened(app)
+        let _ = settle(mut w, mut app)
+        if i < 4 { open(mut w, mut app, OPENERS[i]) }
+        let _ = settle(mut w, mut app)
+        let controls: u64 = 0
+        for id in w.slab.shown.id {
+            let .Some(node) = w.a11y.node(id) else { continue }
+            if node.role is .Button | .Switch | .RadioButton | .TextField | .Image {
+                controls += 1
+                assert node.label_len > 0
+            }
+        }
+        // A modal hides everything behind it.
+        assert controls >= 1
+    }
+}
+
+test "screen readers hear each control's role and state" {
+    let app = App {}
+    let w = opened(app)
+    let choice = page("choices")
+    let radio = choice.child("radios").child("options")
+    let field = page("fields")
+    let heard: [(ui.Id, str); 11] = [
+        (page("title"), "Title, heading")
+        (page("buttons").child("0"), "Button 0, button")
+        (page("buttons").child("off"), "Off, button, dimmed")
+        (choice.child("check").child("control").child("action"), "Check, switch")
+        (radio.child("0").child("control").child("action"), "Small, radio button, selected, checked")
+        (radio.child("1").child("control").child("action"), "Large, radio button, not selected")
+        (choice.child("progress"), "Upload, image, 20%")
+        (field.child("volume").child("action"), "Volume, button, 40")
+        (page("table").child("body"), "group, People, Person 1")
+        (page("tabs").child("tabs").child("0"), "One, button, selected")
+        (page("display").child("icon"), "Alerts, image")
+    ]
+    for i in 0..11 {
+        let (id, words) = heard[i]
+        assert w.a11y.speak(id) == words
+    }
+    open(mut w, mut app, "Modal")
+    let _ = settle(mut w, mut app)
+    let dialog = ui.Id.root().child("window").child("modal modal").child("place").child("panel")
+    assert w.a11y.speak(dialog) == "dialog, Sure?"
+}
+
+test "text stands out from what is behind it in both themes" {
+    // Mantine's own colours fall between 3 and 4.5, the accessibility guideline for small text.
+    for dark in [false, true] {
+        for i in 0..3 {
+            let app = App { dark, on: dark }
+            let w = opened(app)
+            open(mut w, mut app, OPENERS[i])
+            let _ = settle(mut w, mut app)
+            let found: Vec<ui.LayoutFinding> = []
+            ui.lint_contrast(w, ui.ContrastConfig { theme: if dark { .Dark } else { .Light }, min_text: 3.0, min_ui: 3.0 }, mut found)
+            assert found.len() == 0
+        }
+    }
+}
+
+test "what floats fades in and out, and can't be used while it fades out" {
+    let app = App {}
+    let w = opened(app)
+    let _ = settle(mut w, mut app)
+    let names: [(str, str); 2] = [("Popover", "popover popover"), ("Modal", "modal modal")]
+    for i in 0..2 {
+        let (opener, key) = names[i]
+        let cover = ui.Id.root().child("window").child(key)
+        open(mut w, mut app, opener)
+        let shell = ui.FakeShell {}
+        w.input(mut app, .Tick { now_ns: w.now_ns + FRAME * 3 })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        assert alpha(w, cover) > 0.0 && alpha(w, cover) < 1.0
+        let _ = settle(mut w, mut app)
+        assert alpha(w, cover) == 1.0
+
+        w.input(mut app, .Key { key: .Escape, mods: ui.Mods {} })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        w.input(mut app, .Tick { now_ns: w.now_ns + FRAME * 3 })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        assert app.over.layers.is_empty()
+        assert alpha(w, cover) > 0.0 && alpha(w, cover) < 1.0
+        open(mut w, mut app, opener)
+        assert app.over.layers.len() == 1
+        w.input(mut app, .Key { key: .Escape, mods: ui.Mods {} })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        let _ = settle(mut w, mut app)
+        assert w.slab.shown.find(cover) is .None
+    }
+}
+
+test "with reduced motion things fade but nothing slides" {
+    let thumb = page("choices").child("switch").child("control").child("face").child("track").child("rail").child("thumb")
+    for reduced in [false, true] {
+        let app = App {}
+        let w = opened(app)
+        if reduced { w.prefer(.Reduced) }
+        let _ = settle(mut w, mut app)
+        let .Some(before) = w.slab.shown.find(thumb) else { assert false; return }
+        let off = w.slab.shown.presented[before].x
+        app.on = true
+        w.invalidate()
+        let shell = ui.FakeShell {}
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        w.input(mut app, .Tick { now_ns: w.now_ns + FRAME * 2 })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        let .Some(after) = w.slab.shown.find(thumb) else { assert false; return }
+        let moved = w.slab.shown.presented[after].x - off
+        assert (moved == 19.0) == reduced
+        let _ = settle(mut w, mut app)
+        open(mut w, mut app, "Popover")
+        w.input(mut app, .Tick { now_ns: w.now_ns + FRAME * 3 })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+        assert alpha(w, ui.Id.root().child("window").child("popover popover")) < 1.0
+    }
+}

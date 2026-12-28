@@ -100,7 +100,8 @@ pub fn Accordion.build<M: std.Clone>(
             v.on_key(.End, ui.Mods {}, on_move(scope.child("$last_of_all").child("header")))
         }
         if open {
-            let panel = v.open_col("panel", ui.Box { h: .Hug, pad: ui.Insets { left: 16.0, top: 5.0, right: 16.0, bottom: 16.0 } })
+            let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.SETTLE.enter) })
+            let panel = v.open_col("panel", ui.Box { h: .Hug, style: fade, pad: ui.Insets { left: 16.0, top: 5.0, right: 16.0, bottom: 16.0 } })
             body(mut v, i)
             v.end(move panel)
         }
@@ -113,9 +114,22 @@ pub fn Accordion.build<M: std.Clone>(
     v.end(move root)
 }
 
-/// Points down, and turns over while open.
+/// Points down, and turns over as the item opens.
 priv fn chevron<M>(mut v: ui.View<M>, open: bool, ink: ui.Color) {
-    let st = v.style(ui.Style { color: .Some(ink) })
-    v.icon_styled("chevron", if open { "chevron.up" } else { "chevron.down" }, ui.Size { w: 15.0, h: 15.0 }, ui.IconSpec {}, st)
+    let turned = v.spring("turn", if open { 1.0 } else { 0.0 }, motion.SWIFT)
+    let (sin, cos) = ((turned * PI).sin(), (turned * PI).cos())
+    let st = ui.canvas.StrokeStyle { width: 1.5, ink, caps: ui.CAP_ROUND }
+    v.canvas("chevron", ui.Size { w: 15.0, h: 15.0 }) { mut c, _t =>
+        let tip = turn(0.0, 2.25, sin, cos)
+        c.line(turn(-4.5, -2.25, sin, cos), tip, st)
+        c.line(tip, turn(4.5, -2.25, sin, cos), st)
+    }
     v.decorative()
+}
+
+const PI: f32 = 3.1415927
+
+/// A point given from the middle of the chevron's 15 by 15 box, turned about that middle.
+priv fn turn(x: f32, y: f32, sin: f32, cos: f32) -> ui.canvas.Pt {
+    ui.canvas.Pt.new(7.5 + x * cos - y * sin, 7.5 + x * sin + y * cos)
 }

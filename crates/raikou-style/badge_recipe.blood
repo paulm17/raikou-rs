@@ -1,7 +1,7 @@
 /// How a Badge looks.
 namespace raikou.style
 
-/// Mantine's badge variants, except gradient.
+/// Mantine's badge variants.
 @derive(Copy, Eq, Show)
 pub enum BadgeVariant {
     /// Solid colour.
@@ -18,6 +18,8 @@ pub enum BadgeVariant {
     White
     /// Neutral, with a grey outline. Ignores the colour.
     Default
+    /// One colour blending into another, left to right. Ignores the colour option.
+    Gradient { from: Hue, to: Hue }
 }
 
 @derive(Eq)
@@ -44,12 +46,14 @@ pub fn badge_recipe(
         .Transparent => variant_colors(t, .Transparent, hue)
         .White => variant_colors(t, .White, hue)
         .Default => variant_colors(t, .Default, hue)
+        .Gradient { from, to } => variant_colors(t, .Gradient { from, to }, hue)
         .Dot => dot_colors(t)
     }
     BadgeLook {
         frame: ui.Style {
             bg: .Some(c.bg)
             border: c.border
+            gradient: c.gradient
             border_w: if c.border is .Some(_) { 1.0 } else { 0.0 }
             radius: match radius { .Some(r) => r.radius(), .None => badge_height(size) / 2.0 }
         }

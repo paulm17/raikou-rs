@@ -4,11 +4,13 @@ namespace gallery
 ///
 /// It runs its own window loop, not `ui.app.run`, because uploading a picture needs the window.
 pub fn main() -> u8 {
-    provide { ui.WindowHost } {
+    provide { ui.WindowHost, raikou.system.Settings } {
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
         defer r.close()
-        let s = State {}
-        while r.next(mut s, { _s, mut sh => sh.window(ui.app.MAIN, "Raikou", 1100.0, 860.0) }, { _w, s, mut v => draw(s, mut v) }, on) {
+        let motion = raikou.system.motion_pref()
+        let s = State { reduced_motion: motion != .Full }
+        let spec = ui.app.WindowSpec { motion, ..ui.app.WindowSpec.standard(1100.0, 860.0) }
+        while r.next(mut s, { _s, mut sh => sh.window_with(ui.app.MAIN, "Raikou", spec) }, { _w, s, mut v => draw(s, mut v) }, on) {
             if !r.is_open(ui.app.MAIN) { return 2 }
             if s.picture.is_none() {
                 let host = r.window_handle(ui.app.MAIN)

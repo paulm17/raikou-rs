@@ -2,11 +2,12 @@
 namespace raikou.style
 
 /// The spinning arc's colour, line width and speed for an indicator `size` points across.
-pub fn loading_indicator_recipe(color: ui.Color, size: f32) -> ui.canvas.StrokeStyle {
+/// With reduced motion it fades in and out instead of spinning.
+pub fn loading_indicator_recipe(color: ui.Color, size: f32, reduced_motion: bool) -> ui.canvas.StrokeStyle {
     ui.canvas.StrokeStyle {
         width: size / 8.0
         ink: color
-        drift: .Spin { rad_per_s: TURN / 1.2 }
+        drift: if reduced_motion { .Breathe { period_ns: 2_000_000_000, low: 0.4 } } else { .Spin { rad_per_s: TURN / 1.2 } }
     }
 }
 

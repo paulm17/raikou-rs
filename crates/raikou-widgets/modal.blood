@@ -46,6 +46,7 @@ pub fn Modal.build<M: std.Clone + OverlayMsg>(move b: Modal, mut v: ui.View<M>, 
     let st = v.style(ui.Style { overlay: true, blocks_input: true, focus_for: outside, pad: ui.Insets.all(16.0), ..look })
     let panel = v.open_col("panel", ui.Box { w: .Fixed(width), h: .Hug, max_h: window.h - edge * 2.0, gap: b.gap.spacing(), style: st })
     v.describe_dialog()
+    v.describe(0, b.title)
     let head = v.open_row("head", ui.Box { align: .Center })
     if !b.title.is_empty() { label(b.title).size(.Md).build(mut v, "title", t) }
     v.spacer("space", .Fill, .Fixed { pt: 1.0 })

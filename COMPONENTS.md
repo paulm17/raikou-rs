@@ -81,6 +81,13 @@ Only the app can move the keyboard focus, so there are two ways to support arrow
 - **A few separate controls**, as in Tabs and Accordion: each control is clickable, and an arrow key sends the id of the next one. The app passes it to `raikou.widgets.move_focus(id, mut cmds)`.
 - **A list**, as in Table and Tree: the whole list is one control, and `ListState` says which row is chosen. The app keeps the state and replaces it with each one it is sent. A new kind of list should use `ListState` too, for the wheel, scrollbar and keyboard.
 
+### Motion
+
+- Use `ui`'s own: `transition`, `fade_enter` and `fade_exit` on a style, or `v.spring` for a number that `draw` needs. No timers or animation code of our own.
+- `ui` handles reduced motion for all of these. Anything that moves by itself must check `theme.reduced_motion`.
+- An app follows the system setting by passing `raikou.system.motion_pref()` to its window and setting `reduced_motion` on its themes. See `examples/gallery/main.blood`.
+- Add each new component to the page in `polish_tests.blood`. It checks that the window goes idle, that controls have names, and that text is readable in both themes.
+
 ### Anything that floats
 
 `ui` cuts a panel off at the edge of a scroll area, so everything that floats is drawn last, over the whole window, from one value the app owns:

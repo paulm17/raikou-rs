@@ -36,7 +36,7 @@ pub fn LoadingIndicator.label(move b: LoadingIndicator, label: str) -> LoadingIn
 
 pub fn LoadingIndicator.build<M>(move b: LoadingIndicator, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let color = b.ink ?? t.tones(b.hue).filled
-    let stroke = raikou.style.loading_indicator_recipe(color, b.size)
+    let stroke = raikou.style.loading_indicator_recipe(color, b.size, t.reduced_motion)
     let middle = ui.canvas.Pt.new(b.size / 2.0, b.size / 2.0)
     let radius = (b.size - stroke.width) / 2.0
     v.canvas(key, ui.Size { w: b.size, h: b.size }) { mut c, _t =>

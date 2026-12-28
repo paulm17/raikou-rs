@@ -88,6 +88,12 @@ pub struct State {
     pub wifi: bool = true
     pub picked: Option<u64> = .Some(0)
     pub progress: f32 = 0.4
+    /// The user asked their system for less motion.
+    pub reduced_motion: bool = false
+}
+
+fn State.theme(s: State, t: raikou.style.Theme) -> raikou.style.Theme {
+    raikou.style.Theme { reduced_motion: s.reduced_motion, ..t.clone() }
 }
 
 impl raikou.widgets.OverlayMsg for Msg {
@@ -97,8 +103,8 @@ impl raikou.widgets.OverlayMsg for Msg {
 pub fn draw(s: State, mut v: ui.View<Msg>) {
     raikou.widgets.window_root(mut v) { mut v =>
         v.row("gallery", ui.Box { h: .Fill }) { mut v =>
-            page(s, mut v, "light", raikou.style.Theme.light(), s.light)
-            page(s, mut v, "dark", raikou.style.Theme.dark(), s.dark)
+            page(s, mut v, "light", s.theme(raikou.style.Theme.light()), s.light)
+            page(s, mut v, "dark", s.theme(raikou.style.Theme.dark()), s.dark)
         }
         floats(s, mut v, raikou.style.Theme.light(), s.light)
         floats(s, mut v, raikou.style.Theme.dark(), s.dark)
@@ -469,6 +475,7 @@ priv fn button_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 let (name, variant) = variants[i]
                 raikou.widgets.button<Msg>(name).variant(variant).size(.Xs).on_click(.Clicked).build(mut v, name, t)
             }
+            raikou.widgets.button<Msg>("Gradient").variant(.Gradient { from: .Blue, to: .Cyan }).size(.Xs).on_click(.Clicked).build(mut v, "blend", t)
             raikou.widgets.label("Clicked ${s.clicks} times").size(.Sm).muted().build(mut v, "count", t)
         }
         raikou.widgets.group().gap(.Xs).build(mut v, "sizes") { mut v =>
@@ -547,6 +554,7 @@ priv fn small_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
             raikou.widgets.badge("Xl").size(.Xl).build(mut v, "xl", t)
             raikou.widgets.badge("Online").variant(.Dot).color(.Green).size(.Lg).build(mut v, "dot", t)
             raikou.widgets.badge("Verified").variant(.Light).color(.Teal).left_icon("checkmark").build(mut v, "left", t)
+            raikou.widgets.badge("New").variant(.Gradient { from: .Grape, to: .Orange }).size(.Lg).build(mut v, "blend", t)
             raikou.widgets.badge("9").color(.Red).circle().build(mut v, "count", t)
         }
         raikou.widgets.badge("Full width").variant(.Light).radius(.Sm).width(.Fill).build(mut v, "full", t)

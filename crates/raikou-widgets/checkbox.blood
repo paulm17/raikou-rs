@@ -60,12 +60,13 @@ pub fn Checkbox.build<M>(move b: Checkbox<M>, mut v: ui.View<M>, key: str, t: ra
     let side = raikou.style.choice_size(size)
     let row = ChoiceRow { label, description, error, size, label_left, disabled, mixed: indeterminate }
     let open = open_choice(row, mut v, key, t, .Toggle, checked, move click)
-    let frame = v.style(ui.Style { focus_for: open.action, ..look.frame })
+    let frame = v.style(ui.Style { focus_for: open.action, transition: .Curve(motion.INSTANT.enter), ..look.frame })
     v.row("box", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
         if on {
             let ink = look.ink
             let w = side * 0.6
-            v.canvas_static("mark", ui.Size { w, h: w }) { mut c =>
+            let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.INSTANT.enter) })
+            v.canvas_static_styled("mark", ui.Size { w, h: w }, fade) { mut c =>
                 if indeterminate { draw_dash(mut c, w, ink) } else { draw_tick(mut c, w, ink) }
             }
         }
