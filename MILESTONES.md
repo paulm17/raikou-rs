@@ -127,7 +127,7 @@ In progress: Button is waiting for review. ActionIcon and Badge come after that.
 - **There is no gradient variant.** It is planned for M8.
 
 **Issues: to know when building apps**
-- **A spinning indicator redraws the window constantly.** The gallery, with four on screen, used about 11% CPU. Show one only while something is loading.
+- **A spinning indicator redraws the window constantly.** The gallery, with six on screen, used about 11% CPU. Show one only while something is loading.
 - **Enter always presses the default button**, even when another button has keyboard focus. Space still presses the focused one.
 
 **Issues: fixed**
