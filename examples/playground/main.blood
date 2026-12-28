@@ -3,15 +3,23 @@ namespace playground
 /// Opens the playground. Returns `0` on a clean exit, `2` if no window could be opened.
 ///
 /// It runs its own window loop, not `ui.app.run`, because the clipboard, the file picker and the sample picture need it.
+///
+/// `blood run playground.main -- --time-startup` prints how long the first frame took, then exits. `scripts/bench_startup.sh` uses it.
 pub fn main() -> u8 {
-    provide { ui.WindowHost, raikou.system.Settings, ui.desktop.Host.Live } {
+    let started = std.perf.now_ns()
+    provide { ui.WindowHost, raikou.system.Settings, ui.desktop.Host.Live, std.sys.Host } {
+        let time_startup = std.os.args().contains("--time-startup")
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
         defer r.close()
         let motion = raikou.system.motion_pref()
         let s = State { reduced_motion: motion != .Full }
         let spec = ui.app.WindowSpec { motion, ..ui.app.WindowSpec.standard(1180.0, 800.0) }
+        let ready = std.perf.now_ns()
+        // Otherwise the first turn also waits for input after it draws.
+        if time_startup { r.wake_now() }
         while r.next(mut s, { s, mut sh => sh.window_with(ui.app.MAIN, WINDOW_TITLE, ui.app.WindowSpec { theme: if s.dark { .Dark } else { .Light }, ..spec }) }, { _w, s, mut v => draw(s, mut v) }, on) {
             if !r.is_open(ui.app.MAIN) { return 2 }
+            if time_startup { return report_startup(r.window_handle(ui.app.MAIN), started, ready) }
             if s.image.picture.is_none() {
                 let raw = ui.WindowHost.image(r.window_handle(ui.app.MAIN), 0, sample_picture(), PICTURE_W, PICTURE_H)
                 s.image.picture = ui.ImageId { raw: raw.to_u32() }
@@ -34,3 +42,21 @@ pub fn main() -> u8 {
         0
     }
 }
+
+/// Waits for the GPU to finish the first frame, then prints the time each step took. Returns `1` if it never finishes.
+priv fn report_startup(window: u64, started: u64, ready: u64) -> u8 needs { ui.WindowHost, std.sys.Stdio } {
+    let submitted = std.perf.now_ns()
+    while ui.WindowHost.gpu_fence(window, 0) != 0 {
+        if std.perf.now_ns() - submitted > FIRST_FRAME_LIMIT_NS {
+            std.sys.Stdio.eprintln("startup: the GPU did not finish the first frame")
+            return 1
+        }
+    }
+    let painted = std.perf.now_ns()
+    std.sys.Stdio.eprintln("startup: setup ${ms(ready - started)} ms, window and first frame ${ms(submitted - ready)} ms, GPU ${ms(painted - submitted)} ms, main to first paint ${ms(painted - started)} ms")
+    0
+}
+
+priv const FIRST_FRAME_LIMIT_NS: u64 = 5000000000
+
+priv fn ms(ns: u64) -> u64 { ns / 1000000 }
