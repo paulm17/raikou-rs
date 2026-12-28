@@ -41,12 +41,22 @@ priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
 
 test "steps before the current one have a tick, and the rest their number or icon" {
     let w = opened(App {})
-    assert w.rect_of(part("0").child("circle").child("tick")).is_some()
-    assert w.rect_of(part("1").child("circle").child("number")).is_some()
-    assert w.rect_of(part("2").child("circle").child("icon")).is_some()
+    assert w.rect_of(part("0").child("badge").child("circle").child("tick")).is_some()
+    assert w.rect_of(part("1").child("badge").child("circle").child("number")).is_some()
+    assert w.rect_of(part("2").child("badge").child("circle").child("icon")).is_some()
     // Past the end, all of them are done.
     let all = opened(App { active: 3 })
-    for i in 0..3 { assert all.rect_of(part("$i").child("circle").child("tick")).is_some() }
+    for i in 0..3 { assert all.rect_of(part("$i").child("badge").child("circle").child("tick")).is_some() }
+}
+
+test "what is in the circle is at its centre" {
+    let w = opened(App { active: 1 })
+    for (step, key) in [("0", "tick"), ("1", "number"), ("2", "icon")] {
+        let circle = rect(w, part(step).child("badge").child("circle"))
+        let mark = rect(w, part(step).child("badge").child("circle").child(key))
+        assert (mark.x + mark.w / 2.0 - circle.x - circle.w / 2.0).abs() < 0.6
+        assert (mark.y + mark.h / 2.0 - circle.y - circle.h / 2.0).abs() < 0.6
+    }
 }
 
 test "clicking a step or pressing Enter on it asks the app to go there" {
@@ -94,6 +104,6 @@ test "lines join the steps, across or down" {
     let down = opened(App { vertical: true })
     let post = rect(down, part("line0").child("line"))
     assert post.w == 2.0
-    assert post.x + 1.0 == rect(down, part("0").child("circle")).w / 2.0
+    assert post.x + 1.0 == rect(down, part("0").child("badge").child("circle")).w / 2.0
     assert rect(down, part("1")).y > rect(down, part("0")).y + 42.0
 }
