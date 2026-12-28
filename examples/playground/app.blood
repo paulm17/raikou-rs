@@ -9,11 +9,11 @@ pub enum Page {
     Button, Card, Checkbox, CloseButton, Collapse, Combobox, Container, ContextMenu, DateInput
     Drawer, Flex, Grid, Group, Image, Label, LoadingIndicator, LoadingOverlay, Menu
     Modal, Notification, Pagination, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl
-    Select, SimpleGrid, Skeleton, Slider, StepInput, Switch, Table, Tabs, TextInput
-    ThemeIcon, Title, Tooltip, Tree, UnstyledButton
+    Select, SimpleGrid, Skeleton, Slider, StepInput, Stepper, Switch, Table, Tabs
+    TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 50] = [
+pub const PAGES: [(str, Page); 51] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box), ("Button", .Button),
     ("Card", .Card), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Collapse", .Collapse), ("Combobox", .Combobox),
@@ -22,8 +22,9 @@ pub const PAGES: [(str, Page); 50] = [
     ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal), ("Notification", .Notification), ("Pagination", .Pagination),
     ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
     ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider),
-    ("StepInput", .StepInput), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
-    ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs),
+    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
+    ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -74,6 +75,7 @@ pub enum Msg {
     Skeleton { msg: playground.skeleton_panel.Msg }
     Slider { msg: playground.slider_panel.Msg }
     StepInput { msg: playground.step_input_panel.Msg }
+    Stepper { msg: playground.stepper_panel.Msg }
     Switch { msg: playground.switch_panel.Msg }
     Table { msg: playground.table_panel.Msg }
     Tabs { msg: playground.tabs_panel.Msg }
@@ -134,6 +136,7 @@ pub struct State {
     pub skeleton: playground.skeleton_panel.State = playground.skeleton_panel.State {}
     pub slider: playground.slider_panel.State = playground.slider_panel.State {}
     pub step_input: playground.step_input_panel.State = playground.step_input_panel.State {}
+    pub stepper: playground.stepper_panel.State = playground.stepper_panel.State {}
     pub switch: playground.switch_panel.State = playground.switch_panel.State {}
     pub table: playground.table_panel.State = playground.table_panel.State {}
     pub tabs: playground.tabs_panel.State = playground.tabs_panel.State {}
@@ -237,6 +240,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Skeleton => show(s.skeleton, mut v, t, part, { move msg => .Skeleton { msg } })
         .Slider => show(s.slider, mut v, t, part, { move msg => .Slider { msg } })
         .StepInput => show(s.step_input, mut v, t, part, { move msg => .StepInput { msg } })
+        .Stepper => show(s.stepper, mut v, t, part, { move msg => .Stepper { msg } })
         .Switch => show(s.switch, mut v, t, part, { move msg => .Switch { msg } })
         .Table => show(s.table, mut v, t, part, { move msg => .Table { msg } })
         .Tabs => show(s.tabs, mut v, t, part, { move msg => .Tabs { msg } })
@@ -293,6 +297,7 @@ pub fn State.code(s: State) -> str {
         .Skeleton => s.skeleton.code()
         .Slider => s.slider.code()
         .StepInput => s.step_input.code()
+        .Stepper => s.stepper.code()
         .Switch => s.switch.code()
         .Table => s.table.code()
         .Tabs => s.tabs.code()
@@ -357,6 +362,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Skeleton { msg } => raikou.playground.tell_panel(mut s.skeleton, msg, mut cmds, { move msg => .Skeleton { msg } })
         .Slider { msg } => raikou.playground.tell_panel(mut s.slider, msg, mut cmds, { move msg => .Slider { msg } })
         .StepInput { msg } => raikou.playground.tell_panel(mut s.step_input, msg, mut cmds, { move msg => .StepInput { msg } })
+        .Stepper { msg } => raikou.playground.tell_panel(mut s.stepper, msg, mut cmds, { move msg => .Stepper { msg } })
         .Switch { msg } => raikou.playground.tell_panel(mut s.switch, msg, mut cmds, { move msg => .Switch { msg } })
         .Table { msg } => raikou.playground.tell_panel(mut s.table, msg, mut cmds, { move msg => .Table { msg } })
         .Tabs { msg } => raikou.playground.tell_panel(mut s.tabs, msg, mut cmds, { move msg => .Tabs { msg } })

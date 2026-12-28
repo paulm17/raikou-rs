@@ -126,6 +126,8 @@ priv fn structure(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.skeleton().animate(false).build(mut v, "skeleton", t)
     raikou.widgets.notification<Msg>("Message").title("News").on_close(.Nothing).build(mut v, "news", t)
     raikou.widgets.notification<Msg>("Message").icon("star").border().build(mut v, "news2", t)
+    raikou.widgets.stepper<Msg>([raikou.widgets.step("Account").description("Email"), raikou.widgets.step("Payment")], if on { 1 } else { 0 })
+        .on_change { _step => .Nothing }.build(mut v, "steps", t)
     raikou.widgets.collapse(on).build(mut v, "collapse") { mut v => raikou.widgets.label("More").build(mut v, "in", t) }
     raikou.widgets.loading_overlay(false).build(mut v, "ready", t) { mut v => raikou.widgets.label("Ready").build(mut v, "in", t) }
     raikou.widgets.pagination(9, 4).build(mut v, "pages", t) { _page => .Nothing }

@@ -1,0 +1,17 @@
+namespace raikou.style.stepper_recipe_tests
+
+test "a step is outlined while it is current and filled once it is done" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let color = t.tones(.Green).filled
+        let waiting = raikou.style.step_recipe(t, .Green, .Md, .None, .Waiting)
+        let current = raikou.style.step_recipe(t, .Green, .Md, .None, .Current)
+        let done = raikou.style.step_recipe(t, .Green, .Md, .None, .Done)
+        assert waiting.circle.border == waiting.circle.bg
+        assert current.circle.border == .Some(color) && current.circle.bg == waiting.circle.bg
+        assert done.circle.bg == .Some(color)
+        // Only the line after a finished step is coloured.
+        assert done.line.bg == .Some(color) && current.line.bg == waiting.line.bg
+        assert done.circle.radius == 21.0
+        assert raikou.style.step_recipe(t, .Green, .Md, .Some(.Sm), .Done).circle.radius == 4.0
+    }
+}

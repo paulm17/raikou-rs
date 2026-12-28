@@ -27,6 +27,7 @@ pub enum Msg {
     ToggleLoading
     ToggleMore
     GoTo { page: u64 }
+    GoToStep { step: u64 }
     Confirmed
     Cancelled
     Tick { item: u64, on: bool }
@@ -92,6 +93,7 @@ pub struct State {
     /// The Collapse is open.
     pub more: bool = true
     pub page: u64 = 5
+    pub step: u64 = 1
     pub answer: Answer = .Waiting
     pub ticks: [bool; 3] = [true, false, false]
     pub wifi: bool = true
@@ -169,6 +171,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .ToggleLoading => s.loading = !s.loading
         .ToggleMore => s.more = !s.more
         .GoTo { page } => s.page = page
+        .GoToStep { step } => s.step = step
         .Confirmed => s.answer = .Confirmed
         .Cancelled => s.answer = .Cancelled
         .Tick { item, on } => s.ticks[item] = on
@@ -222,6 +225,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 feedback_section(s, mut v, t)
                 raikou.widgets.divider().label("Notification").build(mut v, "d-Notification", t)
                 notification_section(s, mut v, t)
+                raikou.widgets.divider().label("Stepper").build(mut v, "d-Stepper", t)
+                stepper_section(s, mut v, t)
                 raikou.widgets.divider().label("Skeleton").build(mut v, "d-skeleton", t)
                 skeleton_section(s, mut v, t)
                 raikou.widgets.divider().label("Pagination").build(mut v, "d-1c", t)
@@ -866,6 +871,16 @@ priv fn notification_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Them
         raikou.widgets.notification<Msg>("Check the address and try again.").title("Not sent").icon("xmark").color(.Red).on_close(.Clicked).build(mut v, "icon", t)
         raikou.widgets.notification<Msg>("One line, without a title").color(.Teal).border().build(mut v, "plain", t)
         raikou.widgets.notification<Msg>("This may take a minute.").title("Uploading").loading(s.loading).border().build(mut v, "busy", t)
+    }
+}
+
+/// Click a step to go to it.
+priv fn stepper_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().build(mut v, "steppers") { mut v =>
+        raikou.widgets.stepper<Msg>([raikou.widgets.step("Account").description("Email"), raikou.widgets.step("Payment").description("Card"), raikou.widgets.step("Finish")], s.step)
+            .size(.Sm).on_change { step => .GoToStep { step } }.build(mut v, "across", t)
+        raikou.widgets.stepper<Msg>([raikou.widgets.step("Packed").icon("star"), raikou.widgets.step("Sent").description("On its way").icon("star"), raikou.widgets.step("Delivered").icon("star")], 1)
+            .size(.Xs).color(.Teal).radius(.Md).vertical().build(mut v, "down", t)
     }
 }
 

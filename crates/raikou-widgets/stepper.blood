@@ -1,0 +1,105 @@
+/// Stepper: numbered steps, such as those of a long form, showing which are done.
+///
+/// The app keeps the current step and draws its content itself, as with Tabs.
+namespace raikou.widgets
+
+pub struct Step {
+    pub label: str
+    pub description: str = ""
+    pub icon: str = ""
+    pub loading: bool = false
+}
+
+pub fn step(label: str) -> Step { Step { label: label.clone() } }
+
+/// Quieter text under the label.
+pub fn Step.description(move b: Step, description: str) -> Step { Step { description: description.clone(), ..b } }
+
+/// An SF Symbol in place of the number. A finished step shows a tick instead.
+pub fn Step.icon(move b: Step, symbol: str) -> Step { Step { icon: symbol.clone(), ..b } }
+
+/// Shows a loading indicator in place of the number, icon or tick.
+pub fn Step.loading(move b: Step, loading: bool) -> Step { Step { loading, ..b } }
+
+pub struct Stepper<M> {
+    pub steps: Vec<Step>
+    /// Index of the current step. The ones before it are done.
+    pub active: u64
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` makes circles.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub vertical: bool = false
+    /// The message for each step, in order. Empty until `on_change`.
+    pub clicks: Vec<M> = []
+}
+
+/// `active` is the index of the current step. Past the last one, every step is done.
+pub fn stepper<M>(move steps: Vec<Step>, active: u64) -> Stepper<M> { Stepper { steps: move steps, active } }
+
+pub fn Stepper.color<M>(move b: Stepper<M>, hue: raikou.style.Hue) -> Stepper<M> { Stepper { hue, ..b } }
+
+/// Sets the size of the circles and the text.
+pub fn Stepper.size<M>(move b: Stepper<M>, size: raikou.core.ControlSize) -> Stepper<M> { Stepper { size, ..b } }
+
+pub fn Stepper.radius<M>(move b: Stepper<M>, size: raikou.core.ControlSize) -> Stepper<M> { Stepper { radius: .Some(size), ..b } }
+
+/// One step under the other. Use it where there isn't room for them side by side.
+pub fn Stepper.vertical<M>(move b: Stepper<M>) -> Stepper<M> { Stepper { vertical: true, ..b } }
+
+/// Lets the user click a step to go to it. `message` is given its index and returns what to send.
+pub fn Stepper.on_change<M>(move b: Stepper<M>, message: |u64| -> M) -> Stepper<M> {
+    let clicks: Vec<M> = []
+    for i in 0..b.steps.len() { clicks.push(message(i)) }
+    Stepper { clicks: move clicks, ..b }
+}
+
+pub fn Stepper.build<M: std.Clone>(move b: Stepper<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let side = raikou.style.step_icon_size(b.size)
+    let count = b.steps.len()
+    let root = if b.vertical { v.open_col(key, ui.Box { h: .Hug }) } else { v.open_row(key, ui.Box { h: .Hug, align: .Center }) }
+    for i in 0..count {
+        let state: raikou.style.StepState = if i < b.active { .Done } else if i == b.active { .Current } else { .Waiting }
+        let look = raikou.style.step_recipe(t, b.hue, b.size, b.radius, state)
+        draw_step(b.steps[i], i, mut v, t, b.size, state, look)
+        if b.clicks.get_cloned(i) is .Some(msg) {
+            v.on_click(msg.clone())
+            v.describe(ui.SELECTABLE | (if state is .Current { ui.SELECTED } else { 0 }), "")
+        }
+        if i + 1 == count { continue }
+        let line = v.style(look.line)
+        // The room around the line.
+        let pad = if b.vertical { ui.Insets { left: side / 2.0 - 1.0, top: 5.0, right: 0.0, bottom: 5.0 } } else { ui.Insets.xy(16.0, 0.0) }
+        let gap = v.open_row("line$i", ui.Box { w: if b.vertical { .Hug } else { .Fill }, h: .Hug, pad })
+        v.decorative()
+        v.rect("line", if b.vertical { ui.Box { w: .Fixed(2.0), h: .Fixed(27.0), style: line } } else { ui.Box { h: .Fixed(2.0), style: line } })
+        v.end(move gap)
+    }
+    v.end(move root)
+}
+
+priv fn draw_step<M>(
+    s: Step, index: u64, mut v: ui.View<M>, t: raikou.style.Theme, size: raikou.core.ControlSize, state: raikou.style.StepState, look: raikou.style.StepLook,
+) {
+    let side = raikou.style.step_icon_size(size)
+    let row = v.open_row("$index", ui.Box { w: .Hug, h: .Hug, gap: 12.0, align: .Center })
+    let circle = v.open_row("circle", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: v.style(look.circle) })
+    if s.loading { loading_indicator().points(side * 0.5).ink(look.ink).label("").build(mut v, "spinner", t) }
+    else if state is .Done { icon("checkmark").points(size.icon_size()).ink(look.ink).build(mut v, "tick", t) }
+    else if !s.icon.is_empty() { icon(s.icon).points(size.icon_size()).ink(look.ink).build(mut v, "icon", t) }
+    else { v.text("number", "${index + 1}", v.style(look.number)) }
+    if state is .Done || s.loading {
+        // Too small to see. It tells screen readers what the tick or loading indicator shows.
+        v.text("state", if s.loading { "Loading" } else { "Done" }, v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) }))
+    }
+    v.end(move circle)
+    if s.label.is_empty() && s.description.is_empty() {
+        v.end(move row)
+        return
+    }
+    let words = v.open_col("words", ui.Box { w: .Hug, h: .Hug, gap: size.spacing() / 3.0 })
+    if !s.label.is_empty() { v.text("label", s.label, v.style(look.label)) }
+    if !s.description.is_empty() { v.text("description", s.description, v.style(look.description)) }
+    v.end(move words)
+    v.end(move row)
+}

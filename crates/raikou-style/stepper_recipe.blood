@@ -1,0 +1,52 @@
+/// How a Stepper looks.
+namespace raikou.style
+
+@derive(Copy, Eq, Show)
+pub enum StepState { Waiting, Current, Done }
+
+@derive(Eq)
+pub struct StepLook {
+    /// The circle around the number.
+    pub circle: ui.Style
+    pub number: ui.Style
+    pub label: ui.Style
+    pub description: ui.Style
+    /// The line to the next step.
+    pub line: ui.Style
+    /// Colour of an icon in the circle.
+    pub ink: ui.Color
+}
+
+/// `radius` is `.None` for a circle.
+pub fn step_recipe(t: Theme, hue: Hue, size: raikou.core.ControlSize, radius: Option<raikou.core.ControlSize>, state: StepState) -> StepLook {
+    let tones = t.tones(hue)
+    let (quiet, plain) = match t.scheme {
+        .Light => (Palette.gray().shade(2), Palette.gray().shade(7))
+        .Dark => (Palette.dark().shade(5), Palette.dark().shade(1))
+    }
+    let (bg, border, ink) = match state {
+        .Waiting => (quiet, quiet, plain)
+        .Current => (quiet, tones.filled, plain)
+        .Done => (tones.filled, tones.filled, tones.on_filled)
+    }
+    let half = step_icon_size(size) / 2.0
+    let font = size.font_size()
+    StepLook {
+        circle: ui.Style {
+            bg: .Some(bg)
+            border: .Some(border)
+            border_w: 2.0
+            radius: match radius { .Some(r) => std.num.min<f32>(r.radius(), half), .None => half }
+        }
+        number: ui.Style { color: .Some(ink), font: ui.Font.sized(font, ui.FACE_BOLD), text_trim: .Cap }
+        label: text_style(t.text, font, 1.2, ui.FACE_MEDIUM)
+        description: text_style(t.text_muted, font - 2.0, 1.2, ui.FACE_REGULAR)
+        line: ui.Style { bg: .Some(if state is .Done { tones.filled } else { quiet }) }
+        ink
+    }
+}
+
+/// Width and height of the circle around the number.
+pub fn step_icon_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 34.0, .Sm => 36.0, .Md => 42.0, .Lg => 48.0, .Xl => 52.0 }
+}

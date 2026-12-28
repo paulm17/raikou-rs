@@ -1,0 +1,99 @@
+namespace raikou.widgets.stepper_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Go { step: u64 } }
+
+@derive(Copy)
+priv struct App { active: u64 = 1, vertical: bool = false, clickable: bool = true }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        let b = raikou.widgets.stepper<Msg>([
+            raikou.widgets.step("Account").description("Your email")
+            raikou.widgets.step("Payment")
+            raikou.widgets.step("Finish").icon("star")
+        ], s.active)
+        if s.vertical { b = b.vertical() }
+        if s.clickable { b = b.on_change { step => .Go { step } } }
+        b.build(mut v, "steps", t)
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Go { step } => s.active = step } }
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 700.0, 400.0)
+    step(mut w, app)
+    w
+}
+
+priv fn part(key: str) -> ui.Id { ui.Id.root().child("steps").child(key) }
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+test "steps before the current one have a tick, and the rest their number or icon" {
+    let w = opened(App {})
+    assert w.rect_of(part("0").child("circle").child("tick")).is_some()
+    assert w.rect_of(part("1").child("circle").child("number")).is_some()
+    assert w.rect_of(part("2").child("circle").child("icon")).is_some()
+    // Past the end, all of them are done.
+    let all = opened(App { active: 3 })
+    for i in 0..3 { assert all.rect_of(part("$i").child("circle").child("tick")).is_some() }
+}
+
+test "clicking a step or pressing Enter on it asks the app to go there" {
+    let app = App {}
+    let w = opened(app)
+    let r = rect(w, part("2"))
+    w.input(mut app, .Down { x: r.x + 5.0, y: r.y + 5.0 })
+    step(mut w, app)
+    w.input(mut app, .Up { x: r.x + 5.0, y: r.y + 5.0 })
+    step(mut w, app)
+    assert app.active == 2
+    app = App {}
+    let k = opened(app)
+    k.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut k, app)
+    assert k.focused() == part("0")
+    k.input(mut app, .Key { key: .Enter, mods: ui.Mods {} })
+    step(mut k, app)
+    assert app.active == 0
+}
+
+test "steps that can't be clicked aren't stops for the Tab key" {
+    let app = App { clickable: false }
+    let w = opened(app)
+    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut w, app)
+    assert w.focused().is_none()
+}
+
+test "a screen reader hears which step is current and which are done" {
+    let w = opened(App {})
+    let first = w.a11y.speak(part("0"))
+    assert first.contains("Account") && first.contains("Done") && !first.contains("selected")
+    let second = w.a11y.speak(part("1"))
+    assert second.contains("Payment") && second.contains(", selected") && !second.contains("Done")
+}
+
+test "lines join the steps, across or down" {
+    let across = opened(App {})
+    let first = rect(across, part("0"))
+    let line = rect(across, part("line0").child("line"))
+    assert line.h == 2.0 && line.w > 20.0
+    assert line.x == first.x + first.w + 16.0
+    assert rect(across, part("2")).y == rect(across, part("1")).y
+    let down = opened(App { vertical: true })
+    let post = rect(down, part("line0").child("line"))
+    assert post.w == 2.0
+    assert post.x + 1.0 == rect(down, part("0").child("circle")).w / 2.0
+    assert rect(down, part("1")).y > rect(down, part("0")).y + 42.0
+}

@@ -1,0 +1,87 @@
+namespace playground.stepper_panel
+
+@derive(Copy)
+pub struct State {
+    pub active: u64 = 1
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub round: bool = true
+    pub vertical: bool = false
+    pub icons: bool = false
+    pub loading: bool = false
+    pub clickable: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Go { step: u64 }
+    Hue { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Round { on: bool }
+    Vertical { on: bool }
+    Icons { on: bool }
+    Loading { on: bool }
+    Clickable { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let steps: Vec<raikou.widgets.Step> = [
+            raikou.widgets.step("Account").description("Your email"), raikou.widgets.step("Payment").description("Card").loading(s.loading), raikou.widgets.step("Finish")
+        ]
+        if s.icons {
+            steps = [
+                raikou.widgets.step("Account").description("Your email"), raikou.widgets.step("Payment").description("Card").loading(s.loading).icon("lock"), raikou.widgets.step("Finish").icon("star")
+            ]
+        }
+        let b = raikou.widgets.stepper<Msg>(move steps, s.active).color(s.hue).size(s.size)
+        if !s.round { b = b.radius(.Md) }
+        if s.vertical { b = b.vertical() }
+        if s.clickable { b = b.on_change { step => .Go { step } } }
+        b.build(mut v, "stepper", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Round", s.round).on_change { on => .Round { on } }.build(mut v, "round", t)
+        raikou.widgets.switch<Msg>("Vertical", s.vertical).on_change { on => .Vertical { on } }.build(mut v, "vertical", t)
+        raikou.widgets.switch<Msg>("Icons", s.icons).on_change { on => .Icons { on } }.build(mut v, "icons", t)
+        raikou.widgets.switch<Msg>("Payment is loading", s.loading).on_change { on => .Loading { on } }.build(mut v, "loading", t)
+        raikou.widgets.switch<Msg>("Can be clicked", s.clickable).on_change { on => .Clickable { on } }.build(mut v, "clickable", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Go { step } => s.active = step
+            .Hue { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Round { on } => s.round = on
+            .Vertical { on } => s.vertical = on
+            .Icons { on } => s.icons = on
+            .Loading { on } => s.loading = on
+            .Clickable { on } => s.clickable = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        let busy = if s.loading { ".loading(true)" } else { "" }
+        let c = raikou.playground.code("raikou.widgets.stepper<Msg>([")
+            .line("raikou.widgets.step(\"Account\").description(\"Your email\")")
+            .line("raikou.widgets.step(\"Payment\").description(\"Card\")$busy${if s.icons { ".icon(\"lock\")" } else { "" }}")
+            .line("raikou.widgets.step(\"Finish\")${if s.icons { ".icon(\"star\")" } else { "" }}")
+            .below("], s.active)")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(!s.round, "radius", "Md")
+            .option(s.vertical, "vertical", "")
+        if s.clickable { c = c.line(".on_change { step => .Go { step } }") }
+        c.line(".build(mut v, \"stepper\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { active: 2, hue: .Green, size: .Sm, round: false, vertical: true, icons: true, clickable: false } }
+}
