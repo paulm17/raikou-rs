@@ -534,6 +534,8 @@ One commit for each step
 - TagsInput: Enter or a comma adds a tag; a cross or Backspace takes one out. It has a most, no duplicates, and can suggest tags.
 - PinInput: a box for each character of a code, 1 to 12 digits or letters. One field underneath, so pasting works and it is one Tab stop. Tells the app when the code has just been filled in.
 - MaskInput: keeps what is typed to a pattern, such as `(999) 999-9999`. Typing, deleting and pasting in the middle keep the caret where it belongs, and Undo works. Tells the app when it has just been completed.
+- ColorPicker: a square of strength and brightness, a hue slider, and if asked for an opacity slider, a hex value and ready-made colours. Works with the arrow keys, further with Shift.
+- `raikou.core.Hsv` turns a picked colour into one to draw with or a hex value, and `parse_hex` reads one.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -551,6 +553,7 @@ One commit for each step
 - **A TagsInput** has a width in points, as a MultiSelect does. Tags can't be dragged into another order, and text left in the field isn't added when the keyboard moves on. Pasted lines arrive as one, because `ui` turns line breaks into spaces.
 - **In a PinInput** typing always goes after the last character: a box in the middle can't be changed alone. Characters can't be hidden, because `ui` has no password field.
 - **A MaskInput's pattern** knows digits, letters and either. It can't have optional parts, and doesn't show the places still to be filled; use the placeholder for that.
+- **A ColorPicker's** width comes from its size, and its hex value can't be typed in; use a TextInput and `parse_hex` for that. No eyedropper, colour wheel or ColorInput.
 
 ## Checking a milestone
 

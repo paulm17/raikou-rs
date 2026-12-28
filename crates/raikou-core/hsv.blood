@@ -1,0 +1,95 @@
+/// A colour as a hue, how strong it is and how bright, which is how people pick one.
+///
+/// Keep this rather than the colour it makes: black and grey have no hue to go back to.
+namespace raikou.core
+
+@derive(Copy, Eq, Show)
+pub struct Hsv {
+    /// In degrees, from 0 to 360.
+    pub hue: f32 = 0.0
+    /// These are from 0 to 1.
+    pub saturation: f32 = 0.0
+    pub brightness: f32 = 0.0
+    pub opacity: f32 = 1.0
+}
+
+pub fn hsv(hue: f32, saturation: f32, brightness: f32) -> Hsv { Hsv { hue, saturation, brightness } }
+
+pub fn Hsv.color(c: Hsv) -> ui.Color {
+    let (r, g, b) = c.bytes()
+    ui.Color.srgb(r, g, b, ui.clamp01(c.opacity))
+}
+
+/// Red, green and blue.
+fn Hsv.bytes(c: Hsv) -> (u8, u8, u8) {
+    let turn = c.hue / 60.0
+    let sector = turn.floor()
+    let along = turn - sector
+    let (s, v) = (ui.clamp01(c.saturation), ui.clamp01(c.brightness))
+    let low = v * (1.0 - s)
+    let falling = v * (1.0 - s * along)
+    let rising = v * (1.0 - s * (1.0 - along))
+    let (r, g, b) = match sector.to_u64() % 6 {
+        0 => (v, rising, low)
+        1 => (falling, v, low)
+        2 => (low, v, rising)
+        3 => (low, falling, v)
+        4 => (rising, low, v)
+        _ => (v, low, falling)
+    }
+    (byte_of(r), byte_of(g), byte_of(b))
+}
+
+priv fn byte_of(part: f32) -> u8 { (part * 255.0 + 0.5).to_u8() }
+
+/// Such as `#228be6`, or `#228be680` if you can see through it.
+pub fn Hsv.hex(c: Hsv) -> str {
+    let (r, g, b) = c.bytes()
+    let out: str = "#"
+    push_hex(mut out, r)
+    push_hex(mut out, g)
+    push_hex(mut out, b)
+    let a = byte_of(ui.clamp01(c.opacity))
+    if a < 255 { push_hex(mut out, a) }
+    out
+}
+
+const DIGITS: str = "0123456789abcdef"
+
+priv fn push_hex(mut out: str, part: u8) {
+    let (high, low) = ((part / 16).to_u64(), (part % 16).to_u64())
+    out.push(DIGITS[high..high + 1])
+    out.push(DIGITS[low..low + 1])
+}
+
+/// One part of a colour, from 0 to 1. `short` ones have one digit, which is meant twice.
+priv fn two_digits(digits: [u32], i: u64, short: bool) -> f32 {
+    let both = if short { digits[i] * 17 } else { digits[i * 2] * 16 + digits[i * 2 + 1] }
+    both.to_f32() / 255.0
+}
+
+/// Reads `#rgb`, `#rrggbb` or `#rrggbbaa`, with or without the `#`.
+pub fn parse_hex(text: str) -> Option<Hsv> {
+    let words = text.trim()
+    let start: u64 = if words.starts_with("#") { 1 } else { 0 }
+    let parts: Vec<u32> = []
+    for i in start..words.len() {
+        let c = words.byte(i).to_u32()
+        if c >= '0' && c <= '9' { parts.push(c - '0') }
+        else if c >= 'a' && c <= 'f' { parts.push(c - 'a' + 10) }
+        else if c >= 'A' && c <= 'F' { parts.push(c - 'A' + 10) }
+        else { return .None }
+    }
+    let short = parts.len() == 3
+    if !short && parts.len() != 6 && parts.len() != 8 { return .None }
+    let (r, g, b) = (two_digits(parts, 0, short), two_digits(parts, 1, short), two_digits(parts, 2, short))
+    let most = std.num.max<f32>(r, std.num.max<f32>(g, b))
+    let spread = most - std.num.min<f32>(r, std.num.min<f32>(g, b))
+    let turn: f32 = if spread <= 0.0 { 0.0 } else if most == r { (g - b) / spread } else if most == g { 2.0 + (b - r) / spread } else { 4.0 + (r - g) / spread }
+    .Some(Hsv {
+        hue: if turn < 0.0 { (turn + 6.0) * 60.0 } else { turn * 60.0 }
+        saturation: if most > 0.0 { spread / most } else { 0.0 }
+        brightness: most
+        opacity: if parts.len() == 8 { two_digits(parts, 3, false) } else { 1.0 }
+    })
+}

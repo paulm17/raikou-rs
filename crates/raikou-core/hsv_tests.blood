@@ -1,0 +1,27 @@
+namespace raikou.core.hsv_tests
+
+test "a hue, a strength and a brightness make a colour" {
+    assert raikou.core.hsv(0.0, 1.0, 1.0).hex() == "#ff0000"
+    assert raikou.core.hsv(60.0, 1.0, 1.0).hex() == "#ffff00"
+    assert raikou.core.hsv(210.0, 0.5, 0.8).hex() == "#6699cc"
+    assert raikou.core.hsv(300.0, 1.0, 0.5).hex() == "#800080"
+    // All the way round is where it started.
+    assert raikou.core.hsv(360.0, 1.0, 1.0).hex() == "#ff0000"
+    assert raikou.core.hsv(90.0, 0.0, 1.0).hex() == "#ffffff"
+}
+
+test "a colour that is read and written stays the same" {
+    for hex in ["#228be6", "#fa5252", "#12b886", "#000000", "#ffffff", "#7f7f80", "#01fe02", "#228be680", "#fab00500"] {
+        let .Some(c) = raikou.core.parse_hex(hex) else { assert false; return }
+        assert c.hex() == hex
+    }
+}
+
+test "short ones, capitals and a missing # are read too" {
+    assert (raikou.core.parse_hex("#fA0") ?? raikou.core.Hsv {}).hex() == "#ffaa00"
+    assert (raikou.core.parse_hex(" 228BE6 ") ?? raikou.core.Hsv {}).hex() == "#228be6"
+}
+
+test "anything else isn't a colour" {
+    for words in ["", "#", "#12", "#12345", "red", "#12345g", "#1234567", "é1"] { assert raikou.core.parse_hex(words).is_none() }
+}

@@ -1049,6 +1049,50 @@ test "the code shown for playground.collapse_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.color_picker_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.color_picker("Accent", s.color)
+        .build(mut v, "accent", t) { color => .Picked { color } }
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.color_picker("Accent", s.color)
+        .size(.Lg)
+        .per_row(2)
+        .opacity()
+        .show_hex()
+        .swatches([raikou.core.hsv(0.0, 0.7, 1.0), raikou.core.hsv(120.0, 0.7, 0.8), raikou.core.hsv(208.0, 0.85, 0.9)])
+        .build(mut v, "accent", t) { color => .Picked { color } }
+}
+
+
+test "the code shown for playground.color_picker_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.combobox_panel
 
 priv struct Page {

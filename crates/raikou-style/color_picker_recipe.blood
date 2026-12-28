@@ -1,0 +1,40 @@
+/// How a ColorPicker looks, and how large its parts are.
+namespace raikou.style
+
+@derive(Eq)
+pub struct ColorPickerLook {
+    /// The colour square's rounded corners.
+    pub square: ui.Style
+    pub track: ui.Style
+    /// A white ring, with a thin dark one around it so that it shows on white.
+    pub thumb: ui.Style
+    pub thumb_edge: ui.Style
+    pub hex: ui.Style
+    /// The two greys behind a colour that can be seen through.
+    pub checks: (ui.Color, ui.Color)
+}
+
+pub fn color_picker_recipe(t: Theme, size: raikou.core.ControlSize) -> ColorPickerLook {
+    let track = color_track_height(size)
+    ColorPickerLook {
+        square: ui.Style { radius: raikou.core.ControlSize.Sm.radius(), clip_children: true }
+        track: ui.Style { radius: track / 2.0, clip_children: true }
+        thumb: ui.Style { border: .Some(ui.Color.from_rgb(0xffffff, 1.0)), border_w: 2.0, corners: .Circle }
+        thumb_edge: ui.Style { bg: .Some(ui.Color.from_rgb(0x000000, 0.4)), corners: .Circle }
+        hex: text_style(t.text, size.font_size(), 1.55, ui.FACE_REGULAR)
+        checks: match t.scheme {
+            .Light => (t.surface, Palette.gray().shade(3))
+            .Dark => (Palette.dark().shade(6), Palette.dark().shade(4))
+        }
+    }
+}
+
+pub fn color_picker_width(size: raikou.core.ControlSize) -> f32 { match size { .Xs => 180.0, .Sm => 200.0, .Md => 240.0, .Lg => 280.0, .Xl => 320.0 } }
+
+/// Height of the colour square.
+pub fn color_square_height(size: raikou.core.ControlSize) -> f32 { match size { .Xs => 100.0, .Sm => 110.0, .Md => 120.0, .Lg => 140.0, .Xl => 160.0 } }
+
+pub fn color_thumb_size(size: raikou.core.ControlSize) -> f32 { match size { .Xs => 8.0, .Sm => 12.0, .Md => 16.0, .Lg => 20.0, .Xl => 22.0 } }
+
+/// Height of the hue and opacity sliders.
+pub fn color_track_height(size: raikou.core.ControlSize) -> f32 { color_thumb_size(size) + 2.0 }

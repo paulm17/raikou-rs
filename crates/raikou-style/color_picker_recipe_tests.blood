@@ -1,0 +1,18 @@
+namespace raikou.style.color_picker_recipe_tests
+
+test "every part grows with the size, and the sliders are fully rounded" {
+    let last: f32 = 0.0
+    for size in [raikou.core.ControlSize.Xs, .Sm, .Md, .Lg, .Xl] {
+        assert raikou.style.color_picker_width(size) > last
+        last = raikou.style.color_picker_width(size)
+        assert raikou.style.color_track_height(size) > raikou.style.color_thumb_size(size)
+        assert raikou.style.color_picker_recipe(raikou.style.Theme.light(), size).track.radius == raikou.style.color_track_height(size) / 2.0
+    }
+}
+
+test "the checks can be told apart in both themes" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let (a, b) = raikou.style.color_picker_recipe(t, .Sm).checks
+        assert a != b
+    }
+}

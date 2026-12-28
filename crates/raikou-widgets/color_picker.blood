@@ -1,0 +1,273 @@
+/// ColorPicker: a square of every strength and brightness of one hue, a slider for the hue, and,
+/// if asked for, one for the opacity and ready-made colours.
+///
+/// The app keeps a `raikou.core.Hsv`. Its `hex` and `color` give the colour to use.
+namespace raikou.widgets
+
+pub struct ColorPicker {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    pub color: raikou.core.Hsv
+    pub opacity: bool = false
+    pub show_hex: bool = false
+    pub swatches: Vec<raikou.core.Hsv> = []
+    pub per_row: u64 = 7
+    pub size: raikou.core.ControlSize = .Sm
+    pub square_label: str = "saturation and brightness"
+    pub hue_label: str = "hue"
+    pub opacity_label: str = "opacity"
+}
+
+pub fn color_picker(label: str, color: raikou.core.Hsv) -> ColorPicker { ColorPicker { label: label.clone(), color } }
+
+/// Adds a slider for how much can be seen through the colour, and shows the colour beside it.
+pub fn ColorPicker.opacity(move b: ColorPicker) -> ColorPicker { ColorPicker { opacity: true, ..b } }
+
+/// Writes the colour's hex value under the sliders.
+pub fn ColorPicker.show_hex(move b: ColorPicker) -> ColorPicker { ColorPicker { show_hex: true, ..b } }
+
+/// Ready-made colours, under everything else.
+pub fn ColorPicker.swatches(move b: ColorPicker, colors: [raikou.core.Hsv]) -> ColorPicker {
+    let owned: Vec<raikou.core.Hsv> = []
+    for i in 0..colors.len() { owned.push(colors[i]) }
+    ColorPicker { swatches: move owned, ..b }
+}
+
+/// How many ready-made colours there are side by side. Starts at 7.
+pub fn ColorPicker.per_row(move b: ColorPicker, count: u64) -> ColorPicker { ColorPicker { per_row: std.num.max<u64>(count, 1), ..b } }
+
+/// Also sets the width.
+pub fn ColorPicker.size(move b: ColorPicker, size: raikou.core.ControlSize) -> ColorPicker { ColorPicker { size, ..b } }
+
+/// What screen readers call the square and the two sliders, after the label.
+pub fn ColorPicker.part_labels(move b: ColorPicker, square: str, hue: str, opacity: str) -> ColorPicker {
+    ColorPicker { square_label: square.clone(), hue_label: hue.clone(), opacity_label: opacity.clone(), ..b }
+}
+
+/// Between the parts, and between the sliders and the sample.
+priv const PART_GAP: f32 = 6.0
+priv const SAMPLE_GAP: f32 = 10.0
+priv const SWATCH_GAP: f32 = 4.0
+
+/// `on_change` is given the new colour and returns what to send.
+pub fn ColorPicker.build<M>(move b: ColorPicker, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |raikou.core.Hsv| -> M) {
+    let look = raikou.style.color_picker_recipe(t, b.size)
+    let width = raikou.style.color_picker_width(b.size)
+    let track = raikou.style.color_track_height(b.size)
+    let root = v.open_col(key, ui.Box { w: .Fixed(width), gap: PART_GAP })
+    draw_square(b, mut v, look, on_change)
+    let sample = if b.opacity { track * 2.0 + PART_GAP } else { 0.0 }
+    let long = if b.opacity { width - sample - SAMPLE_GAP } else { width }
+    let both = v.open_row("sliders", ui.Box { w: .Hug, h: .Hug, gap: SAMPLE_GAP })
+    let sliders = v.open_col("tracks", ui.Box { w: .Fixed(long), gap: PART_GAP })
+    draw_color_slider(b, mut v, look, .Hue, long, on_change)
+    if b.opacity { draw_color_slider(b, mut v, look, .Opacity, long, on_change) }
+    v.end(move sliders)
+    if b.opacity {
+        let frame = v.open_stack("sample", ui.Box { w: .Fixed(sample), h: .Fixed(sample), style: v.style(look.square) })
+        v.decorative()
+        draw_seen_through(mut v, look, b.color, b.color, sample, 6, 0.0)
+        v.end(move frame)
+    }
+    v.end(move both)
+    if b.show_hex { v.text("hex", b.color.hex(), v.style(look.hex)) }
+    if !b.swatches.is_empty() { draw_swatches(b, mut v, width, on_change) }
+    v.end(move root)
+}
+
+/// The square's thumb hangs over its edges by half, so there is room for that around it.
+priv fn draw_square<M>(b: ColorPicker, mut v: ui.View<M>, look: raikou.style.ColorPickerLook, on_change: |raikou.core.Hsv| -> M) {
+    let c = b.color
+    let thumb = raikou.style.color_thumb_size(b.size)
+    let (w, h) = (raikou.style.color_picker_width(b.size) - thumb, raikou.style.color_square_height(b.size))
+    let whole = v.open_stack("square", ui.Box { w: .Fixed(w + thumb), h: .Fixed(h + thumb) })
+    let words = "${percent(c.saturation)}, ${percent(c.brightness)}"
+    color_action(mut v, "${b.label}, ${b.square_label}", words, on_change(c))
+    let action = v.scope_id().child("action")
+    v.on_drag { ev =>
+        let next = raikou.core.Hsv {
+            saturation: ui.clamp01((ev.x - ev.rect.x - thumb / 2.0) / w)
+            brightness: 1.0 - ui.clamp01((ev.y - ev.rect.y - thumb / 2.0) / h)
+            ..c
+        }
+        if ev.kind is .Cancel || next == c { .None } else { .Some(on_change(next)) }
+    }
+    let ways: [(ui.KeyIn, f32, f32); 4] = [(.Left, -0.01, 0.0), (.Right, 0.01, 0.0), (.Up, 0.0, 0.01), (.Down, 0.0, -0.01)]
+    for i in 0..4 {
+        let (press, across, up) = ways[i]
+        for (shift, times) in [(false, 1.0f32), (true, 10.0f32)] {
+            let next = raikou.core.Hsv { saturation: ui.clamp01(c.saturation + across * times), brightness: ui.clamp01(c.brightness + up * times), ..c }
+            v.on_key(press, ui.Mods { shift }, on_change(next))
+        }
+    }
+    let middle = v.open_row("middle", ui.Box { h: .Fill, pad: ui.Insets.all(thumb / 2.0) })
+    v.decorative()
+    let frame = v.open_col("colors", ui.Box { w: .Fixed(w), h: .Fixed(h), style: v.style(look.square) })
+    // One canvas holds 128 triangles, so the square is four of them.
+    for down in 0..2 {
+        let line = v.open_row("$down", ui.Box { w: .Hug, h: .Hug })
+        for across in 0..2 {
+            v.canvas_static("$across", ui.Size { w: w / 2.0, h: h / 2.0 }) { mut ctx => paint_quarter(mut ctx, c.hue, across, down, ui.Size { w: w / 16.0, h: h / 16.0 }) }
+        }
+        v.end(move line)
+    }
+    v.end(move frame)
+    v.end(move middle)
+    draw_color_thumb(mut v, look, raikou.core.Hsv { opacity: 1.0, ..c }, thumb, w * c.saturation, h * (1.0 - c.brightness), action)
+    v.end(move whole)
+}
+
+/// `ui` mixes a triangle's colours by the light they give off, not as they look, so the square is cut
+/// into cells small enough for the difference not to show.
+priv fn paint_quarter(mut ctx: ui.canvas.Ctx, hue: f32, across: u64, down: u64, cell: ui.Size) {
+    let (first, top) = (across * 8, down * 8)
+    for y in 0..8 {
+        for x in 0..8 {
+            paint_cell(mut ctx, ui.Rect { x: x.to_f32() * cell.w, y: y.to_f32() * cell.h, w: cell.w, h: cell.h }, square_at(hue, first + x, top + y), square_at(hue, first + x + 1, top + y), square_at(hue, first + x, top + y + 1), square_at(hue, first + x + 1, top + y + 1))
+        }
+    }
+}
+
+/// The colour at a corner of one of the square's 16 by 16 cells.
+priv fn square_at(hue: f32, x: u64, y: u64) -> ui.Color { raikou.core.hsv(hue, x.to_f32() / 16.0, 1.0 - y.to_f32() / 16.0).color() }
+
+/// A rectangle with a colour at each corner: top left, top right, bottom left and bottom right.
+priv fn paint_cell(mut ctx: ui.canvas.Ctx, r: ui.Rect, tl: ui.Color, tr: ui.Color, bl: ui.Color, br: ui.Color) {
+    // Sharp edges, or thin lines would show between the cells.
+    let sharp = ui.engine.TRI_SHARP_AB | ui.engine.TRI_SHARP_BC | ui.engine.TRI_SHARP_CA
+    let (a, b) = (ui.canvas.Pt.new(r.x + r.w, r.y), ui.canvas.Pt.new(r.x, r.y + r.h))
+    ctx.tri(ui.canvas.Pt.new(r.x, r.y), a, b, tl, tr, bl, sharp)
+    ctx.tri(ui.canvas.Pt.new(r.x + r.w, r.y + r.h), b, a, br, bl, tr, sharp)
+}
+
+@derive(Copy, Eq)
+priv enum ColorPart { Hue, Opacity }
+
+/// The colour with this part of it at `ratio`.
+priv fn ColorPart.at(p: ColorPart, c: raikou.core.Hsv, ratio: f32) -> raikou.core.Hsv {
+    match p {
+        .Hue => raikou.core.Hsv { hue: ui.clamp01(ratio) * 360.0, ..c }
+        .Opacity => raikou.core.Hsv { opacity: ui.clamp01(ratio), ..c }
+    }
+}
+
+priv fn draw_color_slider<M>(b: ColorPicker, mut v: ui.View<M>, look: raikou.style.ColorPickerLook, part: ColorPart, w: f32, on_change: |raikou.core.Hsv| -> M) {
+    let c = b.color
+    let thumb = raikou.style.color_thumb_size(b.size)
+    let h = raikou.style.color_track_height(b.size)
+    let (key, name, words, ratio, step) = match part {
+        .Hue => ("hue", b.hue_label.clone(), "${(c.hue + 0.5).to_u64()}", c.hue / 360.0, 1.0f32 / 360.0)
+        .Opacity => ("opacity", b.opacity_label.clone(), percent(c.opacity), c.opacity, 0.01f32)
+    }
+    let whole = v.open_stack(key, ui.Box { w: .Fixed(w), h: .Fixed(h) })
+    color_action(mut v, "${b.label}, $name", words, on_change(part.at(c, ratio + step)))
+    let action = v.scope_id().child("action")
+    // The thumb keeps a point inside the track at both ends.
+    let travel = w - thumb - 2.0
+    v.on_drag { ev =>
+        let next = part.at(c, (ev.x - ev.rect.x - h / 2.0) / travel)
+        if ev.kind is .Cancel || next == c { .None } else { .Some(on_change(next)) }
+    }
+    let keys: [(ui.KeyIn, f32); 8] = [
+        (.Right, ratio + step), (.Up, ratio + step), (.PageUp, ratio + step * 10.0), (.End, 1.0),
+        (.Left, ratio - step), (.Down, ratio - step), (.PageDown, ratio - step * 10.0), (.Home, 0.0),
+    ]
+    for i in 0..8 { v.on_key(keys[i].0, ui.Mods {}, on_change(part.at(c, keys[i].1))) }
+    let track = v.open_stack("track", ui.Box { w: .Fixed(w), h: .Fixed(h), style: v.style(look.track) })
+    v.decorative()
+    match part {
+        .Hue => v.canvas_static("colors", ui.Size { w, h }) { mut ctx =>
+            let last: f32 = 0.0
+            for i in 0..HUE_STEPS + 1 {
+                // The ends have one colour as far as the middle of the thumb gets.
+                let next = if i == HUE_STEPS { w } else { h / 2.0 + travel * i.to_f32() / HUE_STEPS.to_f32() }
+                let (from, to) = (hue_at(if i == 0 { 0 } else { i - 1 }), hue_at(if i == HUE_STEPS { i - 1 } else { i }))
+                paint_cell(mut ctx, ui.Rect { x: last, y: 0.0, w: next - last, h }, from, to, from, to)
+                last = next
+            }
+        }
+        .Opacity => draw_seen_through(mut v, look, raikou.core.Hsv { opacity: 0.0, ..c }, raikou.core.Hsv { opacity: 1.0, ..c }, w, 28, h / 2.0)
+    }
+    v.end(move track)
+    let shown = match part { .Hue => raikou.core.hsv(c.hue, 1.0, 1.0), .Opacity => raikou.core.Hsv { opacity: 1.0, ..c } }
+    draw_color_thumb(mut v, look, shown, thumb, 1.0 + travel * ui.clamp01(ratio), 1.0, action)
+    v.end(move whole)
+}
+
+/// Pieces of the hue slider.
+priv const HUE_STEPS: u64 = 48
+
+priv fn hue_at(step: u64) -> ui.Color { raikou.core.hsv(step.to_f32() * 360.0 / HUE_STEPS.to_f32(), 1.0, 1.0).color() }
+
+/// The control under a square or slider. What is drawn on top of it lets the mouse through.
+priv fn color_action<M>(mut v: ui.View<M>, name: str, words: str, move press: M) {
+    let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
+    v.button_box("action", name, .Fill, .Fill, st, move press)
+    v.describe(0, words)
+}
+
+/// A colour over checks, `count` side by side, going from one opacity to another. `ends` is how much at
+/// each end keeps its opacity.
+priv fn draw_seen_through<M>(mut v: ui.View<M>, look: raikou.style.ColorPickerLook, from: raikou.core.Hsv, to: raikou.core.Hsv, w: f32, count: u64, ends: f32) {
+    let h = if ends > 0.0 { ends * 2.0 } else { w }
+    let down: u64 = if ends > 0.0 { 2 } else { count }
+    let ink = raikou.core.Hsv { opacity: 1.0, ..from }.color()
+    let cell = ui.Size { w: w / count.to_f32(), h: h / down.to_f32() }
+    v.canvas_static("colors", ui.Size { w, h }) { mut ctx =>
+        for y in 0..down {
+            for x in 0..count {
+                let back = if (x + y) % 2 == 0 { look.checks.0 } else { look.checks.1 }
+                let left = x.to_f32() * cell.w
+                let (start, more) = (from.opacity, to.opacity - from.opacity)
+                let a = ui.Color.over_srgb(back, ink, start + more * ui.clamp01((left - ends) / (w - ends * 2.0)))
+                let b = ui.Color.over_srgb(back, ink, start + more * ui.clamp01((left + cell.w - ends) / (w - ends * 2.0)))
+                paint_cell(mut ctx, ui.Rect { x: left, y: y.to_f32() * cell.h, w: cell.w, h: cell.h }, a, b, a, b)
+            }
+        }
+    }
+}
+
+priv fn draw_color_thumb<M>(mut v: ui.View<M>, look: raikou.style.ColorPickerLook, c: raikou.core.Hsv, size: f32, x: f32, y: f32, action: ui.Id) {
+    let place = v.open_row("thumb", ui.Box { h: .Fill, pad: ui.Insets { left: x, top: y } })
+    v.decorative()
+    let edge = v.open_row("edge", ui.Box { w: .Fixed(size), h: .Fixed(size), align: .Center, justify: .Center, style: v.style(ui.Style { focus_for: action, ..look.thumb_edge }) })
+    v.rect("ring", ui.Box { w: .Fixed(size - 1.0), h: .Fixed(size - 1.0), style: v.style(ui.Style { bg: .Some(c.color()), ..look.thumb }) })
+    v.end(move edge)
+    v.end(move place)
+}
+
+priv fn draw_swatches<M>(b: ColorPicker, mut v: ui.View<M>, width: f32, on_change: |raikou.core.Hsv| -> M) {
+    let side = (width - SWATCH_GAP * (b.per_row - 1).to_f32()) / b.per_row.to_f32()
+    let all = v.open_col("swatches", ui.Box { w: .Fixed(width), gap: SWATCH_GAP })
+    let picked = b.color.hex()
+    let at: u64 = 0
+    while at < b.swatches.len() {
+        let line = v.open_row("$at", ui.Box { w: .Hug, h: .Hug, gap: SWATCH_GAP })
+        for i in at..std.num.min<u64>(at + b.per_row, b.swatches.len()) {
+            let c = b.swatches[i]
+            let hex = c.hex()
+            let ink = c.color()
+            let st = v.style(ui.Style {
+                bg: .Some(ink), hover_bg: .Some(ink), pressed_bg: .Some(ink), radius: raikou.core.ControlSize.Sm.radius()
+                font: ui.Font.sized(0.0, ui.FACE_REGULAR)
+            })
+            let swatch = v.open_stack("$i", ui.Box { w: .Fixed(side), h: .Fixed(side) })
+            v.button_box("action", "${b.label}, $hex", .Fill, .Fill, st, on_change(c))
+            v.describe(if hex == picked { ui.SELECTED } else { 0 }, "")
+            if hex == picked {
+                let mark = v.open_row("mark", ui.Box { h: .Fill, align: .Center, justify: .Center })
+                v.decorative()
+                let bright = ink.r * 0.2126 + ink.g * 0.7152 + ink.b * 0.0722 > 0.4
+                let tick = side * 0.4
+                v.canvas_static("tick", ui.Size { w: tick, h: tick }) { mut ctx => draw_tick(mut ctx, tick, ui.Color.from_rgb(if bright { 0x000000 } else { 0xffffff }, 1.0)) }
+                v.end(move mark)
+            }
+            v.end(move swatch)
+        }
+        v.end(move line)
+        at += b.per_row
+    }
+    v.end(move all)
+}
+
+priv fn percent(part: f32) -> str { "${(part * 100.0 + 0.5).to_u64()}%" }

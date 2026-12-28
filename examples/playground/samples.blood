@@ -28,6 +28,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.close_button_panel", s.close_button, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.code_panel", s.code_sample, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.collapse_panel", s.collapse, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.color_picker_panel", s.color_picker, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.combobox_panel", s.combobox, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.container_panel", s.container, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.context_menu_panel", s.context_menu, raikou.playground.PanelKind { overlays: true }))

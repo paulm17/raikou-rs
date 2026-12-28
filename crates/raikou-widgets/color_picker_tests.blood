@@ -1,0 +1,107 @@
+namespace raikou.widgets.color_picker_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Picked { color: raikou.core.Hsv } }
+
+@derive(Copy)
+priv struct App { color: raikou.core.Hsv = raikou.core.Hsv { hue: 180.0, saturation: 0.5, brightness: 0.5, opacity: 0.5 } }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            // The square is 188 by 110, with 6 around it.
+            raikou.widgets.color_picker("Accent", s.color).opacity().swatches([raikou.core.hsv(0.0, 1.0, 1.0), raikou.core.hsv(120.0, 1.0, 1.0)])
+                .build(mut v, "accent", raikou.style.Theme.light()) { color => .Picked { color } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Picked { color } => s.color = color } }
+}
+
+priv fn part(key: str) -> ui.Id { ui.Id.root().child("root").child("accent").child(key).child("action") }
+
+priv fn tracks(key: str) -> ui.Id { ui.Id.root().child("root").child("accent").child("sliders").child("tracks").child(key).child("action") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 400.0)
+    step(mut w, app)
+    w
+}
+
+/// Presses at one spot of a part and drags to another, from its top left corner.
+priv fn drag(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id, from: (f32, f32), to: (f32, f32)) {
+    let .Some(r) = w.rect_of(id) else { assert false; return }
+    w.input(mut app, .Move { x: r.x + from.0, y: r.y + from.1 })
+    w.input(mut app, .Down { x: r.x + from.0, y: r.y + from.1 })
+    step(mut w, app)
+    w.input(mut app, .Move { x: r.x + to.0, y: r.y + to.1 })
+    step(mut w, app)
+    w.input(mut app, .Up { x: r.x + to.0, y: r.y + to.1 })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn, mods: ui.Mods) {
+    w.input(mut app, .Key { key, mods })
+    step(mut w, app)
+}
+
+priv fn near(a: f32, b: f32) -> bool { (a - b).abs() < 0.001 }
+
+test "dragging in the square picks a strength and a brightness, and keeps the hue" {
+    let app = App {}
+    let w = opened(app)
+    drag(mut w, mut app, part("square"), (100.0, 61.0), (53.0, 33.5))
+    assert near(app.color.saturation, 0.25) && near(app.color.brightness, 0.75)
+    drag(mut w, mut app, part("square"), (53.0, 33.5), (300.0, -50.0))
+    assert app.color.saturation == 1.0 && app.color.brightness == 1.0
+    drag(mut w, mut app, part("square"), (53.0, 33.5), (-50.0, 390.0))
+    assert app.color.saturation == 0.0 && app.color.brightness == 0.0 && app.color.hue == 180.0
+}
+
+test "arrow keys move in the square, and further with Shift" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert w.focused() == part("square")
+    press(mut w, mut app, .Right, ui.Mods {})
+    press(mut w, mut app, .Down, ui.Mods {})
+    assert near(app.color.saturation, 0.51) && near(app.color.brightness, 0.49)
+    press(mut w, mut app, .Left, ui.Mods { shift: true })
+    press(mut w, mut app, .Up, ui.Mods { shift: true })
+    assert near(app.color.saturation, 0.41) && near(app.color.brightness, 0.59)
+}
+
+test "the sliders change the hue and the opacity" {
+    let app = App {}
+    let w = opened(app)
+    drag(mut w, mut app, tracks("hue"), (80.0, 7.0), (0.0, 7.0))
+    assert app.color.hue == 0.0
+    drag(mut w, mut app, tracks("opacity"), (80.0, 7.0), (400.0, 7.0))
+    assert app.color.opacity == 1.0
+    press(mut w, mut app, .Left, ui.Mods {})
+    assert near(app.color.opacity, 0.99)
+    press(mut w, mut app, .Home, ui.Mods {})
+    assert app.color.opacity == 0.0
+}
+
+test "a ready-made colour is one click" {
+    let app = App {}
+    let w = opened(app)
+    drag(mut w, mut app, ui.Id.root().child("root").child("accent").child("swatches").child("0").child("1").child("action"), (5.0, 5.0), (5.0, 5.0))
+    assert app.color.hex() == "#00ff00"
+}
+
+test "screen readers hear each part and its value" {
+    let w = opened(App {})
+    let square = w.a11y.speak(part("square"))
+    assert square.contains("Accent, saturation and brightness") && square.contains("50%, 50%")
+    let hue = w.a11y.speak(tracks("hue"))
+    assert hue.contains("Accent, hue") && hue.contains("180")
+    let opacity = w.a11y.speak(tracks("opacity"))
+    assert opacity.contains("Accent, opacity")
+}
