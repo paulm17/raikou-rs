@@ -8,6 +8,11 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| It is one line, because typing doesn't reach longer fields in `ui`. Tidied JSON is shown below it | JsonInput | M14 |
+| It needs a width in points | TagsInput, TreeSelect, wrapped Highlight, Spoiler | M14 |
+| It can't write to the clipboard by itself: the app adds a line to its window loop | CopyButton | M14 |
+| A box in the middle can't be changed alone, and characters can't be hidden | PinInput | M14 |
+| The app must pass on an id, or arrow keys don't move the thumb just dragged | RangeSlider | M14 |
 | There is no PasswordInput: `ui` has no way to hide typed text. Skipped for now | PasswordInput | M11 |
 | The window freezes while the file picker is open | FileInput | M13-pre |
 | Names that don't fit are cut off, and files can't be dropped on it | FileInput | M13-pre |
@@ -537,6 +542,7 @@ One commit for each step
 - ColorPicker: a square of strength and brightness, a hue slider, and if asked for an opacity slider, a hex value and ready-made colours. Works with the arrow keys, further with Shift.
 - `raikou.core.Hsv` turns a picked colour into one to draw with or a hex value, and `parse_hex` reads one.
 - JsonInput: checks JSON as it is typed or pasted, says which character the first mistake is at, and can show it tidied under the field.
+- TreeSelect: a Select whose list is a tree, for one or several choices, with search. Right and Left open and close branches, and the list opens at what was picked. It can allow only the innermost ones.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -556,6 +562,7 @@ One commit for each step
 - **A MaskInput's pattern** knows digits, letters and either. It can't have optional parts, and doesn't show the places still to be filled; use the placeholder for that.
 - **A ColorPicker's** width comes from its size, and its hex value can't be typed in; use a TextInput and `parse_hex` for that. No eyedropper, colour wheel or ColorInput.
 - **JsonInput is one line,** for the same reason there is no TextArea: typing doesn't reach longer fields in `ui`. Pasted line breaks become spaces, and the tidied JSON can be read but not edited.
+- **A TreeSelect** doesn't remember which branches were open, has a width in points, and picking a parent doesn't pick what is inside it.
 
 ## Checking a milestone
 

@@ -165,6 +165,7 @@ priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.mask_input<Msg>("Phone", raikou.widgets.mask_state("999-999")).placeholder("555-010").width(.Fixed(120.0)).build(mut v, "phone", t) { move _edit => .Nothing }
         raikou.widgets.color_picker("Accent", raikou.core.hsv(208.0, 0.8, 0.9)).opacity().show_hex().swatches([raikou.core.hsv(0.0, 1.0, 1.0)]).size(.Xs).build(mut v, "accent", t) { _color => .Nothing }
         raikou.widgets.json_input<Msg>("Settings", "[1]").tidied().width(.Fixed(120.0)).build(mut v, "json", t) { move _text => .Nothing }
+        raikou.widgets.tree_select<Msg>("Folder", [raikou.widgets.tree_node("In", 0), raikou.widgets.tree_node("Old", 1)], [1]).width(140.0).on_pick { _node => .Nothing }.build(mut v, "folder", t, s.over)
         raikou.widgets.multi_select<Msg>("Colours", ["Red", "Blue"], [0]).width(140.0).on_toggle { _option => .Nothing }.on_clear(.Nothing).build(mut v, "colours", t, s.over)
     }
 }

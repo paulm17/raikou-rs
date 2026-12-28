@@ -24,6 +24,8 @@ pub struct Select<M> {
     /// The message for each option, in order. Empty until `on_change`.
     pub clicks: Vec<M>
     pub clear: Option<M> = .None
+    /// For a TreeSelect.
+    tree: Option<TreeShape> = .None
 }
 
 pub fn select<M>(label: str, options: [str], selected: Option<u64>) -> Select<M> {
@@ -103,7 +105,7 @@ pub fn Select.on_clear<M>(move b: Select<M>, move msg: M) -> Select<M> { Select 
 pub fn Select.messages<M>(move b: Select<M>, move clicks: Vec<M>) -> Select<M> { Select { clicks, ..b } }
 
 pub fn Select.build<M: std.Clone + OverlayMsg>(move b: Select<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>) {
-    let Select { label, options, selected, searchable, clicks, clear, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width } = move b
+    let Select { label, options, selected, searchable, clicks, clear, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width, tree } = move b
     let chosen: str = match selected { .Some(i) if i < options.len() => options[i].clone(), _ => "" }
     let hint = placeholder.clone()
     let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width }
@@ -124,6 +126,11 @@ pub fn Select.build<M: std.Clone + OverlayMsg>(move b: Select<M>, mut v: ui.View
         owner, items: move items, list, size, highlighted, first: highlighted ?? 0
         icon: frame.left_icon.clone(), inset: open.left
         hint: if chosen.is_empty() { move hint } else { chosen.clone() }
+    }
+    if tree is .Some(shape) {
+        let picked: Vec<u64> = []
+        if selected is .Some(i) { picked.push(i) }
+        shape.fold(mut layer, picked)
     }
     // The label is only for screen readers; the chosen option is drawn on top.
     let quiet = ui.Style { font: ui.Font.sized(0.0, ui.FACE_REGULAR), pad: ui.Insets.zero(), ..open.look.input }

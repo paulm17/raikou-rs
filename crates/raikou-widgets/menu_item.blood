@@ -13,6 +13,8 @@ pub struct MenuItem<M> {
     description: str = ""
     /// The chosen option of a Select.
     selected: bool = false
+    /// How far inside a TreeSelect's list it is. 0 is outermost.
+    depth: u64 = 0
     pub click: Option<M> = .None
     /// Name of the popover or modal it opens.
     pub panel: str = ""

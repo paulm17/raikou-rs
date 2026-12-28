@@ -25,6 +25,8 @@ pub struct MultiSelect<M> {
     /// The message for each option, in order. Empty until `on_toggle`.
     pub toggles: Vec<M>
     pub clear: Option<M> = .None
+    /// For a TreeSelect.
+    tree: Option<TreeShape> = .None
 }
 
 pub fn multi_select<M>(label: str, options: [str], picked: [u64]) -> MultiSelect<M> {
@@ -88,7 +90,7 @@ pub fn MultiSelect.on_toggle<M>(move b: MultiSelect<M>, message: |u64| -> M) -> 
 pub fn MultiSelect.on_clear<M>(move b: MultiSelect<M>, move msg: M) -> MultiSelect<M> { MultiSelect { clear: .Some(move msg), ..b } }
 
 pub fn MultiSelect.build<M: std.Clone + OverlayMsg>(move b: MultiSelect<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>) {
-    let MultiSelect { label, options, picked, searchable, hide_label, description, error, placeholder, required, disabled, variant, size, radius, width, max, toggles, clear } = move b
+    let MultiSelect { label, options, picked, searchable, hide_label, description, error, placeholder, required, disabled, variant, size, radius, width, max, toggles, clear, tree } = move b
     let edge = raikou.style.field_padding(size)
     // Kept free for the arrows or the cross.
     let end = edge * 2.0 + 10.0
@@ -107,6 +109,7 @@ pub fn MultiSelect.build<M: std.Clone + OverlayMsg>(move b: MultiSelect<M>, mut 
     let items: Vec<MenuItem<M>> = []
     for i in 0..options.len() { items.push(MenuItem { label: options[i].clone(), click: toggles.get_cloned(i) }) }
     let layer = Layer<M> { owner, items: move items, list: if searchable { .Search } else { .Options }, size, inset: edge, hint: "Search" }
+    if tree is .Some(shape) { shape.fold(mut layer, picked) }
     several.mark(mut layer.items)
     layer.several = .Some(several.clone())
     layer.highlighted = first_match(layer.items.view_of(), "")
@@ -167,7 +170,8 @@ fn Several.mark<M>(s: Several, mut items: Vec<MenuItem<M>>) {
     for i in 0..items.len() {
         let on = s.picked.contains(i)
         items[i].selected = on
-        items[i].disabled = full && !on
+        // What can't be picked anyway only opens, in a TreeSelect.
+        items[i].disabled = full && !on && items[i].click.is_some()
     }
 }
 

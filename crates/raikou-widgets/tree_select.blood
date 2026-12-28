@@ -1,0 +1,228 @@
+/// TreeSelect: a Select whose options are a tree, such as folders in folders. Picks one or several.
+///
+/// Right and Left open and close a branch, and so does a click on its arrow. Searching shows what is
+/// found with the branches it is in. Which branches are open isn't kept: the list opens at what was picked.
+namespace raikou.widgets
+
+pub struct TreeSelect<M> {
+    pub label: str
+    /// In reading order, as for a Tree.
+    pub nodes: Vec<TreeNode>
+    /// Indices of the chosen nodes.
+    pub picked: Vec<u64>
+    pub several: bool = false
+    pub searchable: bool = false
+    pub all_open: bool = false
+    pub leaves_only: bool = false
+    pub hide_label: bool = false
+    pub description: str = ""
+    pub error: str = ""
+    pub placeholder: str = "Choose"
+    pub required: bool = false
+    pub disabled: bool = false
+    pub variant: raikou.style.FieldVariant = .Default
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: f32 = 280.0
+    pub max: Option<u64> = .None
+    /// The message for each node, in order. Empty until `on_pick`.
+    pub clicks: Vec<M>
+    pub clear: Option<M> = .None
+}
+
+pub fn tree_select<M>(label: str, nodes: [TreeNode], picked: [u64]) -> TreeSelect<M> {
+    let owned: Vec<TreeNode> = []
+    for i in 0..nodes.len() { owned.push(nodes[i].clone()) }
+    let chosen: Vec<u64> = []
+    for i in 0..picked.len() { chosen.push(picked[i]) }
+    TreeSelect { label: label.clone(), nodes: move owned, picked: move chosen, clicks: [] }
+}
+
+/// Picks any number, shown as pills. The list stays open while they are picked.
+pub fn TreeSelect.several<M>(move b: TreeSelect<M>) -> TreeSelect<M> { TreeSelect { several: true, ..b } }
+
+/// Adds a field to search the nodes.
+pub fn TreeSelect.searchable<M>(move b: TreeSelect<M>) -> TreeSelect<M> { TreeSelect { searchable: true, ..b } }
+
+/// Starts with every branch open, rather than only those around what was picked.
+pub fn TreeSelect.all_open<M>(move b: TreeSelect<M>) -> TreeSelect<M> { TreeSelect { all_open: true, ..b } }
+
+/// Only nodes with nothing inside them can be picked. A click on any other opens it.
+pub fn TreeSelect.leaves_only<M>(move b: TreeSelect<M>) -> TreeSelect<M> { TreeSelect { leaves_only: true, ..b } }
+
+/// Hides the label but keeps it for screen readers.
+pub fn TreeSelect.hide_label<M>(move b: TreeSelect<M>) -> TreeSelect<M> { TreeSelect { hide_label: true, ..b } }
+
+/// Text under the label, for more detail.
+pub fn TreeSelect.description<M>(move b: TreeSelect<M>, description: str) -> TreeSelect<M> { TreeSelect { description: description.clone(), ..b } }
+
+/// An error message under the control. Also marks it as wrong.
+pub fn TreeSelect.error<M>(move b: TreeSelect<M>, error: str) -> TreeSelect<M> { TreeSelect { error: error.clone(), ..b } }
+
+/// Faint text shown while nothing is chosen.
+pub fn TreeSelect.placeholder<M>(move b: TreeSelect<M>, placeholder: str) -> TreeSelect<M> { TreeSelect { placeholder: placeholder.clone(), ..b } }
+
+/// Adds a star to the label. Checking the choice is up to the app.
+pub fn TreeSelect.required<M>(move b: TreeSelect<M>) -> TreeSelect<M> { TreeSelect { required: true, ..b } }
+
+pub fn TreeSelect.variant<M>(move b: TreeSelect<M>, variant: raikou.style.FieldVariant) -> TreeSelect<M> { TreeSelect { variant, ..b } }
+
+pub fn TreeSelect.size<M>(move b: TreeSelect<M>, size: raikou.core.ControlSize) -> TreeSelect<M> { TreeSelect { size, ..b } }
+
+pub fn TreeSelect.radius<M>(move b: TreeSelect<M>, size: raikou.core.ControlSize) -> TreeSelect<M> { TreeSelect { radius: .Some(size), ..b } }
+
+/// Width in points. Starts as 280.
+pub fn TreeSelect.width<M>(move b: TreeSelect<M>, width: f32) -> TreeSelect<M> { TreeSelect { width, ..b } }
+
+pub fn TreeSelect.disabled<M>(move b: TreeSelect<M>, disabled: bool) -> TreeSelect<M> { TreeSelect { disabled, ..b } }
+
+/// How many can be picked, with `several`.
+pub fn TreeSelect.max<M>(move b: TreeSelect<M>, max: u64) -> TreeSelect<M> { TreeSelect { max: .Some(max), ..b } }
+
+/// `message` is given the index of the node that was picked, and returns what to send. With
+/// `several`, the app passes it to `toggle_option`, because it may have been taken out again.
+pub fn TreeSelect.on_pick<M>(move b: TreeSelect<M>, message: |u64| -> M) -> TreeSelect<M> {
+    let clicks: Vec<M> = []
+    for i in 0..b.nodes.len() { clicks.push(message(i)) }
+    TreeSelect { clicks: move clicks, ..b }
+}
+
+/// Adds a cross that takes out the choice. The app empties its list when it gets `msg`.
+pub fn TreeSelect.on_clear<M>(move b: TreeSelect<M>, move msg: M) -> TreeSelect<M> { TreeSelect { clear: .Some(move msg), ..b } }
+
+pub fn TreeSelect.build<M: std.Clone + OverlayMsg>(move b: TreeSelect<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>) {
+    let TreeSelect { label, nodes, picked, several, searchable, all_open, leaves_only, hide_label, description, error, placeholder, required, disabled, variant, size, radius, width, max, clicks, clear } = move b
+    let labels: Vec<str> = []
+    for i in 0..nodes.len() { labels.push(nodes[i].label.clone()) }
+    let tree: Option<TreeShape> = .Some(TreeShape { nodes: move nodes, all_open, leaves_only })
+    if several {
+        let many = multi_select<M>(label, labels, picked)
+        MultiSelect { searchable, hide_label, description, error, placeholder, required, disabled, variant, size, radius, width, max, toggles: move clicks, clear, tree, ..many }.build(mut v, key, t, o)
+    } else {
+        let one = select<M>(label, labels, if picked.is_empty() { .None } else { .Some(picked[0]) })
+        Select { searchable, hide_label, description, error, placeholder, required, disabled, variant, size, radius, width: .Fixed(width), clicks: move clicks, clear, tree, ..one }.build(mut v, key, t, o)
+    }
+}
+
+/// What makes a Select's list a tree.
+struct TreeShape {
+    nodes: Vec<TreeNode>
+    all_open: bool
+    leaves_only: bool
+}
+
+/// Turns a list with one item for each node into a tree, open where `picked` is.
+fn TreeShape.fold<M>(s: TreeShape, mut layer: Layer<M>, picked: [u64]) {
+    for i in 0..layer.items.len() {
+        layer.items[i].depth = s.nodes[i].depth
+        layer.items[i].icon = s.nodes[i].icon.clone()
+        if s.leaves_only && has_children(s.nodes, i) { layer.items[i].click = .None }
+    }
+    layer.opened = .Some(Vec.filled<bool>(layer.items.len(), s.all_open))
+    for i in 0..picked.len() { layer.reveal(picked[i]) }
+    layer.first = if layer.highlighted is .Some(i) { layer.position(i) } else { 0 }
+}
+
+/// How much further in each level starts, and how wide the arrow is.
+const TREE_INDENT: f32 = 16.0
+const TREE_ARROW: f32 = 10.0
+
+/// Whether other items are inside this one. Never, unless the list is a tree.
+fn Layer.is_parent<M>(l: Layer<M>, index: u64) -> bool {
+    l.opened.is_some() && index + 1 < l.items.len() && l.items[index + 1].depth > l.items[index].depth
+}
+
+/// Whether what is inside this item shows. While searching, what is found always does.
+fn Layer.is_unfolded<M>(l: Layer<M>, index: u64) -> bool {
+    if !l.query.is_empty() { return true }
+    l.opened is .Some(open) && index < open.len() && open[index]
+}
+
+fn Layer.set_unfolded<M>(mut l: Layer<M>, index: u64, on: bool) {
+    let .Some(old) = l.opened else { return }
+    let next = old.clone()
+    if index < next.len() { next[index] = on }
+    l.opened = .Some(move next)
+}
+
+/// Opens everything this item is inside.
+fn Layer.reveal<M>(mut l: Layer<M>, index: u64) {
+    if l.opened.is_none() || index >= l.items.len() { return }
+    let depth = l.items[index].depth
+    let at = index
+    while at > 0 && depth > 0 {
+        at -= 1
+        if l.items[at].depth < depth {
+            depth = l.items[at].depth
+            l.set_unfolded(at, true)
+        }
+    }
+}
+
+/// The items that show, as far as searching and closed branches go.
+fn Layer.shown_items<M>(l: Layer<M>) -> Vec<u64> {
+    let out: Vec<u64> = []
+    if l.opened.is_none() {
+        for i in 0..l.items.len() { if l.items[i].matches(l.query) { out.push(i) } }
+        return out
+    }
+    if l.query.is_empty() {
+        let shut: Option<u64> = .None
+        for i in 0..l.items.len() {
+            if shut is .Some(depth) {
+                if l.items[i].depth > depth { continue }
+                shut = .None
+            }
+            out.push(i)
+            if !l.is_unfolded(i) { shut = .Some(l.items[i].depth) }
+        }
+        return out
+    }
+    // From the end, because a branch shows if something after it, further in, was found.
+    let keep = Vec.filled<bool>(l.items.len(), false)
+    let within: u64 = 0
+    for back in 0..l.items.len() {
+        let i = l.items.len() - 1 - back
+        if l.items[i].matches(l.query) || l.items[i].depth < within {
+            keep[i] = true
+            within = l.items[i].depth
+        }
+    }
+    for i in 0..keep.len() { if keep[i] { out.push(i) } }
+    out
+}
+
+/// Which row an item is in, counting those that show.
+fn Layer.position<M>(l: Layer<M>, index: u64) -> u64 {
+    let shown = l.shown_items()
+    for i in 0..shown.len() { if shown[i] == index { return i } }
+    0
+}
+
+/// What Right (`forward`) and Left do to the highlighted item: open or close it, or go in or out.
+fn tree_step<M>(layer: Layer<M>, list: ListView, forward: bool, max_height: f32) -> Option<OverlayChange<M>> {
+    let .Some(index) = layer.highlighted else { return .None }
+    if layer.opened.is_none() || !layer.query.is_empty() || index >= layer.items.len() { return .None }
+    let parent = layer.is_parent(index)
+    if parent && layer.is_unfolded(index) != forward { return .Some(OverlayChange.Unfold { index }) }
+    let depth = layer.items[index].depth
+    let to = index
+    if forward {
+        if !parent { return .None }
+        to = index + 1
+    } else {
+        while to > 0 && layer.items[to].depth >= depth { to -= 1 }
+        if layer.items[to].depth >= depth { return .None }
+    }
+    if !layer.items[to].can_pick() { return .None }
+    .Some(OverlayChange.Highlight { index: to, first: list.first_for(layer, to, max_height) })
+}
+
+/// Lets a press on the arrow of the row just drawn open it instead of picking it.
+fn arrow_press<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, index: u64, mut v: ui.View<M>) {
+    let end = raikou.style.row_padding(layer.list, layer.size) + layer.items[index].depth.to_f32() * TREE_INDENT + TREE_ARROW + 4.0
+    v.on_input { move ev =>
+        if ev.kind is .Down { button: .Left, .. } && ev.x < end { ui.Reply.Send(o.msg(OverlayChange.Unfold { index })) } else { .Pass }
+    }
+}

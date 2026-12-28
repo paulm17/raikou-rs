@@ -59,6 +59,8 @@ pub struct Layer<M> {
     bar_index: u64 = 0
     /// For a MultiSelect, whose list stays open when an option is picked.
     several: Option<Several> = .None
+    /// For a TreeSelect: whether each item is open, so that the ones inside it show.
+    opened: Option<Vec<bool>> = .None
 }
 
 @derive(Eq)
@@ -114,6 +116,8 @@ pub enum OverlayChange<M> {
     Search { text: str }
     /// Gives the keyboard back to a Spotlight's search field.
     KeepSearching
+    /// Opens or closes an item of a TreeSelect.
+    Unfold { index: u64 }
     /// Closes the top layer and passes on `msg`.
     Run { msg: Option<M> }
     SwitchMenu { index: u64 }
@@ -189,6 +193,10 @@ pub fn Overlays.apply<M: std.Clone + std.Storable + OverlayMsg>(mut o: Overlays<
         .KeepSearching => {
             let top = o.layers.len()
             if top > 0 { cmds.focus(o.search_field(top - 1)) }
+        }
+        .Unfold { index } => {
+            let top = o.layers.len()
+            if top > 0 { o.unfold(top - 1, index, mut cmds) }
         }
         .Run { msg } => {
             o.close(mut cmds)
@@ -356,8 +364,21 @@ priv fn Overlays.toggle<M: std.Clone + std.Storable>(mut o: Overlays<M>, at: u64
     o.layers[at].highlighted = .Some(option)
     if !o.layers[at].query.is_empty() {
         o.layers[at].query = ""
-        o.layers[at].first = option
+        o.layers[at].reveal(option)
+        let first = o.layers[at].position(option)
+        o.layers[at].first = first
     }
+    // A click took the keyboard to the row.
+    cmds.focus(if o.layers[at].list is .Search { o.search_field(at) } else { ui.Id.none() })
+}
+
+/// Opens or closes an item of a TreeSelect.
+priv fn Overlays.unfold<M: std.Clone + std.Storable>(mut o: Overlays<M>, at: u64, index: u64, mut cmds: ui.Cmds<M>) {
+    // While searching, everything that is found shows.
+    if !o.layers[at].is_parent(index) || !o.layers[at].query.is_empty() { return }
+    let open = !o.layers[at].is_unfolded(index)
+    o.layers[at].set_unfolded(index, open)
+    o.layers[at].highlighted = .Some(index)
     // A click took the keyboard to the row.
     cmds.focus(if o.layers[at].list is .Search { o.search_field(at) } else { ui.Id.none() })
 }
@@ -367,6 +388,11 @@ priv fn Overlays.pick<M: std.Clone + std.Storable>(mut o: Overlays<M>, index: u6
     if top == 0 || index >= o.layers[top - 1].items.len() { return }
     let item = o.layers[top - 1].items[index].clone()
     if !item.can_pick() { return }
+    // In a TreeSelect that allows only the innermost ones, the others just open.
+    if item.click.is_none() && o.layers[top - 1].is_parent(index) {
+        o.unfold(top - 1, index, mut cmds)
+        return
+    }
     if o.layers[top - 1].several is .Some(old) {
         o.toggle(top - 1, index, old.clone(), mut cmds)
         if item.click is .Some(msg) { cmds.send(msg.clone()) }

@@ -14,10 +14,10 @@ pub enum Page {
     PinInput, Popover, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
     Select, SimpleGrid, Skeleton, Slider, Spoiler, Spotlight, StepInput, Stepper, Switch
     Table, Tabs, TagsInput, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
-    UnstyledButton
+    TreeSelect, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 82] = [
+pub const PAGES: [(str, Page); 83] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
@@ -34,7 +34,7 @@ pub const PAGES: [(str, Page); 82] = [
     ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput),
     ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput),
     ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
-    ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Tree", .Tree), ("TreeSelect", .TreeSelect), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -125,6 +125,7 @@ pub enum Msg {
     Title { msg: playground.title_panel.Msg }
     Tooltip { msg: playground.tooltip_panel.Msg }
     Tree { msg: playground.tree_panel.Msg }
+    TreeSelect { msg: playground.tree_select_panel.Msg }
     UnstyledButton { msg: playground.unstyled_button_panel.Msg }
 }
 
@@ -217,6 +218,7 @@ pub struct State {
     pub title: playground.title_panel.State = playground.title_panel.State {}
     pub tooltip: playground.tooltip_panel.State = playground.tooltip_panel.State {}
     pub tree: playground.tree_panel.State = playground.tree_panel.State {}
+    pub tree_select: playground.tree_select_panel.State = playground.tree_select_panel.State {}
     pub unstyled_button: playground.unstyled_button_panel.State = playground.unstyled_button_panel.State {}
 }
 
@@ -352,6 +354,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Title => show(s.title, mut v, t, part, { move msg => .Title { msg } })
         .Tooltip => show(s.tooltip, mut v, t, part, { move msg => .Tooltip { msg } })
         .Tree => show(s.tree, mut v, t, part, { move msg => .Tree { msg } })
+        .TreeSelect => show(s.tree_select, mut v, t, part, { move msg => .TreeSelect { msg } })
         .UnstyledButton => show(s.unstyled_button, mut v, t, part, { move msg => .UnstyledButton { msg } })
     }
 }
@@ -440,6 +443,7 @@ pub fn State.code(s: State) -> str {
         .Title => s.title.code()
         .Tooltip => s.tooltip.code()
         .Tree => s.tree.code()
+        .TreeSelect => s.tree_select.code()
         .UnstyledButton => s.unstyled_button.code()
     }
 }
@@ -536,6 +540,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Title { msg } => raikou.playground.tell_panel(mut s.title, msg, mut cmds, { move msg => .Title { msg } })
         .Tooltip { msg } => raikou.playground.tell_panel(mut s.tooltip, msg, mut cmds, { move msg => .Tooltip { msg } })
         .Tree { msg } => raikou.playground.tell_panel(mut s.tree, msg, mut cmds, { move msg => .Tree { msg } })
+        .TreeSelect { msg } => raikou.playground.tell_panel(mut s.tree_select, msg, mut cmds, { move msg => .TreeSelect { msg } })
         .UnstyledButton { msg } => raikou.playground.tell_panel(mut s.unstyled_button, msg, mut cmds, { move msg => .UnstyledButton { msg } })
     }
 }

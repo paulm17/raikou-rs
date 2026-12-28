@@ -1,0 +1,194 @@
+namespace raikou.widgets.tree_select_tests
+
+@derive(Eq)
+priv enum Msg { Over { change: raikou.widgets.OverlayChange<Msg> }, Picked { node: u64 } }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    picked: Vec<u64> = []
+    several: bool = false
+    searchable: bool = false
+    leaves_only: bool = false
+    all_open: bool = false
+    max: u64 = 9
+    /// Space above the control.
+    top: f32 = 40.0
+}
+
+priv fn nodes() -> [raikou.widgets.TreeNode; 7] {
+    [
+        raikou.widgets.tree_node("Fruit", 0), raikou.widgets.tree_node("Apples", 1), raikou.widgets.tree_node("Pears", 1)
+        raikou.widgets.tree_node("Vegetables", 0), raikou.widgets.tree_node("Roots", 1), raikou.widgets.tree_node("Carrots", 2), raikou.widgets.tree_node("Bread", 0)
+    ]
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, pad: ui.Insets { left: 40.0, top: s.top } }) { mut v =>
+                let b = raikou.widgets.tree_select<Msg>("Food", nodes(), s.picked).width(260.0).max(s.max)
+                if s.several { b = b.several() }
+                if s.searchable { b = b.searchable() }
+                if s.leaves_only { b = b.leaves_only() }
+                if s.all_open { b = b.all_open() }
+                b.on_pick { node => .Picked { node } }.build(mut v, "food", t, s.over)
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .Picked { node } => if s.several { raikou.widgets.toggle_option(mut s.picked, node) } else { s.picked = [node] }
+        }
+    }
+}
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn control() -> ui.Id { window().child("page").child("food").child("control").child("input") }
+
+priv fn panel() -> ui.Id { window().child("main").child("list0").child("spot").child("panel") }
+
+priv fn step(mut w: ui.Scene<Msg>, mut app: App) {
+    let shell = ui.FakeShell {}
+    // The list fades in, and can't be clicked until it shows.
+    for _ in 0..3 {
+        w.input(mut app, .Tick { now_ns: w.now_ns + 400000000 })
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn opened(mut app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 600.0, 500.0)
+    w.now_ns = 1000000000
+    step(mut w, mut app)
+    w
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id, across: f32) {
+    let .Some(r) = w.rect_of(id) else { assert false; return }
+    let (x, y) = (r.x + across, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    step(mut w, mut app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, mut app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, mut app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, keys: [ui.KeyIn]) {
+    for i in 0..keys.len() {
+        w.input(mut app, .Key { key: keys[i], mods: ui.Mods {} })
+        step(mut w, mut app)
+    }
+}
+
+/// The labels of the rows in the open list.
+priv fn rows(w: ui.Scene<Msg>) -> str {
+    let out: str = ""
+    let all = nodes()
+    for i in 0..7 {
+        if w.rect_of(panel().child("$i")).is_some() { out = if out.is_empty() { all[i].label.clone() } else { "$out ${all[i].label}" } }
+    }
+    out
+}
+
+test "it opens closed, and a click on an arrow opens a branch without picking it" {
+    let app = App {}
+    let w = opened(mut app)
+    click(mut w, mut app, control(), 20.0)
+    assert rows(w) == "Fruit Vegetables Bread"
+    click(mut w, mut app, panel().child("3"), 14.0)
+    assert rows(w) == "Fruit Vegetables Roots Bread" && app.picked.is_empty()
+    click(mut w, mut app, panel().child("3"), 14.0)
+    assert rows(w) == "Fruit Vegetables Bread"
+    click(mut w, mut app, panel().child("3"), 60.0)
+    assert app.picked == [3] && !app.over.any_open()
+}
+
+test "it opens at what was picked" {
+    let app = App { picked: [5] }
+    let w = opened(mut app)
+    click(mut w, mut app, control(), 20.0)
+    assert rows(w) == "Fruit Vegetables Roots Carrots Bread"
+}
+
+test "Right goes in and Left goes out" {
+    let app = App {}
+    let w = opened(mut app)
+    press(mut w, mut app, [.Tab, .Enter, .Down, .Right])
+    assert rows(w) == "Fruit Vegetables Roots Bread"
+    press(mut w, mut app, [.Right, .Right, .Right, .Enter])
+    assert app.picked == [5]
+    press(mut w, mut app, [.Enter, .Left, .Left])
+    assert rows(w) == "Fruit Vegetables Roots Bread"
+    press(mut w, mut app, [.Left, .Left])
+    assert rows(w) == "Fruit Vegetables Bread"
+}
+
+test "searching shows what is found inside its branches" {
+    let app = App { searchable: true }
+    let w = opened(mut app)
+    press(mut w, mut app, [.Tab, .Enter])
+    for c in ["c", "a", "r"] {
+        w.input(mut app, .Commit { text: c.clone() })
+        step(mut w, mut app)
+    }
+    assert rows(w) == "Vegetables Roots Carrots"
+    press(mut w, mut app, [.Enter])
+    assert app.picked == [5]
+}
+
+test "Right and Left also work in an empty search field" {
+    let app = App { searchable: true }
+    let w = opened(mut app)
+    press(mut w, mut app, [.Tab, .Enter, .Right])
+    assert rows(w) == "Fruit Apples Pears Vegetables Bread"
+}
+
+test "several can be picked, and taken out again" {
+    let app = App { several: true, all_open: true, max: 2 }
+    let w = opened(mut app)
+    click(mut w, mut app, control(), 20.0)
+    assert rows(w) == "Fruit Apples Pears Vegetables Roots Carrots Bread"
+    for node in ["1", "5", "2"] { click(mut w, mut app, panel().child(node), 80.0) }
+    assert app.picked == [1, 5] && app.over.any_open()
+    click(mut w, mut app, panel().child("1"), 80.0)
+    assert app.picked == [5]
+}
+
+test "with the innermost only, any other just opens" {
+    for several in [false, true] {
+        let app = App { leaves_only: true, several, max: 1 }
+        let w = opened(mut app)
+        click(mut w, mut app, control(), 20.0)
+        click(mut w, mut app, panel().child("0"), 80.0)
+        assert rows(w) == "Fruit Apples Pears Vegetables Bread" && app.picked.is_empty()
+        click(mut w, mut app, panel().child("1"), 80.0)
+        assert app.picked == [1]
+        if several {
+            // Also when no more can be picked.
+            click(mut w, mut app, panel().child("3"), 80.0)
+            assert rows(w) == "Fruit Apples Pears Vegetables Roots Bread" && app.picked == [1]
+        }
+    }
+}
+
+test "near the bottom of the window the list goes above, and stays there as branches open" {
+    // The control starts at 427, under its label.
+    let app = App { top: 400.0 }
+    let w = opened(mut app)
+    click(mut w, mut app, control(), 20.0)
+    for _ in 0..2 {
+        let .Some(r) = w.rect_of(panel()) else { assert false; return }
+        assert r.y > 0.0 && r.y + r.h < 427.0
+        click(mut w, mut app, panel().child("0"), 14.0)
+    }
+}

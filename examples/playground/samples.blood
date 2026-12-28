@@ -88,6 +88,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.title_panel", s.title, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.tooltip_panel", s.tooltip, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.tree_panel", s.tree, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.tree_select_panel", s.tree_select, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.unstyled_button_panel", s.unstyled_button, raikou.playground.PanelKind { plain_messages: true }))
     out
 }
