@@ -1,0 +1,14 @@
+/// The colours of a RingProgress.
+namespace raikou.style
+
+/// The part of the ring that nothing has filled.
+pub fn ring_track(t: Theme) -> ui.Color {
+    match t.scheme { .Light => Palette.gray().shade(2), .Dark => Palette.dark().shade(4) }
+}
+
+/// The ring's radius, from the middle of the ring to the middle of its line, and the line's width.
+/// A line is never wider than a quarter of the ring.
+pub fn ring_shape(size: f32, thickness: f32) -> (f32, f32) {
+    let width = std.num.min<f32>(thickness, size / 4.0)
+    ((size * 0.9 - width * 2.0) / 2.0, width)
+}

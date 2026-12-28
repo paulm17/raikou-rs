@@ -157,3 +157,15 @@ fn rating_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.rating<Msg>("Average", 3.5).build(mut v, "average", t)
     }
 }
+
+fn ring_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Lg).build(mut v, "rings") { mut v =>
+        raikou.widgets.ring_progress("Storage", [
+            raikou.widgets.ring_section(40.0, .Cyan).label("Documents"), raikou.widgets.ring_section(15.0, .Orange).label("Apps"), raikou.widgets.ring_section(15.0, .Grape).label("Other")
+        ]).build_with(mut v, "storage", t) { mut v => raikou.widgets.label("70%").truncate().build(mut v, "in", t) }
+        raikou.widgets.ring_progress("Tasks done", [raikou.widgets.ring_section(65.0, .Teal)]).size(80.0).thickness(8.0).round_ends().build_with(mut v, "tasks", t) { mut v =>
+            raikou.widgets.icon("checkmark").points(22.0).color(.Teal).build(mut v, "in", t)
+        }
+        raikou.widgets.ring_progress("Three parts", [raikou.widgets.ring_section(30.0, .Red), raikou.widgets.ring_section(20.0, .Yellow), raikou.widgets.ring_section(20.0, .Lime)]).size(80.0).thickness(8.0).round_ends().build(mut v, "parts", t)
+    }
+}

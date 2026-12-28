@@ -1,0 +1,43 @@
+namespace raikou.widgets.ring_progress_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy)
+priv struct App {}
+
+priv fn sections() -> Vec<raikou.widgets.RingSection> {
+    [raikou.widgets.ring_section(40.0, .Cyan).label("Documents"), raikou.widgets.ring_section(25.0, .Orange).label("Apps"), raikou.widgets.ring_section(60.0, .Grape)]
+}
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+            raikou.widgets.ring_progress("Storage", sections()).size(100.0).build_with(mut v, "ring", t) { mut v => raikou.widgets.label("65%").truncate().build(mut v, "in", t) }
+            raikou.widgets.ring_progress("Nothing", []).build(mut v, "empty", t)
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+test "sections follow each other from the top, and stop at a full ring" {
+    let arcs = raikou.widgets.ring_progress("Storage", sections()).arcs()
+    let quarter: f32 = 1.5707964
+    assert (arcs[0].0 + quarter).abs() < 0.001
+    assert arcs[1].0 == arcs[0].1 && arcs[2].0 == arcs[1].1
+    assert (arcs[2].1 - quarter * 3.0).abs() < 0.001
+}
+
+test "screen readers hear every part, and the middle is in the middle" {
+    let w = ui.Scene.open<Msg>(64, 400.0, 400.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(App {}, mut shell, ui.OutlineText {})
+    let ring = ui.Id.root().child("root").child("ring")
+    let words = w.a11y.speak(ring.child("ring"))
+    assert words.contains("Storage, Documents 40%, Apps 25%, 60%")
+    let .Some(whole) = w.rect_of(ring) else { assert false; return }
+    let .Some(inside) = w.rect_of(ring.child("middle").child("in")) else { assert false; return }
+    assert whole.w == 100.0 && whole.h == 100.0
+    assert (inside.x + inside.w / 2.0 - whole.x - 50.0).abs() < 0.6 && (inside.y + inside.h / 2.0 - whole.y - 50.0).abs() < 0.6
+}

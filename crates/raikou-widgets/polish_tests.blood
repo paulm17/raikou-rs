@@ -60,6 +60,8 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.code("let y = 2").color(.Teal).build(mut v, "code2", t)
         raikou.widgets.kbd("Enter").build(mut v, "kbd", t)
         raikou.widgets.mark("Marked").build(mut v, "mark", t)
+        raikou.widgets.ring_progress("Storage", [raikou.widgets.ring_section(40.0, .Cyan), raikou.widgets.ring_section(20.0, .Orange)]).size(60.0)
+            .build_with(mut v, "ring", t) { mut v => raikou.widgets.label("60%").build(mut v, "in", t) }
         raikou.widgets.indicator().count(3).spoken("3 new").build(mut v, "dot", t) { mut v => raikou.widgets.avatar("Alan Turing").build(mut v, "in", t) }
         let trail: Vec<raikou.widgets.Crumb<Msg>> = [raikou.widgets.crumb<Msg>("Home").on_click(.Nothing), raikou.widgets.crumb<Msg>("Here")]
         raikou.widgets.breadcrumbs<Msg>(move trail).separator_icon("chevron.right").build(mut v, "crumbs", t)

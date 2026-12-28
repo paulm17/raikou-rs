@@ -138,6 +138,9 @@ priv fn unseen(setting: str) -> bool {
     if setting.starts_with("Indicator:") { return true }
     // Changes what can be picked, not what is.
     if setting.starts_with("Rating: Half stars") { return true }
+    // Drawn as lines on a canvas that stays the same size.
+    for name in ["RingProgress: First", "RingProgress: Second", "RingProgress: Thickness", "RingProgress: Round"] { if setting.starts_with(name) { return true } }
+    if setting.starts_with("RingProgress:") && setting.contains(", selected") { return true }
     // Another symbol in the same place.
     if setting.starts_with("Rating: Hearts") { return true }
     // The starting variant has no corners to round.

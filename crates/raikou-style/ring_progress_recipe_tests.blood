@@ -1,0 +1,12 @@
+namespace raikou.style.ring_progress_recipe_tests
+
+test "the ring is Mantine's size, and a thick line leaves room in the middle" {
+    let (radius, width) = raikou.style.ring_shape(120.0, 12.0)
+    assert radius == 42.0 && width == 12.0
+    let (small, thick) = raikou.style.ring_shape(40.0, 30.0)
+    assert thick == 10.0 && small > thick / 2.0
+}
+
+test "the empty part of the ring can be seen on the page" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] { assert raikou.style.ring_track(t) != t.bg }
+}

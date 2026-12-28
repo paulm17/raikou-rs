@@ -328,6 +328,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 copy_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("Rating").build(mut v, "d0-rating", t)
                 rating_section(s.newer, mut v, t)
+                raikou.widgets.divider().label("RingProgress").build(mut v, "d0-ring", t)
+                ring_section(mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
                 raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)

@@ -1,0 +1,88 @@
+/// RingProgress: one or more amounts as parts of a ring, with room for words or an icon in the middle.
+namespace raikou.widgets
+
+pub struct RingSection {
+    /// From 0 to 100. The sections together should come to 100 at most.
+    pub value: f32
+    pub hue: raikou.style.Hue
+    pub label: str = ""
+}
+
+pub fn ring_section(value: f32, hue: raikou.style.Hue) -> RingSection { RingSection { value, hue } }
+
+/// What this part is, such as "Photos". Only screen readers say it.
+pub fn RingSection.label(move b: RingSection, words: str) -> RingSection { RingSection { label: words.clone(), ..b } }
+
+pub struct RingProgress {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    pub sections: Vec<RingSection>
+    pub size: f32 = 120.0
+    pub thickness: f32 = 12.0
+    pub round: bool = false
+}
+
+pub fn ring_progress(label: str, move sections: Vec<RingSection>) -> RingProgress { RingProgress { label: label.clone(), sections: move sections } }
+
+/// Width and height in points.
+pub fn RingProgress.size(move b: RingProgress, pt: f32) -> RingProgress { RingProgress { size: pt, ..b } }
+
+/// Width of the line in points, up to a quarter of the ring.
+pub fn RingProgress.thickness(move b: RingProgress, pt: f32) -> RingProgress { RingProgress { thickness: pt, ..b } }
+
+/// Rounds the two ends of the filled part.
+pub fn RingProgress.round_ends(move b: RingProgress) -> RingProgress { RingProgress { round: true, ..b } }
+
+pub fn RingProgress.build<M>(move b: RingProgress, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.build_with(mut v, key, t) { mut _v => }
+}
+
+/// `middle` draws what goes inside the ring, centred.
+pub fn RingProgress.build_with<M>(move b: RingProgress, mut v: ui.View<M>, key: str, t: raikou.style.Theme, middle: |mut ui.View<M>| -> ()) {
+    let side: ui.Sizing = .Fixed { pt: b.size }
+    let root = v.open_stack(key, ui.Box { w: side, h: side })
+    let (radius, width) = raikou.style.ring_shape(b.size, b.thickness)
+    let track = raikou.style.ring_track(t)
+    let inks: Vec<ui.Color> = []
+    for i in 0..b.sections.len() { inks.push(t.tones(b.sections[i].hue).filled) }
+    let arcs = b.arcs()
+    let at = ui.canvas.Pt.new(b.size / 2.0, b.size / 2.0)
+    let caps = if b.round { ui.CAP_ROUND } else { 0 }
+    v.canvas_static_styled("ring", ui.Size { w: b.size, h: b.size }, v.style(ui.Style {})) { mut c =>
+        c.arc(at, radius, 0.0, FULL_TURN, ui.canvas.StrokeStyle { width, ink: track })
+        // The first and last have the round ends, so the others are drawn over them.
+        if !arcs.is_empty() {
+            let last = arcs.len() - 1
+            for i in [0u64, last] { c.arc(at, radius, arcs[i].0, arcs[i].1, ui.canvas.StrokeStyle { width, ink: inks[i], caps }) }
+            for i in 1..last { c.arc(at, radius, arcs[i].0, arcs[i].1, ui.canvas.StrokeStyle { width, ink: inks[i] }) }
+        }
+    }
+    v.describe_image(b.spoken())
+    let inside = v.open_col("middle", ui.Box { h: .Fill, align: .Center, justify: .Center, pad: ui.Insets.all((b.size - radius * 2.0 + width) / 2.0) })
+    middle(mut v)
+    v.end(move inside)
+    v.end(move root)
+}
+
+const FULL_TURN: f32 = raikou.style.TURN
+
+/// Where each section starts and ends, clockwise from the top. Sections past 100 are cut off.
+fn RingProgress.arcs(b: RingProgress) -> Vec<(f32, f32)> {
+    let out: Vec<(f32, f32)> = []
+    let used: f32 = 0.0
+    for i in 0..b.sections.len() {
+        let end = std.num.min<f32>(used + std.num.max<f32>(b.sections[i].value, 0.0), 100.0)
+        out.push((FULL_TURN * (used / 100.0 - 0.25), FULL_TURN * (end / 100.0 - 0.25)))
+        used = end
+    }
+    out
+}
+
+fn RingProgress.spoken(b: RingProgress) -> str {
+    let words = b.label.clone()
+    for i in 0..b.sections.len() {
+        let name = b.sections[i].label
+        words = "$words, ${if name.is_empty() { "" } else { "$name " }}${b.sections[i].value.round().to_i64()}%"
+    }
+    words
+}

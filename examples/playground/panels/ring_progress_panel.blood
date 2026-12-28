@@ -1,0 +1,75 @@
+namespace playground.ring_progress_panel
+
+@derive(Copy)
+pub struct State {
+    pub first: f32 = 40.0
+    pub second: f32 = 20.0
+    pub hue: raikou.style.Hue = .Blue
+    pub size: f32 = 120.0
+    pub thickness: f32 = 12.0
+    pub round: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    First { value: f32 }
+    Second { value: f32 }
+    Color { value: raikou.style.Hue }
+    Size { value: f32 }
+    Thickness { value: f32 }
+    Round { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let sections: Vec<raikou.widgets.RingSection> = [
+            raikou.widgets.ring_section(s.first, s.hue).label("Documents")
+            raikou.widgets.ring_section(s.second, .Orange).label("Apps")
+        ]
+        let b = raikou.widgets.ring_progress("Storage", move sections).size(s.size).thickness(s.thickness)
+        if s.round { b = b.round_ends() }
+        b.build_with(mut v, "ring", t) { mut v =>
+            raikou.widgets.label("Used").truncate().build(mut v, "label", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let share = raikou.playground.Range { min: 0.0, max: 50.0, step: 5.0 }
+        raikou.playground.number_control(mut v, "first", t, "First part", s.first, share) { value => Msg.First { value } }
+        raikou.playground.number_control(mut v, "second", t, "Second part", s.second, share) { value => Msg.Second { value } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.number_control(mut v, "size", t, "Size", s.size, raikou.playground.Range { min: 80.0, max: 200.0, step: 10.0 }) { value => Msg.Size { value } }
+        raikou.playground.number_control(mut v, "thickness", t, "Thickness", s.thickness, raikou.playground.Range { min: 2.0, max: 20.0, step: 1.0 }) { value => Msg.Thickness { value } }
+        raikou.widgets.switch<Msg>("Round ends", s.round).on_change { on => .Round { on } }.build(mut v, "round", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .First { value } => s.first = value
+            .Second { value } => s.second = value
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Thickness { value } => s.thickness = value
+            .Round { on } => s.round = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let sections: Vec<raikou.widgets.RingSection> = [")
+            .line("raikou.widgets.ring_section(${raikou.playground.number(s.first)}, .${raikou.playground.hue_name(s.hue)}).label(\"Documents\")")
+            .line("raikou.widgets.ring_section(${raikou.playground.number(s.second)}, .Orange).label(\"Apps\")")
+            .below("]").below("raikou.widgets.ring_progress(\"Storage\", move sections)")
+            .option(s.size != 120.0, "size", raikou.playground.number(s.size))
+            .option(s.thickness != 12.0, "thickness", raikou.playground.number(s.thickness))
+            .option(s.round, "round_ends", "")
+            .line(".build_with(mut v, \"ring\", t) { mut v =>")
+            .line("    raikou.widgets.label(\"Used\").truncate().build(mut v, \"label\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { first: 25.0, second: 50.0, hue: .Teal, size: 160.0, thickness: 6.0, round: true } }
+}
