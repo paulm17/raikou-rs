@@ -118,10 +118,12 @@ raikou.widgets.window_root(mut v) { mut v =>
 ```
 
 - `window_root` holds the whole window. Draw the page first, then popovers, modals and drawers, then call `Overlays.build`.
-- `trigger` goes straight after the control it belongs to, with the same key. It opens a popover, modal, menu or context menu, and shows a tooltip.
-- Select, Combobox and MenuBar take the `Overlays` as the last argument of `build`.
+- `trigger` goes straight after the control it belongs to, with the same key. It opens a popover, modal, menu or context menu, and shows a tooltip or a hover card.
+- Select, Combobox, MultiSelect, Autocomplete and MenuBar take the `Overlays` as the last argument of `build`.
 - A panel over a dimmed window starts with `open_dialog` and ends with `close_dialog`, as Modal and Drawer do.
 - A new floating component should add a kind of `Layer`, not its own state, so that Escape, outside clicks and returning focus keep working the same way.
+- A tooltip, a HoverCard and Autocomplete's list are the exceptions. They leave the page usable, so they aren't layers, and each has its own field in `Overlays`.
+- Anything with `on_click` or `on_input` is a Tab stop, and a press on it takes the keyboard. If a field should keep the keyboard, give it back with `cmds.focus`, as Autocomplete's list does.
 
 ## 6. Tests
 

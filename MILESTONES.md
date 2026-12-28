@@ -8,6 +8,12 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| There is no PasswordInput: `ui` has no way to hide typed text. Skipped for now | PasswordInput | M11 |
+| There is no FileInput: `ui` has no file picker, so it needs our own Objective-C. Skipped for now | FileInput | M11 |
+| Pulsing skeletons keep the CPU busy: six take about 7% | Skeleton | M11 |
+| The keyboard can open a hover card but not move into it | HoverCard | M11 |
+| Suggestions stay where they opened if the page scrolls under them | Autocomplete | M11 |
+| It needs a width in points | MultiSelect | M11 |
 | Text that can't be edited can't be selected either | Label, read-only TextInput | M10 |
 | A shortened text ends in "…" only if it is one line | Label | M10 |
 | Wrapping needs to be told the widths | Group | M10 |
@@ -413,6 +419,34 @@ One commit for each step, ending with `M10: Missing components`
 - **LoadingOverlay** marks its content as disabled, so screen readers call the controls in it dimmed.
 - **A Drawer fades** instead of sliding, and like Modal needs a ScrollArea for long content.
 - **An AppShell's rail** just goes away in a narrow window. `has_rail` tells the app when to offer a Drawer instead.
+
+## M11: More missing components
+
+One commit for each step, ending with `M11: More missing components`
+
+**Added**
+- Skeleton: a grey shape while content loads, or drawn in place of the content until it is ready.
+- Notification: a card with a title, an icon, colour bar or loading indicator, and a cross.
+- Stepper: numbered steps, across or down, that can be clicked.
+- HoverCard: a panel that opens on hover or keyboard focus and leaves the page usable, through `Trigger.hover_card`.
+- Autocomplete: a TextInput that suggests options. Any text is allowed.
+- MultiSelect: picks several options, shown as pills, with search, a clear cross and a greatest number. The app keeps its list with `toggle_option`.
+
+**Checked**
+- 308 tests. Check, lint and the layer check clean.
+- Each one was drawn in both themes and looked over, is in the gallery, and has a page in the playground.
+- Skeleton's CPU use was measured: six pulsing ones took about 7%, and still ones about 0.75%.
+
+**Issues**
+- **None of this was tried by hand in a real window or with VoiceOver,** as in M10.
+- **PasswordInput and FileInput were skipped.** `ui` can't hide typed text, and has no file picker.
+- **A Skeleton** is told its size. It can't take the size of the content it stands for.
+- **A Notification** is only the card. The app places it and removes it; there is no queue or timer.
+- **A HoverCard's contents** can only be reached with the mouse, because it closes when the keyboard leaves its control. If that control is the last on the page, one press of Tab can land on the closing card.
+- **Autocomplete's list** doesn't follow the field if the page scrolls while it is open. Its options are read when it opens and on each change to the text, so ones that arrive later show at the next key.
+- **Tab closes Autocomplete's list** and a second press moves on, as with Combobox.
+- **A MultiSelect has a width in points,** because its pills must know when to start a new line. Its search field opens beside it, not among the pills.
+- **A pill's cross isn't a stop for the Tab key.** Backspace takes out the last choice, and Delete all of them if it can be cleared.
 
 ## Checking a milestone
 
