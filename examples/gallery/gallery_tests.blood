@@ -1,18 +1,17 @@
 namespace gallery_tests
 
-@derive(Copy)
 priv struct App { state: gallery.State = gallery.State {} }
 
 impl ui.App<gallery.Msg> for App {
     fn draw(s: App, mut v: ui.View<gallery.Msg>) { gallery.draw(s.state, mut v) }
     fn on(mut s: App, msg: gallery.Msg, mut cmds: ui.Cmds<gallery.Msg>) {
-        gallery.on(mut s.state, msg, mut cmds)
+        gallery.on(mut s.state, msg.clone(), mut cmds)
     }
 }
 
 test "the gallery draws the same page in light and dark" {
     let app = App {}
-    let w = ui.Scene.open<gallery.Msg>(512, 1100.0, 860.0)
+    let w = ui.Scene.open<gallery.Msg>(1024, 1100.0, 860.0)
     let shell = ui.FakeShell {}
     let _ = w.step(app, mut shell, ui.OutlineText {})
     assert shell.presented == 1
@@ -46,4 +45,18 @@ test "ticking all, picking and progress update the gallery" {
     assert s.picked == .Some(2)
     for _ in 0..9 { gallery.on(mut s, .Progress { step: 0.2 }, mut cmds) }
     assert s.progress == 1.0
+}
+
+test "the sample form says thank you only once it is complete" {
+    let s = gallery.State {}
+    let cmds = ui.Cmds.new<gallery.Msg>()
+    gallery.on(mut s, .Fill { change: .Name { text: "Ada" } }, mut cmds)
+    gallery.on(mut s, .Fill { change: .Email { text: "ada" } }, mut cmds)
+    gallery.on(mut s, .Fill { change: .Agree { on: true } }, mut cmds)
+    assert !s.form.email_error().is_empty()
+    gallery.on(mut s, .Fill { change: .Submit }, mut cmds)
+    assert !s.form.sent
+    gallery.on(mut s, .Fill { change: .Email { text: "ada@example.com" } }, mut cmds)
+    gallery.on(mut s, .Fill { change: .Submit }, mut cmds)
+    assert s.form.sent
 }

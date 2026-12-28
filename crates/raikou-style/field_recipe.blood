@@ -1,0 +1,89 @@
+/// How the frame shared by every text field looks: label, border, notes and error.
+namespace raikou.style
+
+/// Mantine's input variants.
+@derive(Copy, Eq, Show)
+pub enum FieldVariant {
+    /// Outlined.
+    Default
+    /// A quiet fill, with an outline only while it has the keyboard.
+    Filled
+    /// No outline or fill.
+    Unstyled
+}
+
+@derive(Copy, Eq)
+pub struct FieldState {
+    pub empty: bool = false
+    pub disabled: bool = false
+    pub error: bool = false
+}
+
+@derive(Eq)
+pub struct FieldLook {
+    pub input: ui.Style
+    pub placeholder: ui.Style
+    pub label: ui.Style
+    /// The star after a required field's label.
+    pub required: ui.Style
+    pub description: ui.Style
+    pub error: ui.Style
+    /// Colour of icons and of StepInput's arrows.
+    pub ink: ui.Color
+}
+
+pub fn field_recipe(
+    t: Theme,
+    variant: FieldVariant,
+    size: raikou.core.ControlSize,
+    radius: Option<raikou.core.ControlSize>,
+    state: FieldState,
+) -> FieldLook {
+    let clear = ui.Color.clear()
+    let (bg, border) = match variant {
+        .Default => (t.surface, t.border)
+        .Filled => (field_fill(t.scheme), clear)
+        .Unstyled => (clear, clear)
+    }
+    let framed = !(variant is .Unstyled)
+    let shown_bg = if state.disabled && framed { t.disabled_bg } else { bg }
+    let shown_border = if !framed { clear } else if state.error { t.error } else if state.disabled { t.disabled_border } else { border }
+    let focused = if !framed { clear } else if state.error { t.error } else { t.accent }
+    let ink = if state.disabled { t.disabled_text } else if state.error { t.error } else { t.text }
+    let font = ui.Font.sized(size.font_size(), ui.FACE_REGULAR)
+    let note = size.font_size() - 2.0
+    FieldLook {
+        input: ui.Style {
+            // An empty `ui` field draws its spoken name. The placeholder is drawn over it instead.
+            color: .Some(if state.empty { clear } else { ink })
+            caret_ink: .Some(t.text)
+            bg: .Some(shown_bg)
+            hover_bg: .Some(shown_bg)
+            pressed_bg: .Some(shown_bg)
+            border: .Some(shown_border)
+            hover_border: .Some(shown_border)
+            pressed_border: .Some(focused)
+            border_w: 1.0
+            radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+            font
+        }
+        placeholder: ui.Style { color: .Some(if state.error { t.error } else { t.placeholder }), font }
+        label: text_style(t.text, size.font_size(), 1.55, ui.FACE_MEDIUM)
+        required: text_style(t.error, size.font_size(), 1.55, ui.FACE_MEDIUM)
+        description: text_style(t.text_muted, note, 1.2, ui.FACE_REGULAR)
+        error: text_style(t.error, note, 1.2, ui.FACE_REGULAR)
+        ink: if state.error { t.error } else if state.disabled { t.disabled_text } else { t.text_muted }
+    }
+}
+
+/// Space between a field's edge and its text.
+pub fn field_padding(size: raikou.core.ControlSize) -> f32 { size.height() / 3.0 }
+
+/// Size of StepInput's arrows.
+pub fn step_arrow_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 10.0, .Sm => 14.0, .Md => 16.0, .Lg => 18.0, .Xl => 20.0 }
+}
+
+priv fn field_fill(scheme: Scheme) -> ui.Color {
+    match scheme { .Light => Palette.gray().shade(1), .Dark => Palette.dark().shade(5) }
+}

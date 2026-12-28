@@ -1,0 +1,94 @@
+/// The part every text field shares: label, description, border, icon, placeholder and error.
+/// Apps don't use this directly.
+namespace raikou.widgets
+
+struct FieldFrame {
+    label: str
+    hide_label: bool = false
+    description: str = ""
+    error: str = ""
+    placeholder: str = ""
+    left_icon: str = ""
+    required: bool = false
+    disabled: bool = false
+    variant: raikou.style.FieldVariant = .Default
+    size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    radius: Option<raikou.core.ControlSize> = .None
+    width: raikou.core.Length = .Fill
+}
+
+/// The containers `close_field` must close, and how to draw the field between the two calls.
+struct OpenField {
+    root: ui.Group
+    control: ui.Group
+    /// What a screen reader calls the field.
+    name: str
+    spec: ui.FieldSpec
+    look: raikou.style.FieldLook
+    left: f32
+    empty: bool
+}
+
+/// Starts the frame. Call `v.field` next, with the returned `name` and `spec`.
+/// `right` is the space to keep free after the text.
+fn open_field<M>(f: FieldFrame, mut v: ui.View<M>, key: str, t: raikou.style.Theme, empty: bool, right: f32) -> OpenField {
+    let state = raikou.style.FieldState { empty, disabled: f.disabled, error: !f.error.is_empty() }
+    let look = raikou.style.field_recipe(t, f.variant, f.size, f.radius, state)
+    let root = v.open_col(key, ui.Box { w: f.width.to_sizing(), gap: 5.0 })
+    if !f.hide_label && !f.label.is_empty() {
+        let head = v.open_row("head", ui.Box { w: .Hug, gap: 4.0 })
+        v.decorative()
+        let label_st = v.style(look.label)
+        v.text("label", f.label, label_st)
+        if f.required {
+            let star_st = v.style(look.required)
+            v.text("star", "*", star_st)
+        }
+        v.end(move head)
+    }
+    field_note(mut v, "description", f.description, look.description)
+    let height = f.size.height()
+    let control = v.open_stack("control", ui.Box { h: .Fixed(height) })
+    let edge = raikou.style.field_padding(f.size)
+    let left = if f.left_icon.is_empty() { edge } else { height - 2.0 }
+    // The caret is as tall as the space inside the padding, so leave it one line.
+    let above = (height - f.size.font_size() * 1.55) / 2.0
+    let pad = ui.Insets { left, top: above, right: if right > edge { right } else { edge }, bottom: above }
+    let style = v.style(ui.Style { pad, ..look.input })
+    OpenField {
+        root: move root, control: move control
+        name: if f.required { "${f.label}, required" } else { f.label.clone() }
+        spec: ui.FieldSpec { h: .Fixed(height), style }
+        look: move look, left, empty
+    }
+}
+
+/// Draws what sits on top of the field, then the error under it.
+fn close_field<M>(f: FieldFrame, mut v: ui.View<M>, move open: OpenField) {
+    let OpenField { root, control, look, left, empty, .. } = move open
+    if !f.left_icon.is_empty() {
+        let icon = v.open_row("icon", ui.Box { w: .Fixed(left), h: .Fill, align: .Center, justify: .Center })
+        v.decorative()
+        let st = v.style(ui.Style { color: .Some(look.ink) })
+        let side = f.size.icon_size()
+        v.icon_styled("symbol", f.left_icon, ui.Size { w: side, h: side }, ui.IconSpec {}, st)
+        v.end(move icon)
+    }
+    if empty && !f.placeholder.is_empty() {
+        let hint = v.open_row("hint", ui.Box { h: .Fill, align: .Center, pad: ui.Insets { left } })
+        v.decorative()
+        let st = v.style(look.placeholder)
+        v.text("text", f.placeholder, st)
+        v.end(move hint)
+    }
+    v.end(move control)
+    field_note(mut v, "error", f.error, look.error)
+    v.end(move root)
+}
+
+priv fn field_note<M>(mut v: ui.View<M>, key: str, words: str, look: ui.Style) {
+    if words.is_empty() { return }
+    let st = v.style(look)
+    v.text(key, words, st)
+}

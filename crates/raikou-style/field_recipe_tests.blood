@@ -1,0 +1,57 @@
+/// Tests for the text field and slider recipes.
+namespace raikou.style.field_recipe_tests
+
+priv fn look(t: raikou.style.Theme, variant: raikou.style.FieldVariant, state: raikou.style.FieldState) -> raikou.style.FieldLook {
+    raikou.style.field_recipe(t, variant, .Sm, .None, state)
+}
+
+test "a field's border turns to the accent colour with the keyboard, unless there is an error" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let plain = look(t, .Default, raikou.style.FieldState {}).input
+        assert plain.border == .Some(t.border)
+        assert plain.pressed_border == .Some(t.accent)
+        let wrong = look(t, .Default, raikou.style.FieldState { error: true }).input
+        assert wrong.border == .Some(t.error)
+        assert wrong.pressed_border == .Some(t.error)
+        assert wrong.color == .Some(t.error)
+    }
+}
+
+test "hovering a field doesn't change its fill" {
+    let t = raikou.style.Theme.light()
+    for variant in [raikou.style.FieldVariant.Default, .Filled, .Unstyled] {
+        let st = look(t, variant, raikou.style.FieldState {}).input
+        assert st.hover_bg == st.bg && st.pressed_bg == st.bg
+    }
+}
+
+test "an empty field hides its spoken name but keeps the caret" {
+    let t = raikou.style.Theme.dark()
+    let st = look(t, .Default, raikou.style.FieldState { empty: true }).input
+    assert st.color == .Some(ui.Color.clear())
+    assert st.caret_ink == .Some(t.text)
+}
+
+test "disabled fields use the disabled colours, and Unstyled never has a frame" {
+    let t = raikou.style.Theme.light()
+    let off = look(t, .Filled, raikou.style.FieldState { disabled: true }).input
+    assert off.bg == .Some(t.disabled_bg)
+    assert off.color == .Some(t.disabled_text)
+    let bare = look(t, .Unstyled, raikou.style.FieldState { disabled: true, error: true }).input
+    assert bare.bg == .Some(ui.Color.clear())
+    assert bare.border == .Some(ui.Color.clear())
+    assert bare.pressed_border == .Some(ui.Color.clear())
+}
+
+test "a slider's thumb is twice its track, white in light and coloured in dark" {
+    let light = raikou.style.Theme.light()
+    let dark = raikou.style.Theme.dark()
+    assert raikou.style.slider_thumb_size(.Md) == 16.0
+    let a = raikou.style.slider_recipe(light, .Teal, .Md, .None, false)
+    let b = raikou.style.slider_recipe(dark, .Teal, .Md, .None, false)
+    assert a.thumb.border == .Some(light.tones(.Teal).filled)
+    assert b.thumb.bg == .Some(dark.tones(.Teal).filled)
+    assert a.thumb.bg == b.thumb.border
+    assert a.track.radius == 4.0
+    assert raikou.style.slider_recipe(light, .Teal, .Md, .Some(.Xs), false).track.radius == 2.0
+}

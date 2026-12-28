@@ -8,6 +8,9 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| There is no TextArea: Blood draws multi-line text but doesn't connect typing to it | TextArea | M5 |
+| No scrollbar, and an app can't read the scroll position | ScrollArea | M5 |
+| Text being composed in an empty field is probably invisible | TextInput, StepInput | M5 |
 | The keyboard focus ring isn't Mantine's, and can't be restyled | Every control | M3 |
 | A pressed button darkens instead of moving down | Button, ActionIcon | M3 |
 | A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button and ActionIcon | M3 |
@@ -164,6 +167,41 @@ Commit `M4: Simple controls`
 **Issues: accessibility**
 - **A checkbox is announced as a switch, and a progress bar as an image.** Blood has no role for either. Names and states are right, such as "Terms, switch, checked" and "Upload, image, 42%".
 - **A control without a label has no spoken name.** Always give one. The gallery's rows of sizes leave it out only to show the shapes.
+
+## M5: Dragging and typing (TextArea still to do)
+
+Commit `M5: TextInput, StepInput, Slider and ScrollArea`
+
+**Added**
+- One frame shared by every field: label, required star, description, error, placeholder, icon, three variants and five sizes. The border turns blue with the keyboard and red with an error.
+- TextInput, using Blood's own text editing.
+- StepInput, for numbers. It has arrow keys, arrow buttons, a range and decimals, and refuses letters.
+- Slider, by mouse or keyboard, at any width.
+- ScrollArea.
+- A sample form at the top of the gallery.
+
+**Checked**
+- 85 tests. One fills in and sends a small form using only the keyboard. Check, lint and the layer check clean.
+- The page was rendered to an image and looked over in both themes, including a field with the keyboard in it.
+- The real window opened. It used 0% CPU while idle in a copy with the loading indicators taken out.
+- Not checked by hand: typing and dragging in the real window.
+
+**Issues: missing**
+- **TextArea isn't built.** Blood's `v.editor` draws multi-line text and moves the caret, but typed text never reaches it. Edits have to be made through the window's scene, which an app using `ui.app.run` can't reach. The plan rules out writing our own editor, so this needs a decision.
+
+**Issues: different from Mantine**
+- **ScrollArea has no scrollbar and only scrolls vertically.** Blood draws none, and doesn't tell the app how far it has scrolled.
+- **Slider has no value bubble or marks.** The bubble can be added with M6's floating parts.
+- **StepInput's arrows don't repeat while held**, and don't change colour under the mouse. They are drawn on the field, because Blood makes every separate button a Tab stop.
+- **Clicking a label doesn't move to its field.** Only the app can move the keyboard focus.
+
+**Issues: to know when building apps**
+- **StepInput holds text, not a number**, so that a half-typed "1." isn't lost. Read the number with `step_value`. The range applies to the arrows at once, and to typed numbers when the field loses the keyboard.
+- **Fields and sliders take their change block last, in `build`.** See `COMPONENTS.md`.
+
+**Issues: accessibility**
+- **Composed text in an empty field is probably invisible.** This affects languages such as Japanese, for the first word only, until it is accepted. Blood draws an empty field's spoken name as its placeholder, so we make that transparent and draw the real placeholder on top. This was read from Blood's code, not tried.
+- **A slider is announced as a button with a value.** Blood has a slider role only for Android.
 
 ## Checking a milestone
 

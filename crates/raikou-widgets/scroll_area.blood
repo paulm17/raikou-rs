@@ -1,0 +1,27 @@
+/// ScrollArea: a box whose content scrolls up and down when it doesn't fit.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct ScrollArea {
+    pub height: raikou.core.Length = .Fill
+    pub width: raikou.core.Length = .Fill
+    pub pad: f32 = 0.0
+    pub gap: f32 = 0.0
+}
+
+/// Fills the space its parent has left. Give it a `height` if the parent has no fixed height.
+pub fn scroll_area() -> ScrollArea { ScrollArea {} }
+
+pub fn ScrollArea.height(move b: ScrollArea, height: raikou.core.Length) -> ScrollArea { ScrollArea { height, ..b } }
+
+pub fn ScrollArea.width(move b: ScrollArea, width: raikou.core.Length) -> ScrollArea { ScrollArea { width, ..b } }
+
+pub fn ScrollArea.pad(move b: ScrollArea, size: raikou.core.ControlSize) -> ScrollArea { ScrollArea { pad: size.spacing(), ..b } }
+
+/// Space between children.
+pub fn ScrollArea.gap(move b: ScrollArea, size: raikou.core.ControlSize) -> ScrollArea { ScrollArea { gap: size.spacing(), ..b } }
+
+pub fn ScrollArea.build<M>(move b: ScrollArea, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let layout = ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), gap: b.gap, pad: ui.Insets.all(b.pad) }
+    v.scroll(key, layout, body)
+}

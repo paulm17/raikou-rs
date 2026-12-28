@@ -1,0 +1,122 @@
+/// Slider: picks a number by dragging, clicking or pressing the arrow keys.
+/// The app owns the value and passes it in on every draw.
+namespace raikou.widgets
+
+pub struct Slider<M> {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    pub value: f32
+    pub min: f32 = 0.0
+    pub max: f32 = 100.0
+    pub step: f32 = 1.0
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` is fully rounded.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Fill
+    pub disabled: bool = false
+}
+
+pub fn slider<M>(label: str, value: f32) -> Slider<M> { Slider { label: label.clone(), value } }
+
+/// Lowest and highest value. Starts as 0 to 100.
+pub fn Slider.range<M>(move b: Slider<M>, min: f32, max: f32) -> Slider<M> { Slider { min, max, ..b } }
+
+/// Values land on multiples of this, counted from the lowest. 0 allows any value.
+pub fn Slider.step<M>(move b: Slider<M>, step: f32) -> Slider<M> { Slider { step, ..b } }
+
+pub fn Slider.color<M>(move b: Slider<M>, hue: raikou.style.Hue) -> Slider<M> { Slider { hue, ..b } }
+
+pub fn Slider.size<M>(move b: Slider<M>, size: raikou.core.ControlSize) -> Slider<M> { Slider { size, ..b } }
+
+pub fn Slider.radius<M>(move b: Slider<M>, size: raikou.core.ControlSize) -> Slider<M> { Slider { radius: .Some(size), ..b } }
+
+pub fn Slider.width<M>(move b: Slider<M>, width: raikou.core.Length) -> Slider<M> { Slider { width, ..b } }
+
+pub fn Slider.disabled<M>(move b: Slider<M>, disabled: bool) -> Slider<M> { Slider { disabled, ..b } }
+
+/// `on_change` is given the new value and returns what to send.
+pub fn Slider.build<M>(move b: Slider<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |f32| -> M) {
+    let Slider { label, value, min, max, step, hue, size, radius, width, disabled } = move b
+    let spec = ui.kit.SliderSpec { min, max, step }
+    let look = raikou.style.slider_recipe(t, hue, size, radius, disabled)
+    let thumb = raikou.style.slider_thumb_size(size)
+    let root = v.open_stack(key, ui.Box { w: width.to_sizing(), h: .Fixed(thumb) })
+    let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
+    // Pressing Space, or activating it from a screen reader, steps forward.
+    v.button_box("action", label, .Fill, .Fill, st, on_change(ui.kit.slider_step_by(value, 1, spec)))
+    let words: str = ""
+    std.text.push_f64_trimmed(mut words, ui.kit.slider_clamp(value, spec).to_f64(), 3)
+    v.describe(if disabled { ui.DISABLED } else { 0 }, words)
+    if !disabled {
+        let rtl = v.rtl()
+        v.on_drag { ev =>
+            if ev.kind is .Cancel { .None } else {
+                let travel = ev.rect.w - thumb
+                let along = if travel > 0.0 { (ev.x - ev.rect.x - thumb / 2.0) / travel } else { 0.0 }
+                let next = ui.kit.slider_from_ratio(if rtl { 1.0 - along } else { along }, spec)
+                if next == value { .None } else { .Some(on_change(next)) }
+            }
+        }
+        let keys: [(ui.KeyIn, i64); 6] = [
+            (if rtl { .Left } else { .Right }, 1), (.Up, 1), (.PageUp, 10),
+            (if rtl { .Right } else { .Left }, -1), (.Down, -1), (.PageDown, -10),
+        ]
+        for i in 0..6 {
+            let (press, steps) = keys[i]
+            v.on_key(press, ui.Mods {}, on_change(ui.kit.slider_step_by(value, steps, spec)))
+        }
+        v.on_key(.Home, ui.Mods {}, on_change(ui.kit.slider_from_ratio(0.0, spec)))
+        v.on_key(.End, ui.Mods {}, on_change(ui.kit.slider_from_ratio(1.0, spec)))
+    }
+    let face = v.open_stack("face", ui.Box { h: .Fill })
+    v.decorative()
+    draw_slider(mut v, look, thumb, ui.kit.slider_ratio(value, spec), disabled)
+    v.end(move face)
+    v.end(move root)
+}
+
+priv fn draw_slider<M>(mut v: ui.View<M>, look: raikou.style.SliderLook, thumb: f32, ratio: f32, disabled: bool) {
+    let action = v.scope_id().child("action")
+    let bar = thumb / 2.0
+    let center = ui.Box { h: .Fill, align: .Center }
+    let track_st = v.style(look.track)
+    v.row("track", center) { mut v =>
+        v.row("line", ui.Box { h: .Fixed(bar), style: track_st }) { mut _v => }
+    }
+    // The thumb's column stays whole, so the thumb never hangs over either end.
+    let (before, after) = split(ratio)
+    let fill_st = v.style(look.fill)
+    let thumb_st = v.style(ui.Style { focus_for: action, ..look.thumb })
+    if ratio > 0.0 {
+        // Two overlapping pieces: the start, and the rest up to the middle of the thumb. Both are
+        // rounded, because `ui` places square and rounded edges on different pixels.
+        v.row("start", center) { mut v =>
+            v.row("line", ui.Box { w: .Fixed(thumb), h: .Fixed(bar), style: fill_st }) { mut _v => }
+        }
+        let cols: [ui.GridTrack; 4] = [.Fixed { pt: bar }, before, after, .Fixed { pt: bar }]
+        v.grid("fill", ui.Box { h: .Fill }, cols) { mut v =>
+            v.spacer("start", .Fill, .Fill)
+            v.row("rest", center) { mut v =>
+                v.row("line", ui.Box { h: .Fixed(bar), style: fill_st }) { mut _v => }
+            }
+            v.spacer("after", .Fill, .Fill)
+            v.spacer("end", .Fill, .Fill)
+        }
+    }
+    if disabled { return }
+    let cols: [ui.GridTrack; 3] = [before, .Fixed { pt: thumb }, after]
+    v.grid("value", ui.Box { h: .Fill }, cols) { mut v =>
+        v.spacer("before", .Fill, .Fill)
+        v.row("thumb", ui.Box { w: .Fixed(thumb), h: .Fixed(thumb), style: thumb_st }) { mut _v => }
+        v.spacer("after", .Fill, .Fill)
+    }
+}
+
+/// Columns before and after the thumb. `ui` can't share out width to a column of zero.
+priv fn split(ratio: f32) -> (ui.GridTrack, ui.GridTrack) {
+    let none = ui.GridTrack.Fixed { pt: 0.0 }
+    if ratio <= 0.0 { return (none, .Fr { n: 1.0 }) }
+    if ratio >= 1.0 { return (.Fr { n: 1.0 }, none) }
+    (.Fr { n: ratio }, .Fr { n: 1.0 - ratio })
+}

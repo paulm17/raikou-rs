@@ -63,6 +63,9 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 
 - Attach the message with `v.on_click`. It handles the mouse, Tab, Space and Enter, and gives the button its accessibility role.
 - If the component reports a value, its constructor takes the current value and `on_change` takes a block: `.on_change { on => .SetWifi { on } }`. The block runs straight away with the next value, so it can use local variables. The app owns the state.
+- If the next value can't be known in advance, as with typing and dragging, `build` takes the block last instead: `.build(mut v, "name", t) { move text => .SetName { text } }`.
+- A text field starts with `open_field` and ends with `close_field`, as TextInput does. They draw the label, border, icon, placeholder and error.
+- Blood makes everything clickable or draggable a Tab stop. To add a small part that Tab should skip, draw it over the control and handle presses with the control's `v.on_input`, as StepInput does.
 - A control with a label beside it starts with `open_choice` and ends with `close_choice`, as Checkbox does.
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.

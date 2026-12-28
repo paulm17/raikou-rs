@@ -1,0 +1,81 @@
+/// TextInput: one line of text. The app owns the text and passes it in on every draw.
+namespace raikou.widgets
+
+pub struct TextInput<M> {
+    pub label: str
+    pub text: str
+    pub hide_label: bool = false
+    pub description: str = ""
+    pub error: str = ""
+    pub placeholder: str = ""
+    pub left_icon: str = ""
+    pub required: bool = false
+    pub disabled: bool = false
+    pub variant: raikou.style.FieldVariant = .Default
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Fill
+}
+
+pub fn text_input<M>(label: str, text: str) -> TextInput<M> { TextInput { label: label.clone(), text: text.clone() } }
+
+/// Hides the label but keeps it for screen readers, as in a search box.
+pub fn TextInput.hide_label<M>(move b: TextInput<M>) -> TextInput<M> {
+    TextInput { hide_label: true, ..b }
+}
+
+/// Text under the label, for more detail.
+pub fn TextInput.description<M>(move b: TextInput<M>, description: str) -> TextInput<M> {
+    TextInput { description: description.clone(), ..b }
+}
+
+/// An error message under the field. Also marks the field as wrong.
+pub fn TextInput.error<M>(move b: TextInput<M>, error: str) -> TextInput<M> {
+    TextInput { error: error.clone(), ..b }
+}
+
+/// Faint text shown while the field is empty.
+pub fn TextInput.placeholder<M>(move b: TextInput<M>, placeholder: str) -> TextInput<M> {
+    TextInput { placeholder: placeholder.clone(), ..b }
+}
+
+/// Adds a star to the label. Checking the value is up to the app.
+pub fn TextInput.required<M>(move b: TextInput<M>) -> TextInput<M> {
+    TextInput { required: true, ..b }
+}
+
+/// An SF Symbol before the text.
+pub fn TextInput.left_icon<M>(move b: TextInput<M>, symbol: str) -> TextInput<M> {
+    TextInput { left_icon: symbol.clone(), ..b }
+}
+
+pub fn TextInput.variant<M>(move b: TextInput<M>, variant: raikou.style.FieldVariant) -> TextInput<M> {
+    TextInput { variant, ..b }
+}
+
+pub fn TextInput.size<M>(move b: TextInput<M>, size: raikou.core.ControlSize) -> TextInput<M> {
+    TextInput { size, ..b }
+}
+
+pub fn TextInput.radius<M>(move b: TextInput<M>, size: raikou.core.ControlSize) -> TextInput<M> {
+    TextInput { radius: .Some(size), ..b }
+}
+
+pub fn TextInput.width<M>(move b: TextInput<M>, width: raikou.core.Length) -> TextInput<M> {
+    TextInput { width, ..b }
+}
+
+pub fn TextInput.disabled<M>(move b: TextInput<M>, disabled: bool) -> TextInput<M> {
+    TextInput { disabled, ..b }
+}
+
+/// `on_change` is given the new text and returns what to send.
+pub fn TextInput.build<M>(move b: TextInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |move str| -> M) {
+    let TextInput { label, text, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width } = move b
+    let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width }
+    let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
+    v.field("input", open.name, text, open.spec, on_change)
+    if disabled { v.describe(ui.DISABLED, "") }
+    close_field(frame, mut v, move open)
+}

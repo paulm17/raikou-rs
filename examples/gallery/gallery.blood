@@ -7,8 +7,10 @@ pub const TITLE: str = "Raikou component gallery"
 pub const PICTURE_W: u64 = 96
 pub const PICTURE_H: u64 = 48
 
-@derive(Copy, Eq)
+@derive(Eq)
 pub enum Msg {
+    /// Something in the sample form changed.
+    Fill { change: FormChange }
     Clicked
     ToggleLoading
     Confirmed
@@ -20,12 +22,41 @@ pub enum Msg {
     Progress { step: f32 }
 }
 
+@derive(Eq)
+pub enum FormChange {
+    Name { text: str }
+    Email { text: str }
+    Guests { text: str }
+    Volume { value: f32 }
+    Agree { on: bool }
+    Submit
+}
+
+pub struct Form {
+    pub name: str = ""
+    pub email: str = ""
+    pub guests: str = "2"
+    pub volume: f32 = 40.0
+    pub agree: bool = false
+    /// The Send button has been pressed since the last change.
+    pub sent: bool = false
+}
+
+/// What is wrong with the email address, or nothing.
+pub fn Form.email_error(f: Form) -> str {
+    if f.email.is_empty() || f.email.contains("@") { "" } else { "An email address needs an @" }
+}
+
+pub fn Form.ready(f: Form) -> bool {
+    !f.name.is_empty() && f.email.contains("@") && raikou.widgets.step_value(f.guests).is_some() && f.agree
+}
+
 /// What the Enter and Escape buttons last did.
 @derive(Copy, Eq)
 pub enum Answer { Waiting, Confirmed, Cancelled }
 
-@derive(Copy)
 pub struct State {
+    pub form: Form = Form {}
     /// The sample picture, once `main` has uploaded it.
     pub picture: ui.ImageId = ui.ImageId.none()
     pub clicks: u64 = 0
@@ -46,6 +77,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 
 pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
     match move msg {
+        .Fill { change } => fill(mut s.form, move change)
         .Clicked => s.clicks += 1
         .ToggleLoading => s.loading = !s.loading
         .Confirmed => s.answer = .Confirmed
@@ -58,12 +90,28 @@ pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
     }
 }
 
+priv fn fill(mut f: Form, move change: FormChange) {
+    f.sent = change is .Submit && f.ready()
+    match move change {
+        .Name { text } => f.name = move text
+        .Email { text } => f.email = move text
+        .Guests { text } => f.guests = move text
+        .Volume { value } => f.volume = value
+        .Agree { on } => f.agree = on
+        .Submit => {}
+    }
+}
+
 priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme) {
     raikou.widgets.theme_scope().height(.Fill).build(mut v, key, theme) { mut v, move t =>
         let bg = v.style(ui.Style { bg: .Some(t.bg) })
         v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                form_section(s.form, mut v, t)
+                raikou.widgets.divider().label("Fields and sliders").build(mut v, "d-4", t)
+                field_section(s.form, mut v, t)
+                raikou.widgets.divider().label("Checkbox, Radio and Switch").build(mut v, "d-3", t)
                 choice_section(s, mut v, t)
                 progress_section(s, mut v, t)
                 raikou.widgets.divider().label("Button").build(mut v, "d-2", t)
@@ -78,6 +126,56 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
                 icon_section(mut v, t)
                 raikou.widgets.divider().label("Image").label_position(.Right).build(mut v, "d3", t)
                 image_section(s, mut v, t)
+            }
+        }
+    }
+}
+
+/// A form that can be filled in with only the keyboard: Tab, type, arrows, Space, Enter.
+priv fn form_section(f: Form, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Sm).build(mut v, "form") { mut v =>
+        raikou.widgets.text_input<Msg>("Name", f.name).placeholder("Ada Lovelace").required().left_icon("person")
+            .build(mut v, "name", t) { move text => .Fill { change: .Name { text } } }
+        raikou.widgets.text_input<Msg>("Email", f.email).placeholder("ada@example.com").required().description("We only write once")
+            .error(f.email_error()).build(mut v, "email", t) { move text => .Fill { change: .Email { text } } }
+        raikou.widgets.step_input<Msg>("Guests", f.guests).min(0.0).max(20.0)
+            .build(mut v, "guests", t) { move text => .Fill { change: .Guests { text } } }
+        raikou.widgets.label("Music volume: ${f.volume.to_u64()}").size(.Sm).build(mut v, "volume label", t)
+        raikou.widgets.slider<Msg>("Music volume", f.volume)
+            .build(mut v, "volume", t) { value => .Fill { change: .Volume { value } } }
+        raikou.widgets.checkbox<Msg>("I'm coming", f.agree).on_change { on => .Fill { change: .Agree { on } } }.build(mut v, "agree", t)
+        raikou.widgets.group().gap(.Sm).build(mut v, "end") { mut v =>
+            raikou.widgets.button<Msg>("Send").disabled(!f.ready()).on_click(.Fill { change: .Submit }).build(mut v, "send", t)
+            if f.sent { raikou.widgets.label("Thank you, ${f.name}").size(.Sm).muted().build(mut v, "thanks", t) }
+        }
+    }
+}
+
+priv fn field_section(f: Form, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    raikou.widgets.stack().gap(.Sm).build(mut v, "fields") { mut v =>
+        raikou.widgets.group().gap(.Xs).build(mut v, "sizes") { mut v =>
+            for i in 0..5 {
+                raikou.widgets.step_input<Msg>("Guests", f.guests).hide_label().size(sizes[i]).width(.Fixed(84.0))
+                    .build(mut v, "$i", t) { move text => .Fill { change: .Guests { text } } }
+            }
+        }
+        raikou.widgets.text_input<Msg>("Search", f.name).hide_label().placeholder("Filled").variant(.Filled).left_icon("magnifyingglass")
+            .build(mut v, "filled", t) { move text => .Fill { change: .Name { text } } }
+        raikou.widgets.text_input<Msg>("Unstyled", f.name).hide_label().placeholder("Unstyled").variant(.Unstyled)
+            .build(mut v, "bare", t) { move text => .Fill { change: .Name { text } } }
+        raikou.widgets.text_input<Msg>("Disabled", "Can't be changed").hide_label().disabled(true)
+            .build(mut v, "off", t) { move _text => .Clicked }
+        raikou.widgets.text_input<Msg>("Wrong", "not an address").radius(.Xl).error("An email address needs an @")
+            .build(mut v, "wrong", t) { move _text => .Clicked }
+        for i in 0..5 {
+            raikou.widgets.slider<Msg>("Music volume", f.volume).size(sizes[i]).color(if i % 2 == 0 { .Primary } else { .Teal })
+                .build(mut v, "slider$i", t) { value => .Fill { change: .Volume { value } } }
+        }
+        raikou.widgets.slider<Msg>("Off", 60.0).disabled(true).build(mut v, "slider off", t) { _value => .Clicked }
+        raikou.widgets.paper().border().build(mut v, "scroll", t) { mut v =>
+            raikou.widgets.scroll_area().height(.Fixed(96.0)).pad(.Xs).gap(.Xs).build(mut v, "area") { mut v =>
+                for i in 1..=12 { raikou.widgets.label("Row $i of a scrolling list").size(.Sm).build(mut v, "$i", t) }
             }
         }
     }
