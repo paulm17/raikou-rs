@@ -1,0 +1,51 @@
+# field_frame
+
+What every text field shares: label, required star, description, border, icon, placeholder and error.
+
+An internal part that several components share. Read the [rules for every component](../develop.md) first.
+
+## Files
+
+- Code: `crates/raikou-widgets/field_frame.blood`
+- Look: `crates/raikou-style/field_recipe.blood`
+- Tests: `crates/raikou-widgets/fields_tests.blood`
+
+## Uses
+
+None.
+
+## Used by
+
+- [Autocomplete](../autocomplete/develop.md): `close_field`, `open_field`
+- [DateInput](../date_input/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [FileInput](../file_input/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [JsonInput](../json_input/develop.md): `FieldFrame`, `close_field`, `field_note`, `open_field`
+- [MaskInput](../mask_input/develop.md): `close_field`, `open_field`
+- [MultiSelect](../multi_select/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [Select](../select/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [StepInput](../step_input/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [TagsInput](../tags_input/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [TextInput](../text_input/develop.md): `FieldFrame`, `close_field`, `open_field`
+
+## Looks and sums it calls
+
+- `crates/raikou-style/field_recipe.blood`: `FieldLook`, `FieldState`, `FieldVariant`, `field_padding`, `field_recipe`. Also used by autocomplete, date_input, file_input, input_label, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+
+## Watch out for
+
+- Call `open_field`, then `v.field` with the returned `name` and `spec`, then `close_field`.
+- `ui` draws an empty field's spoken name as its placeholder. That is made transparent, and the real placeholder is drawn on top.
+- The caret is as tall as the space inside the padding, so leave it one line.
+- Handle presses on crosses and arrows in the field's own `v.on_input`. A separate button would be a Tab stop.
+- A new option here isn't seen by apps until each field passes it on.
+
+## Inside the file
+
+- `open_field`: Starts the frame. Call `v.field` next, with the returned `name` and `spec`. `right` is the space to keep free after the text.
+- `close_field`: Draws what sits on top of the field, then the error under it.
+
+## After a change
+
+- Run the tests of everything under "Used by", then the usual checks.
+- Look at each of them in the gallery, in both themes.
+- Update this page and the [map](../README.md).

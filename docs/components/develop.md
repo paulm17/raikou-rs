@@ -1,12 +1,15 @@
-# Writing a component
+# Rules for every component
 
-Every raikou component has the same six parts. Button is the example: copy its shape.
+How to write or change any component. What is special about one is in its own `develop.md`: find it in the [map](README.md).
+
+Every raikou component has the same seven parts. Button is the example: copy its shape.
 
 | Part | File |
 |---|---|
 | Options, constructor, chained functions, `build` | `crates/raikou-widgets/button.blood` |
 | Recipe | `crates/raikou-style/button_recipe.blood` |
 | Tests | `button_tests.blood` and `button_recipe_tests.blood`, beside the files they test |
+| Docs | [`docs/components/button/`](button/README.md) |
 
 Using one looks like this:
 
@@ -131,3 +134,79 @@ raikou.widgets.window_root(mut v) { mut v =>
 - **Widget:** messages from the mouse and the keyboard, nothing sent when disabled, the size, and what a screen reader is told (`w.a11y.node(id)`).
 
 Then add it to `examples/gallery/gallery.blood` and look at it in both themes. Give it a page in `examples/playground/panels` too, listed in `app.blood` and `samples.blood`.
+
+## 7. Docs
+
+Each component has a folder here, named like its source file:
+
+- `README.md`: what it does, an example, every option, and what the app must do.
+- `develop.md`: its files, what it uses, what uses it, and what to watch out for.
+- `tbd.md`: what isn't done, sorted as the [main list](tbd.md) explains.
+
+Then add or change its row in the [map](README.md), and the component's gap in the [comparison](../comparison.md).
+
+`scripts/check_docs.sh` fails if a folder, row or option is missing, or if "Uses" and "Used by" don't match the code. It can't tell whether a description is still true.
+
+## Before a commit
+
+```sh
+blood check
+blood test
+blood lint
+sh scripts/check_layers.sh
+sh scripts/check_docs.sh
+blood run gallery.main
+```
+
+To save the gallery as an image without opening a window:
+
+```sh
+blood build gallery.main -o /tmp/gallery
+/tmp/gallery --headless-render /tmp/gallery.png --frames 4
+```
+
+## Where code goes
+
+| Package | Holds | May use |
+|---|---|---|
+| `crates/raikou-core` | Sizes, lengths, and sums that draw nothing | nothing |
+| `crates/raikou-style` | Themes, palettes and recipes | core |
+| `crates/raikou-system` | macOS settings. Optional for apps | nothing |
+| `crates/raikou-widgets` | Every component | core, style |
+| `crates/raikou-playground` | The playground's shell | core, style, widgets |
+| `examples` | The gallery, the playground and the file picker example | everything |
+
+Blood doesn't enforce this. `scripts/check_layers.sh` does.
+
+## Option types
+
+| Type | Values | In |
+|---|---|---|
+| `ControlSize` | `.Xs`, `.Sm`, `.Md`, `.Lg`, `.Xl` | `crates/raikou-core/size.blood` |
+| `Length` | `.Hug`, `.Fill`, `.Fixed` | `crates/raikou-core/size.blood` |
+| `Hue` | `.Primary`, `.Dark`, `.Gray`, `.Red`, `.Pink`, `.Grape`, `.Violet`, `.Indigo`, `.Blue`, `.Cyan`, `.Teal`, `.Green`, `.Lime`, `.Yellow`, `.Orange` | `crates/raikou-style/palette.blood` |
+| `Variant` | `.Filled`, `.Light`, `.Outline`, `.Subtle`, `.Transparent`, `.White`, `.Default`, `.Gradient` | `crates/raikou-style/button_recipe.blood` |
+| `BadgeVariant` | `.Filled`, `.Light`, `.Outline`, `.Dot`, `.Transparent`, `.White`, `.Default`, `.Gradient` | `crates/raikou-style/badge_recipe.blood` |
+| `FieldVariant` | `.Default`, `.Filled`, `.Unstyled` | `crates/raikou-style/field_recipe.blood` |
+| `ChoiceVariant` | `.Filled`, `.Light`, `.Outline` | `crates/raikou-style/choice_recipe.blood` |
+| `AccordionVariant` | `.Default`, `.Contained`, `.Filled`, `.Separated` | `crates/raikou-style/accordion_recipe.blood` |
+| `TabsVariant` | `.Default`, `.Outline`, `.Pills` | `crates/raikou-style/tabs_recipe.blood` |
+| `Underline` | `.Hover`, `.NotHover`, `.Always`, `.Never` | `crates/raikou-style/anchor_recipe.blood` |
+| `TextWeight` | `.Light`, `.Regular`, `.Medium`, `.Semibold`, `.Bold` | `crates/raikou-style/label_recipe.blood` |
+| `TextTone` | `.Body`, `.Muted`, `.Colored`, `.Exact` | `crates/raikou-style/label_recipe.blood` |
+| `Heading` | `.H1`, `.H2`, `.H3`, `.H4`, `.H5`, `.H6` | `crates/raikou-core/heading.blood` |
+| `Side` | `.Top`, `.Bottom`, `.Left`, `.Right` | `crates/raikou-core/placement.blood` |
+| `Align` | `.Start`, `.Center`, `.End` | `crates/raikou-core/placement.blood` |
+| `SlideAlign` | `.Start`, `.Center`, `.End` | `crates/raikou-core/slides.blood` |
+| `Fit` | `.Cover`, `.Contain`, `.Stretch` | `crates/raikou-core/fit.blood` |
+
+`.Fixed` takes points, as in `.Fixed(240.0)`. Sizes in points:
+
+| | `Xs` | `Sm` | `Md` | `Lg` | `Xl` |
+|---|--:|--:|--:|--:|--:|
+| Height of buttons and inputs | 30 | 36 | 42 | 50 | 60 |
+| Text | 12 | 14 | 16 | 18 | 20 |
+| Icons | 14 | 16 | 18 | 20 | 22 |
+| Gaps and padding | 10 | 12 | 16 | 20 | 32 |
+| Corner radius | 2 | 4 | 8 | 16 | 32 |
+| Window width for a breakpoint | 576 | 768 | 992 | 1200 | 1408 |

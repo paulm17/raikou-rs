@@ -1,68 +1,12 @@
 # Milestones
 
+> Kept as the record of what was done. `COMPONENTS.md` is now [docs/components/develop.md](../components/develop.md), and `comparison.md` is [docs/comparison.md](../comparison.md). For what is still open, see [the main list](../components/tbd.md).
+
 What each finished milestone added, how it was checked, and the issues it left behind.
 
 ## Open issues
 
-These still apply today. Each is explained under the milestone that found it.
-
-| Issue | Affects | Found in |
-|---|---|---|
-| It is one line, because typing doesn't reach longer fields in `ui`. Tidied JSON is shown below it | JsonInput | M14 |
-| It needs a width in points | TagsInput, TreeSelect, wrapped Highlight, Spoiler | M14 |
-| It can't write to the clipboard by itself: the app adds a line to its window loop | CopyButton | M14 |
-| A box in the middle can't be changed alone, and characters can't be hidden | PinInput | M14 |
-| The app must pass on an id, or arrow keys don't move the thumb just dragged | RangeSlider | M14 |
-| There is no PasswordInput: `ui` has no way to hide typed text. Skipped for now | PasswordInput | M11 |
-| The window freezes while the file picker is open | FileInput | M13-pre |
-| Names that don't fit are cut off, and files can't be dropped on it | FileInput | M13-pre |
-| Download only sends a message: it isn't connected to a file picker yet | Lightbox | M12 |
-| It needs a width and height in points | Carousel | M12 |
-| No pinch zoom. More of Embla's behaviours are to be decided: see M13-pre | Carousel, Lightbox | M12 |
-| A button in a slide must take its message from `slide.on_click`, or it can't be dragged | Carousel, Lightbox | M12 |
-| Closed after Cmd+K, it can't give the keyboard back to where it was | Spotlight | M12 |
-| Pulsing skeletons keep the CPU busy: six take about 7% | Skeleton | M11 |
-| The keyboard can open a hover card but not move into it | HoverCard | M11 |
-| Suggestions stay where they opened if the page scrolls under them | Autocomplete | M11 |
-| It needs a width in points | MultiSelect | M11 |
-| Text that can't be edited can't be selected either | Label, read-only TextInput | M10 |
-| A shortened text ends in "…" only if it is one line | Label | M10 |
-| Wrapping needs to be told the widths | Group | M10 |
-| Breakpoints follow the window's width, not the parent's | SimpleGrid, Grid, AppShell | M10 |
-| A link is one line, and screen readers call it a button | Anchor | M10 |
-| There is no calendar to pick a date from | DateInput | M10 |
-| An arrow can miss its control beside a panel much shorter than `expected_height` | Popover | M10 |
-| Code in the playground can be copied but not selected | Playground | M9 |
-| Slider marks have no labels | Slider | M9-pre |
-| Accordion and Collapse open at once: `ui` can't say how tall content will be before drawing it | Accordion, Collapse | M8 |
-| VoiceOver calls radio buttons, pictures and progress bars groups, and sliders buttons | Radio, Icon, Image, ProgressBar, LoadingIndicator, Slider | M8 |
-| Some small text has less contrast than accessibility guidelines ask for, as in Mantine | Filled buttons, muted and error text | M8 |
-| A change to "Reduce motion" is only noticed when the app starts | Every app using raikou | M8 |
-| A gradient runs left to right or top to bottom only, and doesn't darken when pressed | Button, ActionIcon, Badge | M8 |
-| In a scrolling table a cell holds only text on one line. There, and in a tree, all rows have the same height | Table, Tree | M7 |
-| A scrolling table or tree needs a fixed height | Table, Tree | M7 |
-| Every tab and option is a stop for the Tab key | Tabs, SegmentedControl | M7 |
-| The page can't be used while a popover or menu is open, and the first outside click only closes it | Popover, Select, menus | M6 |
-| Dropdowns and long menus scroll a row at a time, with no scrollbar | Select, Combobox, menus | M6 |
-| A panel stays where it opened if the window is resized | Everything that floats | M6 |
-| Screen readers hear a tooltip when it appears, but it isn't tied to its control | Tooltip | M6 |
-| There is no TextArea: Blood draws multi-line text but doesn't connect typing to it | TextArea | M5 |
-| No scrollbar, and an app can't read the scroll position | ScrollArea | M5 |
-| Text being composed in an empty field is probably invisible | TextInput, StepInput | M5 |
-| The keyboard focus ring isn't Mantine's, and can't be restyled | Every control | M3 |
-| A pressed button darkens instead of moving down | Button, ActionIcon | M3 |
-| A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button and ActionIcon | M3 |
-| Arrow keys don't move between options | RadioGroup | M4 |
-| Screen readers call a checkbox a switch | Checkbox | M4 |
-| Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
-| Shadows are single, and chosen by eye | Paper | M2 |
-| Icons only work on Apple systems | Icon | M2 |
-| Pictures need a custom window loop | Image | M2 |
-| Screen readers aren't told a heading's level | Title | M2 |
-| Icon sizes are our own, not Mantine's | Icon, Button | M1 |
-| The `unwired_export` lint rule is off | Whole project | M1 |
-| Apps must approve the C code in Blood's `ui` | Every app using raikou | M1b |
-| Blood doesn't enforce which package may use which | Library packages | M1b |
+These moved to the `tbd.md` files in [docs/components](../components/README.md), so that there is one list to keep up to date. Issues listed under a milestone below were true when it was finished.
 
 ## M0: Project and first window
 

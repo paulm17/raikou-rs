@@ -1,5 +1,5 @@
 /// Button: sends a message when clicked, or when Space or Enter is pressed while it has focus.
-/// This is the reference component; COMPONENTS.md explains its shape.
+/// This is the reference component; docs/components/develop.md explains its shape.
 namespace raikou.widgets
 
 pub struct Button<M> {

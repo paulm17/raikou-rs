@@ -41,7 +41,7 @@ pub fn Autocomplete.placeholder<M>(move b: Autocomplete<M>, placeholder: str) ->
     Autocomplete { field: field.placeholder(placeholder), options }
 }
 
-/// Adds a star to the label. Checking that there is a date is up to the app.
+/// Adds a star to the label. Checking that there is something is up to the app.
 pub fn Autocomplete.required<M>(move b: Autocomplete<M>) -> Autocomplete<M> {
     let Autocomplete { field, options } = move b
     Autocomplete { field: field.required(), options }
