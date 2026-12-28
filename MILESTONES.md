@@ -8,9 +8,9 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
-| The keyboard focus ring isn't Mantine's, and can't be restyled | Button, every later control | M3 |
-| A pressed button darkens instead of moving down | Button | M3 |
-| A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button | M3 |
+| The keyboard focus ring isn't Mantine's, and can't be restyled | Button, ActionIcon, every later control | M3 |
+| A pressed button darkens instead of moving down | Button, ActionIcon | M3 |
+| A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button and ActionIcon | M3 |
 | Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
 | Group can't wrap onto a second line | Group | M2 |
 | Shadows are single, and chosen by eye | Paper | M2 |
@@ -108,26 +108,30 @@ Commit `222a3ad`
 
 ## M3: Button, the reference component
 
-In progress: Button is waiting for review. ActionIcon and Badge come after that.
+Commits `fa710c8` (Button) and `M3: ActionIcon and Badge`. Paul approved Button's look before the other two were built.
 
 **Added**
 - LoadingIndicator, a spinning arc in five sizes.
 - Button, with seven variants, five sizes, colours, icons, custom content, and disabled and loading states. Enter can press a default button and Escape a cancel button.
+- ActionIcon, a square button showing only an icon. It can't be made without a label for screen readers.
+- Badge, with seven variants including a dot, five sizes, icons, and a circle for counts.
 - `COMPONENTS.md`, the pattern every later component copies.
 
 **Checked**
-- 43 tests. Check, lint and the layer check clean.
-- The page was rendered to an image and looked over in both themes. Hovered, pressed and focused buttons aren't in that image. Tests cover the hover and press colours, but nobody has looked at them yet.
-- The real window opened. It used 0% CPU while idle in a copy with the loading indicators taken out.
+- 55 tests. Check, lint and the layer check clean.
+- The page was rendered to an image and looked over in both themes. Hovered, pressed and focused buttons aren't in that image. Tests cover the hover and press colours.
+- The real window opened. With Button only, it used 0% CPU while idle in a copy with the loading indicators taken out.
 
 **Issues: different from Mantine**
 - **The focus ring is Blood's.** It is thinner than Mantine's and grey instead of the primary colour. `ui` has no setting for it.
 - **A pressed button darkens.** Mantine moves it down one point, which `ui` styles can't do. The amount was chosen by eye.
 - **LoadingIndicator has one style.** Mantine also has bars and dots, and the old raikou had nine styles.
 - **There is no gradient variant.** It is planned for M8.
+- **ActionIcon's icon is 70% of the button.** Mantine leaves the icon size to the app.
+- **Badge letters are slightly closer together.** Mantine adds a quarter of a pixel between them, which Blood supports only on Android.
 
 **Issues: to know when building apps**
-- **A spinning indicator redraws the window constantly.** The gallery, with six on screen, used about 11% CPU. Show one only while something is loading.
+- **A spinning indicator redraws the window constantly.** The gallery used about 11% CPU with six on screen. It now has eight. Show one only while something is loading.
 - **Enter always presses the default button**, even when another button has keyboard focus. Space still presses the focused one.
 
 **Issues: fixed**

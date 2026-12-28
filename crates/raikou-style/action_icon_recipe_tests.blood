@@ -1,0 +1,13 @@
+namespace raikou.style.action_icon_recipe_tests
+
+test "an action icon has a button's colours and radius" {
+    let t = raikou.style.Theme.light()
+    for state in [raikou.style.ButtonState.Ready, .Disabled, .Loading] {
+        let icon = raikou.style.action_icon_recipe(t, .Light, .Red, .Some(.Lg), state)
+        let button = raikou.style.button_recipe(t, .Light, .Red, .Sm, .Some(.Lg), state)
+        assert icon.frame.bg == button.frame.bg
+        assert icon.frame.hover_bg == button.frame.hover_bg
+        assert icon.frame.radius == 16.0
+        assert icon.ink == button.ink
+    }
+}

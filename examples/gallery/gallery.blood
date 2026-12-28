@@ -51,6 +51,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
                 button_section(s, mut v, t)
+                raikou.widgets.divider().label("ActionIcon and Badge").build(mut v, "d-1", t)
+                small_section(mut v, t)
                 raikou.widgets.divider().label("Text").build(mut v, "d0", t)
                 text_section(mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
@@ -121,6 +123,50 @@ priv fn button_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 raikou.widgets.icon("sparkles").ink(ink).build(mut v, "i", t)
                 raikou.widgets.label("Custom content, full width").ink(ink).size(.Sm).build(mut v, "l", t)
             }
+    }
+}
+
+priv fn small_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let icons: [(str, str, raikou.style.Variant); 7] = [
+        ("heart.fill", "Like", .Filled), ("pencil", "Edit", .Light), ("trash", "Delete", .Outline), ("gearshape", "Settings", .Subtle),
+        ("magnifyingglass", "Search", .Default), ("star.fill", "Favourite", .White), ("bell", "Notifications", .Transparent),
+    ]
+    let badges: [(str, raikou.style.BadgeVariant); 7] = [
+        ("Filled", .Filled), ("Light", .Light), ("Outline", .Outline), ("Dot", .Dot),
+        ("Default", .Default), ("White", .White), ("Clear", .Transparent),
+    ]
+    raikou.widgets.stack().gap(.Sm).build(mut v, "small") { mut v =>
+        raikou.widgets.group().gap(.Xs).build(mut v, "icons") { mut v =>
+            for i in 0..7 {
+                let (symbol, name, variant) = icons[i]
+                raikou.widgets.action_icon<Msg>(symbol, name).variant(variant).on_click(.Clicked).build(mut v, name, t)
+            }
+            raikou.widgets.action_icon<Msg>("trash", "Delete").disabled(true).on_click(.Clicked).build(mut v, "off", t)
+            raikou.widgets.action_icon<Msg>("trash", "Deleting").color(.Red).loading(true).on_click(.Clicked).build(mut v, "busy", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "icon sizes") { mut v =>
+            raikou.widgets.action_icon<Msg>("plus", "Add").size(.Xs).on_click(.Clicked).build(mut v, "xs", t)
+            raikou.widgets.action_icon<Msg>("plus", "Add").size(.Sm).on_click(.Clicked).build(mut v, "sm", t)
+            raikou.widgets.action_icon<Msg>("plus", "Add").on_click(.Clicked).build(mut v, "md", t)
+            raikou.widgets.action_icon<Msg>("plus", "Add").size(.Lg).on_click(.Clicked).build(mut v, "lg", t)
+            raikou.widgets.action_icon<Msg>("plus", "Add").size(.Xl).radius(.Xl).color(.Teal).on_click(.Clicked).build(mut v, "xl", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "badges") { mut v =>
+            for i in 0..7 {
+                let (name, variant) = badges[i]
+                raikou.widgets.badge(name).variant(variant).build(mut v, name, t)
+            }
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "badge sizes") { mut v =>
+            raikou.widgets.badge("Xs").size(.Xs).build(mut v, "xs", t)
+            raikou.widgets.badge("Sm").size(.Sm).build(mut v, "sm", t)
+            raikou.widgets.badge("Lg").size(.Lg).build(mut v, "lg", t)
+            raikou.widgets.badge("Xl").size(.Xl).build(mut v, "xl", t)
+            raikou.widgets.badge("Online").variant(.Dot).color(.Green).size(.Lg).build(mut v, "dot", t)
+            raikou.widgets.badge("Verified").variant(.Light).color(.Teal).left_icon("checkmark").build(mut v, "left", t)
+            raikou.widgets.badge("9").color(.Red).circle().build(mut v, "count", t)
+        }
+        raikou.widgets.badge("Full width").variant(.Light).radius(.Sm).width(.Fill).build(mut v, "full", t)
     }
 }
 

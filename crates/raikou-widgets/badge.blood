@@ -1,0 +1,63 @@
+/// Badge: a small label for a status or a count. It isn't clickable.
+namespace raikou.widgets
+
+pub struct Badge {
+    pub label: str
+    pub variant: raikou.style.BadgeVariant = .Filled
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` rounds the ends fully.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Hug
+    pub left_icon: str = ""
+    pub right_icon: str = ""
+    pub circle: bool = false
+}
+
+/// The label is shown in capitals, as Mantine's is.
+pub fn badge(label: str) -> Badge { Badge { label: label.clone() } }
+
+pub fn Badge.variant(move b: Badge, variant: raikou.style.BadgeVariant) -> Badge { Badge { variant, ..b } }
+
+pub fn Badge.color(move b: Badge, hue: raikou.style.Hue) -> Badge { Badge { hue, ..b } }
+
+/// Sets the height, padding and text size.
+pub fn Badge.size(move b: Badge, size: raikou.core.ControlSize) -> Badge { Badge { size, ..b } }
+
+pub fn Badge.radius(move b: Badge, size: raikou.core.ControlSize) -> Badge { Badge { radius: .Some(size), ..b } }
+
+/// Use `.Fill` for a full-width badge.
+pub fn Badge.width(move b: Badge, width: raikou.core.Length) -> Badge { Badge { width, ..b } }
+
+/// An SF Symbol before the label.
+pub fn Badge.left_icon(move b: Badge, symbol: str) -> Badge { Badge { left_icon: symbol.clone(), ..b } }
+
+/// An SF Symbol after the label.
+pub fn Badge.right_icon(move b: Badge, symbol: str) -> Badge { Badge { right_icon: symbol.clone(), ..b } }
+
+/// As wide as it is tall, for one or two digits. Ignores `width` and `radius`.
+pub fn Badge.circle(move b: Badge) -> Badge { Badge { circle: true, ..b } }
+
+pub fn Badge.build<M>(move b: Badge, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let height = raikou.style.badge_height(b.size)
+    let icon_size = raikou.style.badge_font_size(b.size) + 1.0
+    let look = raikou.style.badge_recipe(t, b.variant, b.hue, b.size, if b.circle { .None } else { b.radius })
+    let pad = if b.circle { 0.0 } else { raikou.style.badge_padding_x(b.size) }
+    let frame = v.style(ui.Style { pad: ui.Insets { left: pad, right: pad }, ..look.frame })
+    let label = v.style(look.label)
+    let dot_size = height / 3.4
+    v.row(key, ui.Box {
+        w: if b.circle { .Fixed(height) } else { b.width.to_sizing() }
+        h: .Fixed(height), align: .Center, justify: .Center, style: frame
+        gap: if look.dot is .Some(_) { dot_size } else { raikou.core.ControlSize.Xs.spacing() / 2.0 }
+    }) { mut v =>
+        if look.dot is .Some(color) {
+            let st = v.style(ui.Style { bg: .Some(color), radius: dot_size / 2.0 })
+            v.row("dot", ui.Box { w: .Fixed(dot_size), h: .Fixed(dot_size), style: st }) { mut _v => }
+            v.decorative()
+        }
+        if !b.left_icon.is_empty() { icon(b.left_icon).points(icon_size).ink(look.ink).build(mut v, "left", t) }
+        v.text("label", std.text.upper(b.label), label)
+        if !b.right_icon.is_empty() { icon(b.right_icon).points(icon_size).ink(look.ink).build(mut v, "right", t) }
+    }
+}

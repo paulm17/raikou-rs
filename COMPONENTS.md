@@ -64,6 +64,7 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 - Attach the message with `v.on_click`. It handles the mouse, Tab, Space and Enter, and gives the button its accessibility role.
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.
+- A component with no visible text must ask for a label in its constructor, as ActionIcon does. It gives the label to `v.button_box` at size zero and draws the icon on top.
 - If a component also accepts custom content, add `build_content`, with the block as the last argument. Blood rejects passing one block through another, so open the containers in one function and close them in a second, as `open_frame` and `close_frame` do.
 
 ## 6. Tests

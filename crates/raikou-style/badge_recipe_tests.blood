@@ -1,0 +1,32 @@
+namespace raikou.style.badge_recipe_tests
+
+test "badges use a button's colours for the variants they share" {
+    let t = raikou.style.Theme.dark()
+    let shared: [(raikou.style.BadgeVariant, raikou.style.Variant); 6] = [
+        (.Filled, .Filled), (.Light, .Light), (.Outline, .Outline),
+        (.Transparent, .Transparent), (.White, .White), (.Default, .Default),
+    ]
+    for i in 0..6 {
+        let (mine, theirs) = shared[i]
+        let badge = raikou.style.badge_recipe(t, mine, .Red, .Md, .None)
+        let button = raikou.style.button_recipe(t, theirs, .Red, .Md, .None, .Ready)
+        assert badge.frame.bg == button.frame.bg
+        assert badge.frame.border == button.frame.border
+        assert badge.ink == button.ink
+        assert badge.dot == .None
+    }
+}
+
+test "the dot takes the colour and the rest stays neutral" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.badge_recipe(t, .Dot, .Green, .Md, .None)
+        assert look.dot == .Some(t.tones(.Green).filled)
+        assert look.ink == t.text_bright
+    }
+}
+
+test "ends are fully round unless a radius is given" {
+    let t = raikou.style.Theme.light()
+    assert raikou.style.badge_recipe(t, .Filled, .Red, .Xl, .None).frame.radius == 16.0
+    assert raikou.style.badge_recipe(t, .Filled, .Red, .Xl, .Some(.Sm)).frame.radius == 4.0
+}

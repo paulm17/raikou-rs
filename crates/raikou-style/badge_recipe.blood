@@ -1,0 +1,84 @@
+/// How a Badge looks.
+namespace raikou.style
+
+/// Mantine's badge variants, except gradient.
+@derive(Copy, Eq, Show)
+pub enum BadgeVariant {
+    /// Solid colour.
+    Filled
+    /// A pale tint of the colour.
+    Light
+    /// A coloured outline with no fill.
+    Outline
+    /// Neutral, with a coloured dot before the label.
+    Dot
+    /// Coloured text only.
+    Transparent
+    /// White with coloured text, in both schemes.
+    White
+    /// Neutral, with a grey outline. Ignores the colour.
+    Default
+}
+
+@derive(Eq)
+pub struct BadgeLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    /// Colour of the text and icons.
+    pub ink: ui.Color
+    /// Colour of the dot, for the `Dot` variant only.
+    pub dot: Option<ui.Color>
+}
+
+pub fn badge_recipe(
+    t: Theme,
+    variant: BadgeVariant,
+    hue: Hue,
+    size: raikou.core.ControlSize,
+    radius: Option<raikou.core.ControlSize>,
+) -> BadgeLook {
+    let c = match variant {
+        .Filled => variant_colors(t, .Filled, hue)
+        .Light => variant_colors(t, .Light, hue)
+        .Outline => variant_colors(t, .Outline, hue)
+        .Transparent => variant_colors(t, .Transparent, hue)
+        .White => variant_colors(t, .White, hue)
+        .Default => variant_colors(t, .Default, hue)
+        .Dot => dot_colors(t)
+    }
+    BadgeLook {
+        frame: ui.Style {
+            bg: .Some(c.bg)
+            border: c.border
+            border_w: if c.border is .Some(_) { 1.0 } else { 0.0 }
+            radius: match radius { .Some(r) => r.radius(), .None => badge_height(size) / 2.0 }
+        }
+        label: ui.Style {
+            color: .Some(c.ink)
+            font: ui.Font.sized(badge_font_size(size), ui.FACE_BOLD)
+            text_trim: .Cap
+        }
+        ink: c.ink
+        dot: if variant == .Dot { .Some(t.tones(hue).filled) } else { .None }
+    }
+}
+
+pub fn badge_height(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 16.0, .Sm => 18.0, .Md => 20.0, .Lg => 26.0, .Xl => 32.0 }
+}
+
+pub fn badge_font_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 9.0, .Sm => 10.0, .Md => 11.0, .Lg => 13.0, .Xl => 16.0 }
+}
+
+pub fn badge_padding_x(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 6.0, .Sm => 8.0, .Md => 10.0, .Lg => 12.0, .Xl => 16.0 }
+}
+
+priv fn dot_colors(t: Theme) -> VariantColors {
+    let (bg, border) = match t.scheme {
+        .Light => (t.surface, t.border)
+        .Dark => (t.surface_hover, t.surface_hover)
+    }
+    VariantColors { bg, hover: bg, pressed: bg, border: .Some(border), ink: t.text_bright }
+}

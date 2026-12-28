@@ -1,0 +1,27 @@
+/// How an ActionIcon looks: a Button's colours on a square.
+namespace raikou.style
+
+@derive(Eq)
+pub struct ActionIconLook {
+    /// The button itself. Hovered and pressed colours are part of the style.
+    pub frame: ui.Style
+    /// Colour of the icon and loading indicator.
+    pub ink: ui.Color
+}
+
+pub fn action_icon_recipe(
+    t: Theme,
+    variant: Variant,
+    hue: Hue,
+    radius: Option<raikou.core.ControlSize>,
+    state: ButtonState,
+) -> ActionIconLook {
+    let look = button_recipe(t, variant, hue, .Sm, radius, state)
+    // The label is only for screen readers, so its text takes no space.
+    ActionIconLook { frame: ui.Style { font: ui.Font.sized(0.0, ui.FACE_REGULAR), ..look.frame }, ink: look.ink }
+}
+
+/// Width and height in points. Smaller than a Button of the same size, as in Mantine.
+pub fn action_icon_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 18.0, .Sm => 22.0, .Md => 28.0, .Lg => 34.0, .Xl => 44.0 }
+}
