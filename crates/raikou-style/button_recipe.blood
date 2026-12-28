@@ -1,0 +1,124 @@
+/// How a Button looks.
+namespace raikou.style
+
+/// Mantine's button variants, except gradient.
+@derive(Copy, Eq, Show)
+pub enum Variant {
+    /// Solid colour. The main action.
+    Filled
+    /// A pale tint of the colour.
+    Light
+    /// A coloured outline with no fill.
+    Outline
+    /// No fill until hovered.
+    Subtle
+    /// Never has a fill, even when hovered.
+    Transparent
+    /// White with coloured text, in both schemes.
+    White
+    /// Neutral, with a grey outline. Ignores the colour.
+    Default
+}
+
+@derive(Copy, Eq, Show)
+pub enum ButtonState { Ready, Disabled, Loading }
+
+@derive(Eq)
+pub struct ButtonLook {
+    /// The button itself. Hovered and pressed colours are part of the style.
+    pub frame: ui.Style
+    pub label: ui.Style
+    /// Colour of the text, icons and loading indicator.
+    pub ink: ui.Color
+}
+
+pub fn button_recipe(
+    t: Theme,
+    variant: Variant,
+    hue: Hue,
+    size: raikou.core.ControlSize,
+    radius: Option<raikou.core.ControlSize>,
+    state: ButtonState,
+) -> ButtonLook {
+    let base = variant_colors(t, variant, hue)
+    let colors = match state {
+        .Ready => base
+        .Disabled => VariantColors {
+            bg: t.disabled_bg, hover: t.disabled_bg, pressed: t.disabled_bg, border: .None, ink: t.disabled_text
+        }
+        .Loading => {
+            let bg = veiled(t, base.bg)
+            VariantColors { bg, hover: bg, pressed: bg, ..base }
+        }
+    }
+    ButtonLook {
+        frame: ui.Style {
+            bg: .Some(colors.bg)
+            hover_bg: .Some(colors.hover)
+            pressed_bg: .Some(colors.pressed)
+            border: colors.border
+            border_w: if colors.border is .Some(_) { 1.0 } else { 0.0 }
+            radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+        }
+        label: ui.Style {
+            color: .Some(colors.ink)
+            font: ui.Font.sized(size.font_size(), ui.FACE_SEMIBOLD)
+            text_trim: .Cap
+        }
+        ink: colors.ink
+    }
+}
+
+priv struct VariantColors {
+    bg: ui.Color
+    hover: ui.Color
+    pressed: ui.Color
+    border: Option<ui.Color>
+    ink: ui.Color
+}
+
+priv fn variant_colors(t: Theme, variant: Variant, hue: Hue) -> VariantColors {
+    let c = t.tones(hue)
+    let clear = ui.Color.clear()
+    match variant {
+        .Filled => VariantColors {
+            bg: c.filled, hover: c.filled_hover, pressed: darker(c.filled_hover), border: .None, ink: c.on_filled
+        }
+        .Light => VariantColors {
+            bg: c.light, hover: c.light_hover, pressed: darker(c.light_hover), border: .None, ink: c.on_light
+        }
+        .Outline => VariantColors {
+            bg: clear, hover: c.outline_hover, pressed: c.outline.with_alpha(0.12), border: .Some(c.outline), ink: c.outline
+        }
+        .Subtle => VariantColors {
+            bg: clear, hover: c.light_hover, pressed: darker(c.light_hover), border: .None, ink: c.on_light
+        }
+        .Transparent => VariantColors { bg: clear, hover: clear, pressed: clear, border: .None, ink: c.on_light }
+        .White => VariantColors {
+            bg: ui.Color.from_rgb(0xffffff, 1.0)
+            hover: ui.Color.from_rgb(0xfcfcfc, 1.0)
+            pressed: darker(ui.Color.from_rgb(0xfcfcfc, 1.0))
+            border: .None
+            ink: c.filled
+        }
+        .Default => VariantColors {
+            bg: t.surface
+            hover: t.surface_hover
+            pressed: darker(t.surface_hover)
+            border: .Some(t.border)
+            ink: t.text_bright
+        }
+    }
+}
+
+/// Mantine nudges a pressed button down a point. `ui` can't, so a pressed button darkens instead.
+priv fn darker(c: ui.Color) -> ui.Color { ui.Color.mix_srgb(c, ui.Color.from_rgb(0x000000, 1.0), 0.08) }
+
+/// The fill behind a loading indicator: paler in light, darker in dark, as Mantine's.
+priv fn veiled(t: Theme, bg: ui.Color) -> ui.Color {
+    let veil = match t.scheme {
+        .Light => ui.Color.from_rgb(0xffffff, 1.0)
+        .Dark => ui.Color.from_rgb(0x000000, 1.0)
+    }
+    if bg.a > 0.0 { ui.Color.over_srgb(bg, veil, 0.15) } else { veil.with_alpha(0.15) }
+}

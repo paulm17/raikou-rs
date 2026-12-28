@@ -1,0 +1,151 @@
+/// Button: sends a message when clicked, or when Space or Enter is pressed while it has focus.
+/// This is the reference component; COMPONENTS.md explains its shape.
+namespace raikou.widgets
+
+pub struct Button<M> {
+    pub label: str
+    pub variant: raikou.style.Variant = .Filled
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Hug
+    pub left_icon: str = ""
+    pub right_icon: str = ""
+    pub disabled: bool = false
+    pub loading: bool = false
+    pub is_default: bool = false
+    pub is_cancel: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn button<M>(label: str) -> Button<M> { Button { label: label.clone() } }
+
+pub fn Button.variant<M>(move b: Button<M>, variant: raikou.style.Variant) -> Button<M> {
+    Button { variant, ..b }
+}
+
+pub fn Button.color<M>(move b: Button<M>, hue: raikou.style.Hue) -> Button<M> { Button { hue, ..b } }
+
+/// Sets the height, padding and text size.
+pub fn Button.size<M>(move b: Button<M>, size: raikou.core.ControlSize) -> Button<M> { Button { size, ..b } }
+
+pub fn Button.radius<M>(move b: Button<M>, size: raikou.core.ControlSize) -> Button<M> {
+    Button { radius: .Some(size), ..b }
+}
+
+/// Use `.Fill` for a full-width button.
+pub fn Button.width<M>(move b: Button<M>, width: raikou.core.Length) -> Button<M> { Button { width, ..b } }
+
+/// An SF Symbol before the label.
+pub fn Button.left_icon<M>(move b: Button<M>, symbol: str) -> Button<M> {
+    Button { left_icon: symbol.clone(), ..b }
+}
+
+/// An SF Symbol after the label.
+pub fn Button.right_icon<M>(move b: Button<M>, symbol: str) -> Button<M> {
+    Button { right_icon: symbol.clone(), ..b }
+}
+
+pub fn Button.disabled<M>(move b: Button<M>, disabled: bool) -> Button<M> { Button { disabled, ..b } }
+
+/// Swaps the label for a loading indicator and ignores clicks. The width doesn't change.
+pub fn Button.loading<M>(move b: Button<M>, loading: bool) -> Button<M> { Button { loading, ..b } }
+
+/// Enter anywhere in the window presses this button.
+pub fn Button.default_action<M>(move b: Button<M>) -> Button<M> { Button { is_default: true, ..b } }
+
+/// Escape anywhere in the window presses this button.
+pub fn Button.cancel_action<M>(move b: Button<M>) -> Button<M> { Button { is_cancel: true, ..b } }
+
+pub fn Button.on_click<M>(move b: Button<M>, move msg: M) -> Button<M> {
+    Button { click: .Some(move msg), ..b }
+}
+
+pub fn Button.build<M: std.Clone>(move b: Button<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = b.look(t)
+    let icon_size = b.size.icon_size()
+    let open = open_frame(b, mut v, key, look)
+    if !b.left_icon.is_empty() { icon(b.left_icon).points(icon_size).ink(look.ink).build(mut v, "left", t) }
+    let st = v.style(look.label)
+    v.text("label", b.label, st)
+    if !b.right_icon.is_empty() { icon(b.right_icon).points(icon_size).ink(look.ink).build(mut v, "right", t) }
+    close_frame(move b, mut v, move open, t, look)
+}
+
+/// Like `build`, with your own content in place of the label and icons. The block's second
+/// argument is the colour to draw in. Text in the block becomes the button's spoken name.
+pub fn Button.build_content<M: std.Clone>(
+    move b: Button<M>,
+    mut v: ui.View<M>,
+    key: str,
+    t: raikou.style.Theme,
+    body: |mut ui.View<M>, move ui.Color| -> (),
+) {
+    let look = b.look(t)
+    let open = open_frame(b, mut v, key, look)
+    body(mut v, look.ink)
+    close_frame(move b, mut v, move open, t, look)
+}
+
+priv fn Button.look<M>(b: Button<M>, t: raikou.style.Theme) -> raikou.style.ButtonLook {
+    let state: raikou.style.ButtonState = if b.loading { .Loading } else if b.disabled { .Disabled } else { .Ready }
+    raikou.style.button_recipe(t, b.variant, b.hue, b.size, b.radius, state)
+}
+
+/// The containers `close_frame` must close.
+priv struct OpenFrame {
+    root: ui.Group
+    content: ui.Group
+}
+
+/// Starts the button. What is drawn next, until `close_frame`, is its content.
+priv fn open_frame<M>(b: Button<M>, mut v: ui.View<M>, key: str, look: raikou.style.ButtonLook) -> OpenFrame {
+    let width = b.width.to_sizing()
+    let pad = b.size.padding_x()
+    let st = v.style(look.frame)
+    let root = v.open_stack(key, ui.Box { w: width, h: .Fixed(b.size.height()), style: st })
+    // Hidden, not removed, while loading, so the button keeps its width. Not quite zero, because
+    // `ui` drops fully transparent text from the button's spoken name.
+    let hidden = v.style(ui.Style {
+        opacity: if b.loading { 0.001 } else { 1.0 }
+        pad: ui.Insets {
+            left: if b.left_icon.is_empty() { pad } else { pad / 1.5 }
+            right: if b.right_icon.is_empty() { pad } else { pad / 1.5 }
+        }
+    })
+    let content = v.open_row("content", ui.Box {
+        w: width, h: .Fill, gap: raikou.core.ControlSize.Xs.spacing()
+        align: .Center, justify: .Center, style: hidden
+    })
+    OpenFrame { root: move root, content: move content }
+}
+
+/// Adds the loading indicator, then the button's message, shortcuts and accessibility.
+priv fn close_frame<M: std.Clone>(
+    move b: Button<M>,
+    mut v: ui.View<M>,
+    move open: OpenFrame,
+    t: raikou.style.Theme,
+    look: raikou.style.ButtonLook,
+) {
+    let OpenFrame { root, content } = move open
+    let Button { size, loading, disabled, is_default, is_cancel, click, .. } = move b
+    v.end(move content)
+    if loading {
+        v.row("loading", ui.Box { h: .Fill, align: .Center, justify: .Center }) { mut v =>
+            loading_indicator().points(size.height() / 1.8).ink(look.ink).label("").build(mut v, "spinner", t)
+        }
+    }
+    v.end(move root)
+    let .Some(msg) = move click else { return }
+    let enter = msg.clone()
+    let escape = msg.clone()
+    v.on_click(move msg)
+    if disabled || loading {
+        v.describe(ui.DISABLED, "")
+        return
+    }
+    if is_default { v.key(.Enter, ui.Mods {}, move enter) }
+    if is_cancel { v.key(.Escape, ui.Mods {}, move escape) }
+}

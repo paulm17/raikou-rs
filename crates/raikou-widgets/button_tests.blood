@@ -1,0 +1,162 @@
+namespace raikou.widgets.button_tests
+
+@derive(Copy, Eq, Show)
+priv enum Msg { None, Save, Cancel }
+
+@derive(Copy)
+priv struct App {
+    last: Msg = .None
+    count: u64 = 0
+    disabled: bool = false
+    loading: bool = false
+    shortcuts: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            let save = raikou.widgets.button<Msg>("Save").left_icon("checkmark").disabled(s.disabled).loading(s.loading).on_click(.Save)
+            let cancel = raikou.widgets.button<Msg>("Cancel").size(.Lg).on_click(.Cancel)
+            if s.shortcuts {
+                save.default_action().build(mut v, "save", t)
+                cancel.cancel_action().build(mut v, "cancel", t)
+            } else {
+                save.build(mut v, "save", t)
+                cancel.build(mut v, "cancel", t)
+            }
+            raikou.widgets.button<Msg>("").on_click(.Save).build_content(mut v, "custom", t) { mut v, move ink =>
+                raikou.widgets.label("Custom").ink(ink).build(mut v, "l", t)
+            }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        s.last = msg
+        s.count += 1
+    }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(64, 400.0, 300.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn rect(w: ui.Scene<Msg>, key: str) -> ui.Rect {
+    let .Some(ix) = w.slab.shown.find(id(key)) else {
+        assert false
+        return ui.Rect.zero()
+    }
+    w.slab.shown.presented[ix]
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, key: str) {
+    let r = rect(w, key)
+    let x = r.x + r.w / 2.0
+    let y = r.y + r.h / 2.0
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key })
+    step(mut w, app)
+}
+
+test "clicking sends the message once" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "save")
+    assert app.last == .Save
+    assert app.count == 1
+    click(mut w, mut app, "cancel")
+    assert app.last == .Cancel
+    click(mut w, mut app, "custom")
+    assert app.last == .Save
+    assert app.count == 3
+}
+
+test "Tab reaches a button, and Space and Enter press it" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    assert w.focused() == id("save")
+    press(mut w, mut app, .Space)
+    assert app.count == 1
+    press(mut w, mut app, .Enter)
+    assert app.count == 2
+    assert app.last == .Save
+    press(mut w, mut app, .Tab)
+    assert w.focused() == id("cancel")
+}
+
+test "disabled and loading buttons ignore the mouse and keyboard" {
+    for i in 0..2 {
+        let app = App { disabled: i == 0, loading: i == 1, shortcuts: true }
+        let w = opened(app)
+        click(mut w, mut app, "save")
+        press(mut w, mut app, .Enter)
+        assert app.count == 0
+        press(mut w, mut app, .Tab)
+        assert w.focused() == id("cancel")
+    }
+}
+
+test "Enter and Escape press the default and cancel buttons without focus" {
+    let app = App { shortcuts: true }
+    let w = opened(app)
+    press(mut w, mut app, .Enter)
+    assert app.last == .Save
+    press(mut w, mut app, .Escape)
+    assert app.last == .Cancel
+    assert app.count == 2
+}
+
+test "Enter goes to the default button even when another has focus, and Space doesn't" {
+    let app = App { shortcuts: true }
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Tab)
+    assert w.focused() == id("cancel")
+    press(mut w, mut app, .Space)
+    assert app.last == .Cancel
+    press(mut w, mut app, .Enter)
+    assert app.last == .Save
+}
+
+test "size sets the height, and loading keeps the width" {
+    let app = App {}
+    let w = opened(app)
+    let before = rect(w, "save")
+    assert before.h == 36.0
+    assert rect(w, "cancel").h == 50.0
+    app.loading = true
+    step(mut w, app)
+    assert rect(w, "save") == before
+}
+
+test "screen readers get a role, a name and the disabled state" {
+    let app = App { loading: true }
+    let w = opened(app)
+    let keys: [str; 3] = ["save", "cancel", "custom"]
+    let names: [str; 3] = ["Save", "Cancel", "Custom"]
+    for i in 0..3 {
+        let .Some(node) = w.a11y.node(id(keys[i])) else { assert false; return }
+        assert node.role == .Button
+        let from = node.label_at.to_u64()
+        let name = w.a11y.curr.name_bytes()[from..from + node.label_len.to_u64()]
+        assert name == std.bytes.of_str(names[i]).view_of()
+        assert ((node.flags & ui.DISABLED) != 0) == (i == 0)
+    }
+}

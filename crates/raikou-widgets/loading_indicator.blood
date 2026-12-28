@@ -1,0 +1,46 @@
+/// LoadingIndicator: a spinning arc for work of unknown length.
+namespace raikou.widgets
+
+pub struct LoadingIndicator {
+    pub size: f32 = 36.0
+    pub hue: raikou.style.Hue = .Primary
+    /// Overrides `hue` with an exact colour.
+    pub ink: Option<ui.Color> = .None
+    /// What a screen reader says. Empty means the indicator is decoration and is skipped.
+    pub label: str = "Loading"
+}
+
+pub fn loading_indicator() -> LoadingIndicator { LoadingIndicator {} }
+
+pub fn LoadingIndicator.size(move b: LoadingIndicator, size: raikou.core.ControlSize) -> LoadingIndicator {
+    LoadingIndicator { size: raikou.style.loading_indicator_size(size), ..b }
+}
+
+/// Width and height in points, for sizes off the ladder.
+pub fn LoadingIndicator.points(move b: LoadingIndicator, size: f32) -> LoadingIndicator {
+    LoadingIndicator { size, ..b }
+}
+
+pub fn LoadingIndicator.color(move b: LoadingIndicator, hue: raikou.style.Hue) -> LoadingIndicator {
+    LoadingIndicator { hue, ink: .None, ..b }
+}
+
+/// Draws in exactly this colour.
+pub fn LoadingIndicator.ink(move b: LoadingIndicator, color: ui.Color) -> LoadingIndicator {
+    LoadingIndicator { ink: .Some(color), ..b }
+}
+
+pub fn LoadingIndicator.label(move b: LoadingIndicator, label: str) -> LoadingIndicator {
+    LoadingIndicator { label: label.clone(), ..b }
+}
+
+pub fn LoadingIndicator.build<M>(move b: LoadingIndicator, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let color = b.ink ?? t.tones(b.hue).filled
+    let stroke = raikou.style.loading_indicator_recipe(color, b.size)
+    let middle = ui.canvas.Pt.new(b.size / 2.0, b.size / 2.0)
+    let radius = (b.size - stroke.width) / 2.0
+    v.canvas(key, ui.Size { w: b.size, h: b.size }) { mut c, _t =>
+        c.arc(middle, radius, 0.0, raikou.style.TURN * 0.75, stroke)
+    }
+    if b.label.is_empty() { v.decorative() } else { v.describe_image(b.label) }
+}

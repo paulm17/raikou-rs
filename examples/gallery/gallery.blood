@@ -8,12 +8,24 @@ pub const PICTURE_W: u64 = 96
 pub const PICTURE_H: u64 = 48
 
 @derive(Copy, Eq)
-pub enum Msg { Noop }
+pub enum Msg {
+    Clicked
+    ToggleLoading
+    Confirmed
+    Cancelled
+}
+
+/// What the Enter and Escape buttons last did.
+@derive(Copy, Eq)
+pub enum Answer { Waiting, Confirmed, Cancelled }
 
 @derive(Copy)
 pub struct State {
     /// The sample picture, once `main` has uploaded it.
     pub picture: ui.ImageId = ui.ImageId.none()
+    pub clicks: u64 = 0
+    pub loading: bool = false
+    pub answer: Answer = .Waiting
 }
 
 pub fn draw(s: State, mut v: ui.View<Msg>) {
@@ -23,8 +35,13 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     }
 }
 
-pub fn on(mut _s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
-    match move msg { .Noop => {} }
+pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Clicked => s.clicks += 1
+        .ToggleLoading => s.loading = !s.loading
+        .Confirmed => s.answer = .Confirmed
+        .Cancelled => s.answer = .Cancelled
+    }
 }
 
 priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme) {
@@ -33,6 +50,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
         v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                button_section(s, mut v, t)
+                raikou.widgets.divider().label("Text").build(mut v, "d0", t)
                 text_section(mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
@@ -42,6 +61,66 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
                 image_section(s, mut v, t)
             }
         }
+    }
+}
+
+priv fn button_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let variants: [(str, raikou.style.Variant); 7] = [
+        ("Filled", .Filled), ("Light", .Light), ("Outline", .Outline), ("Subtle", .Subtle),
+        ("Default", .Default), ("White", .White), ("Transparent", .Transparent),
+    ]
+    let hues: [raikou.style.Hue; 2] = [.Primary, .Red]
+    raikou.widgets.stack().gap(.Sm).build(mut v, "buttons") { mut v =>
+        for h in 0..2 {
+            raikou.widgets.group().gap(.Xs).build(mut v, "main$h") { mut v =>
+                for i in 0..5 {
+                    let (name, variant) = variants[i]
+                    raikou.widgets.button<Msg>(name).variant(variant).color(hues[h]).size(.Xs).on_click(.Clicked).build(mut v, name, t)
+                }
+            }
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "rest") { mut v =>
+            for i in 5..7 {
+                let (name, variant) = variants[i]
+                raikou.widgets.button<Msg>(name).variant(variant).size(.Xs).on_click(.Clicked).build(mut v, name, t)
+            }
+            raikou.widgets.label("Clicked ${s.clicks} times").size(.Sm).muted().build(mut v, "count", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "sizes") { mut v =>
+            raikou.widgets.button<Msg>("Xs").size(.Xs).on_click(.Clicked).build(mut v, "xs", t)
+            raikou.widgets.button<Msg>("Sm").on_click(.Clicked).build(mut v, "sm", t)
+            raikou.widgets.button<Msg>("Md").size(.Md).on_click(.Clicked).build(mut v, "md", t)
+            raikou.widgets.button<Msg>("Lg").size(.Lg).on_click(.Clicked).build(mut v, "lg", t)
+            raikou.widgets.button<Msg>("Xl").size(.Xl).on_click(.Clicked).build(mut v, "xl", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "states") { mut v =>
+            raikou.widgets.button<Msg>("Download").left_icon("arrow.down.circle").on_click(.Clicked).build(mut v, "left", t)
+            raikou.widgets.button<Msg>("Next").variant(.Default).right_icon("arrow.right").on_click(.Clicked).build(mut v, "right", t)
+            raikou.widgets.button<Msg>("Disabled").disabled(true).on_click(.Clicked).build(mut v, "off", t)
+            raikou.widgets.button<Msg>("Round").variant(.Light).color(.Teal).radius(.Xl).on_click(.Clicked).build(mut v, "round", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "loading") { mut v =>
+            raikou.widgets.button<Msg>("Toggle loading").variant(.Default).on_click(.ToggleLoading).build(mut v, "toggle", t)
+            raikou.widgets.button<Msg>("Save").loading(s.loading).on_click(.Clicked).build(mut v, "save", t)
+            raikou.widgets.button<Msg>("Save").variant(.Light).loading(true).on_click(.Clicked).build(mut v, "busy", t)
+            raikou.widgets.loading_indicator().size(.Sm).build(mut v, "small", t)
+            raikou.widgets.loading_indicator().color(.Orange).build(mut v, "medium", t)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "keys") { mut v =>
+            raikou.widgets.button<Msg>("Confirm").default_action().on_click(.Confirmed).build(mut v, "ok", t)
+            raikou.widgets.button<Msg>("Cancel").variant(.Default).cancel_action().on_click(.Cancelled).build(mut v, "cancel", t)
+            let answer = match s.answer {
+                .Waiting => "Press Enter or Escape"
+                .Confirmed => "Confirmed"
+                .Cancelled => "Cancelled"
+            }
+            raikou.widgets.label(answer).size(.Sm).muted().build(mut v, "answer", t)
+        }
+        raikou.widgets.button<Msg>("").variant(.Outline).width(.Fill).size(.Lg).on_click(.Clicked)
+            .build_content(mut v, "custom", t) { mut v, move ink =>
+                raikou.widgets.icon("sparkles").ink(ink).build(mut v, "i", t)
+                raikou.widgets.label("Custom content, full width").ink(ink).size(.Sm).build(mut v, "l", t)
+            }
     }
 }
 

@@ -1,0 +1,61 @@
+namespace raikou.style.button_recipe_tests
+
+priv fn look(t: raikou.style.Theme, variant: raikou.style.Variant, state: raikou.style.ButtonState) -> raikou.style.ButtonLook {
+    raikou.style.button_recipe(t, variant, .Red, .Sm, .None, state)
+}
+
+test "each variant takes Mantine's colours from the theme" {
+    let t = raikou.style.Theme.dark()
+    let red = t.tones(.Red)
+    let clear = ui.Color.clear()
+    let filled = look(t, .Filled, .Ready)
+    assert filled.frame.bg == .Some(red.filled)
+    assert filled.frame.hover_bg == .Some(red.filled_hover)
+    assert filled.ink == red.on_filled
+    let light = look(t, .Light, .Ready)
+    assert light.frame.bg == .Some(red.light)
+    assert light.ink == red.on_light
+    let outline = look(t, .Outline, .Ready)
+    assert outline.frame.bg == .Some(clear)
+    assert outline.frame.border == .Some(red.outline)
+    assert outline.frame.border_w == 1.0
+    let subtle = look(t, .Subtle, .Ready)
+    assert subtle.frame.bg == .Some(clear)
+    assert subtle.frame.hover_bg == .Some(red.light_hover)
+    assert look(t, .Transparent, .Ready).frame.hover_bg == .Some(clear)
+    assert look(t, .White, .Ready).ink == red.filled
+    let neutral = look(t, .Default, .Ready)
+    assert neutral.frame.bg == .Some(t.surface)
+    assert neutral.frame.border == .Some(t.border)
+    assert neutral.ink == t.text_bright
+}
+
+test "a filled button looks different when hovered and pressed" {
+    let f = look(raikou.style.Theme.light(), .Filled, .Ready).frame
+    assert f.bg != f.hover_bg
+    assert f.hover_bg != f.pressed_bg
+}
+
+test "a disabled button is grey and doesn't react" {
+    let t = raikou.style.Theme.light()
+    let d = look(t, .Outline, .Disabled)
+    assert d.frame.bg == .Some(t.disabled_bg)
+    assert d.frame.hover_bg == d.frame.bg
+    assert d.frame.pressed_bg == d.frame.bg
+    assert d.frame.border_w == 0.0
+    assert d.ink == t.disabled_text
+}
+
+test "a loading button keeps its ink and doesn't react" {
+    let t = raikou.style.Theme.light()
+    let l = look(t, .Filled, .Loading)
+    assert l.ink == t.tones(.Red).on_filled
+    assert l.frame.bg != look(t, .Filled, .Ready).frame.bg
+    assert l.frame.hover_bg == l.frame.bg
+}
+
+test "radius falls back to the theme's" {
+    let t = raikou.style.Theme { radius: 3.0, ..raikou.style.Theme.light() }
+    assert look(t, .Filled, .Ready).frame.radius == 3.0
+    assert raikou.style.button_recipe(t, .Filled, .Red, .Sm, .Some(.Xl), .Ready).frame.radius == 32.0
+}

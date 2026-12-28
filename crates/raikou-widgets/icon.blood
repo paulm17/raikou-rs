@@ -11,6 +11,9 @@ pub struct Icon {
 
 pub fn icon(symbol: str) -> Icon { Icon { symbol: symbol.clone() } }
 
+/// Draws in exactly this colour, such as the one a Button hands its custom content.
+pub fn Icon.ink(move b: Icon, color: ui.Color) -> Icon { Icon { tone: .Exact { color }, ..b } }
+
 /// Matches the icon to a control or label of this size.
 pub fn Icon.size(move b: Icon, size: raikou.core.ControlSize) -> Icon {
     Icon { size: size.icon_size(), ..b }

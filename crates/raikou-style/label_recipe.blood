@@ -2,13 +2,15 @@
 namespace raikou.style
 
 /// The colour of a piece of text or an icon.
-@derive(Copy, Eq, Show)
+@derive(Copy, Eq)
 pub enum TextTone {
     /// The theme's body text.
     Body
     /// Quieter than body text, for captions and hints.
     Muted
     Colored { hue: Hue }
+    /// Exactly this colour, such as the one a Button hands its custom content.
+    Exact { color: ui.Color }
 }
 
 pub fn label_recipe(t: Theme, tone: TextTone, size: raikou.core.ControlSize) -> ui.Style {
@@ -20,6 +22,7 @@ pub fn tone_color(t: Theme, tone: TextTone) -> ui.Color {
         .Body => t.text
         .Muted => t.text_muted
         .Colored { hue } => t.tones(hue).text
+        .Exact { color } => color
     }
 }
 

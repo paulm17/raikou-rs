@@ -8,13 +8,16 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| The keyboard focus ring isn't Mantine's, and can't be restyled | Button, every later control | M3 |
+| A pressed button darkens instead of moving down | Button | M3 |
+| A spinning indicator uses about 11% CPU | LoadingIndicator, loading Button | M3 |
 | Wrapped lines sit closer together than Mantine's | Label, Title | M2 |
 | Group can't wrap onto a second line | Group | M2 |
 | Shadows are single, and chosen by eye | Paper | M2 |
 | Icons only work on Apple systems | Icon | M2 |
 | Pictures need a custom window loop | Image | M2 |
 | Screen readers aren't told a heading's level | Title | M2 |
-| Icon sizes are our own, not Mantine's | Icon, later Button | M1 |
+| Icon sizes are our own, not Mantine's | Icon, Button | M1 |
 | The `unwired_export` lint rule is off | Whole project | M1 |
 | Apps must approve the C code in Blood's `ui` | Every app using raikou | M1b |
 | Blood doesn't enforce which package may use which | Library packages | M1b |
@@ -102,6 +105,33 @@ Commit `222a3ad`
 
 **Issues: to know when writing tests**
 - **`ui.FakeShell.quads` counts every container, painted or not.** It can't show that a background was drawn. Render an image for that.
+
+## M3: Button, the reference component
+
+In progress: Button is waiting for review. ActionIcon and Badge come after that.
+
+**Added**
+- LoadingIndicator, a spinning arc in five sizes.
+- Button, with seven variants, five sizes, colours, icons, custom content, and disabled and loading states. Enter can press a default button and Escape a cancel button.
+- `COMPONENTS.md`, the pattern every later component copies.
+
+**Checked**
+- 43 tests. Check, lint and the layer check clean.
+- The page was rendered to an image and looked over in both themes. Hovered, pressed and focused buttons aren't in that image. Tests cover the hover and press colours, but nobody has looked at them yet.
+- The real window opened. It used 0% CPU while idle in a copy with the loading indicators taken out.
+
+**Issues: different from Mantine**
+- **The focus ring is Blood's.** It is thinner than Mantine's and grey instead of the primary colour. `ui` has no setting for it.
+- **A pressed button darkens.** Mantine moves it down one point, which `ui` styles can't do. The amount was chosen by eye.
+- **LoadingIndicator has one style.** Mantine also has bars and dots, and the old raikou had nine styles.
+- **There is no gradient variant.** It is planned for M8.
+
+**Issues: to know when building apps**
+- **A spinning indicator redraws the window constantly.** The gallery, with four on screen, used about 11% CPU. Show one only while something is loading.
+- **Enter always presses the default button**, even when another button has keyboard focus. Space still presses the focused one.
+
+**Issues: fixed**
+- **A loading button lost its spoken name.** `ui` skips fully transparent text, so screen readers heard only "button, dimmed". A test caught it. The label is now almost transparent instead.
 
 ## Checking a milestone
 

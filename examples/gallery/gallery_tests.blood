@@ -24,3 +24,14 @@ test "the gallery draws the same page in light and dark" {
 test "the sample picture has four bytes per pixel" {
     assert gallery.sample_picture().len() == gallery.PICTURE_W * gallery.PICTURE_H * 4
 }
+
+test "the gallery's buttons change its state" {
+    let s = gallery.State {}
+    let cmds = ui.Cmds.new<gallery.Msg>()
+    gallery.on(mut s, .Clicked, mut cmds)
+    gallery.on(mut s, .ToggleLoading, mut cmds)
+    gallery.on(mut s, .Cancelled, mut cmds)
+    assert s.clicks == 1
+    assert s.loading
+    assert s.answer == .Cancelled
+}

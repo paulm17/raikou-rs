@@ -18,6 +18,9 @@ pub fn Label.color(move b: Label, hue: raikou.style.Hue) -> Label {
 /// Draws the text quieter than body text. Replaces `color`.
 pub fn Label.muted(move b: Label) -> Label { Label { tone: .Muted, ..b } }
 
+/// Draws in exactly this colour, such as the one a Button hands its custom content.
+pub fn Label.ink(move b: Label, color: ui.Color) -> Label { Label { tone: .Exact { color }, ..b } }
+
 pub fn Label.size(move b: Label, size: raikou.core.ControlSize) -> Label { Label { size, ..b } }
 
 pub fn Label.build<M>(move b: Label, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
