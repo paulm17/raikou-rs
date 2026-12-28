@@ -1,0 +1,27 @@
+/// TitleBar: the bar along the top of a window, behind its close, minimise and zoom buttons.
+///
+/// `ui` windows draw no bar of their own: the buttons float over whatever the app puts there. Draw
+/// this first in the window, across its whole width, and everything else under it. The Mac handles
+/// dragging and double clicks, so don't put controls on it.
+namespace raikou.widgets
+
+pub struct TitleBar {
+    pub title: str
+}
+
+pub fn title_bar(title: str) -> TitleBar { TitleBar { title: title.clone() } }
+
+/// `raikou.style.TITLE_BAR_H` points tall.
+pub fn TitleBar.build<M>(move b: TitleBar, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.title_bar_recipe(t)
+    let frame = v.style(look.frame)
+    let words = v.style(look.title)
+    let line = v.style(look.line)
+    v.col(key, ui.Box { h: .Fixed(raikou.style.TITLE_BAR_H), style: frame }) { mut v =>
+        // The same space on both sides keeps the title centred and clear of the buttons.
+        v.row("face", ui.Box { h: .Fill, align: .Center, justify: .Center, pad: ui.Insets.xy(80.0, 0.0) }) { mut v => v.text("title", b.title, words) }
+        // A screen reader already hears the window's own title.
+        v.decorative()
+        v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+    }
+}

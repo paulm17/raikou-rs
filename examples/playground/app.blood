@@ -1,6 +1,8 @@
 /// The playground app: one page for every component.
 namespace playground
 
+pub const WINDOW_TITLE: str = "Raikou playground"
+
 @derive(Copy, Eq)
 pub enum Page {
     Accordion, ActionIcon, Badge, Button, Checkbox, Combobox, ContextMenu, Image, Label, LoadingIndicator
@@ -112,18 +114,21 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
     let card = v.style(ui.Style { border: .Some(t.border_subtle), border_w: 1.0, radius: t.radius })
     let line = v.style(ui.Style { bg: .Some(t.border_subtle) })
     raikou.widgets.window_root(mut v) { mut v =>
-        v.row("app", ui.Box { h: .Fill, style: page }) { mut v =>
-            s.sidebar.build(mut v, "sidebar", t, names()) { move change => .Sidebar { change } }
-            raikou.widgets.scroll_area().height(.Fill).pad(.Xl).gap(.Lg).build(mut v, "main") { mut v =>
-                v.row("head", ui.Box { align: .Center }) { mut v =>
-                    raikou.widgets.title(PAGES[s.sidebar.page].0).level(.H2).build(mut v, "title", t)
-                    v.spacer("space", .Fill, .Fixed { pt: 1.0 })
-                    raikou.widgets.switch<Msg>("Dark", s.dark).on_change { on => .SetDark { on } }.build(mut v, "dark", t)
-                }
-                v.col("card", ui.Box { style: card, pad: ui.Insets.all(1.0) }) { mut v =>
-                    draw_page(s, mut v, t, .Card)
-                    v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
-                    raikou.playground.code_panel<Msg>(s.code(), room, .Copy, .Fold).copied(s.copied).folded(s.folded).build(mut v, "code", t)
+        v.col("frame", ui.Box { h: .Fill, style: page }) { mut v =>
+            raikou.widgets.title_bar(WINDOW_TITLE).build(mut v, "title bar", t)
+            v.row("app", ui.Box { h: .Fill }) { mut v =>
+                s.sidebar.build(mut v, "sidebar", t, v.vp().h - raikou.style.TITLE_BAR_H, names()) { move change => .Sidebar { change } }
+                raikou.widgets.scroll_area().height(.Fill).pad(.Xl).gap(.Lg).build(mut v, "main") { mut v =>
+                    v.row("head", ui.Box { align: .Center }) { mut v =>
+                        raikou.widgets.title(PAGES[s.sidebar.page].0).level(.H2).build(mut v, "title", t)
+                        v.spacer("space", .Fill, .Fixed { pt: 1.0 })
+                        raikou.widgets.switch<Msg>("Dark", s.dark).on_change { on => .SetDark { on } }.build(mut v, "dark", t)
+                    }
+                    v.col("card", ui.Box { style: card, pad: ui.Insets.all(1.0) }) { mut v =>
+                        draw_page(s, mut v, t, .Card)
+                        v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+                        raikou.playground.code_panel<Msg>(s.code(), room, .Copy, .Fold).copied(s.copied).folded(s.folded).build(mut v, "code", t)
+                    }
                 }
             }
         }

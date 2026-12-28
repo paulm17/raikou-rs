@@ -1,0 +1,22 @@
+/// How a TitleBar looks.
+namespace raikou.style
+
+/// Height of a Mac window's own title bar, which holds its close, minimise and zoom buttons.
+pub const TITLE_BAR_H: f32 = 28.0
+
+@derive(Eq)
+pub struct TitleBarLook {
+    pub frame: ui.Style
+    pub title: ui.Style
+    /// The line under the bar.
+    pub line: ui.Style
+}
+
+pub fn title_bar_recipe(t: Theme) -> TitleBarLook {
+    let bg = match t.scheme { .Light => Palette.gray().shade(1), .Dark => Palette.dark().shade(6) }
+    TitleBarLook {
+        frame: ui.Style { bg: .Some(bg) }
+        title: text_style(t.text, 13.0, 1.4, ui.FACE_SEMIBOLD)
+        line: ui.Style { bg: .Some(t.border_subtle) }
+    }
+}

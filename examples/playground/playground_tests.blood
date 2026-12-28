@@ -32,10 +32,10 @@ priv fn page(index: u64) -> App { App { state: playground.State { sidebar: raiko
 /// Where everything in the preview is, how it looks, and what is open.
 priv fn picture(w: ui.Scene<playground.Msg>) -> Vec<(ui.Id, ui.Rect, ui.Style)> {
     let a = w.slab.shown
-    let area = ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own").child("area")
+    let area = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("area")
     let .Some(from) = a.find(area) else { assert false; return [] }
     let out: Vec<(ui.Id, ui.Rect, ui.Style)> = []
-    let controls = a.find(ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own").child("line")) ?? 0
+    let controls = a.find(ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("line")) ?? 0
     for i in from..controls { out.push((a.id[i], a.laid[i], a.style[i])) }
     out
 }
@@ -57,7 +57,7 @@ test "every page opens, and shows its own code" {
 /// Changes every setting of some pages with the keyboard alone. In four tests, so that they can run
 /// at the same time.
 priv fn try_settings(first_page: u64, end: u64) {
-    let own = ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own")
+    let own = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own")
     // Settings that changed nothing in the preview.
     let same: Vec<str> = []
     for i in first_page..end {
@@ -124,10 +124,19 @@ priv fn unseen(setting: str) -> bool {
     false
 }
 
+test "nothing but the title bar is under the window's buttons" {
+    let app = page(0)
+    let w = opened(app)
+    let .Some(at) = w.slab.shown.find(ui.Id.root().child("window").child("frame").child("app")) else { assert false; return }
+    let r = w.slab.shown.presented[at]
+    assert r.y == raikou.style.TITLE_BAR_H
+    assert r.y + r.h == 1400.0
+}
+
 test "a popover opens just below the button that was clicked" {
     let app = page(13)
     let w = opened(app)
-    let button = ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own").child("area").child("preview").child("button")
+    let button = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("area").child("preview").child("button")
     let .Some(at) = w.slab.shown.find(button) else { assert false; return }
     let r = w.slab.shown.presented[at]
     w.input(mut app, .Move { x: r.x + 5.0, y: r.y + 5.0 })

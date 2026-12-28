@@ -10,7 +10,7 @@ pub fn main() -> u8 {
         let motion = raikou.system.motion_pref()
         let s = State { reduced_motion: motion != .Full }
         let spec = ui.app.WindowSpec { motion, ..ui.app.WindowSpec.standard(1180.0, 800.0) }
-        while r.next(mut s, { _s, mut sh => sh.window_with(ui.app.MAIN, "Raikou playground", spec) }, { _w, s, mut v => draw(s, mut v) }, on) {
+        while r.next(mut s, { s, mut sh => sh.window_with(ui.app.MAIN, WINDOW_TITLE, ui.app.WindowSpec { theme: if s.dark { .Dark } else { .Light }, ..spec }) }, { _w, s, mut v => draw(s, mut v) }, on) {
             if !r.is_open(ui.app.MAIN) { return 2 }
             if s.image.picture.is_none() {
                 let raw = ui.WindowHost.image(r.window_handle(ui.app.MAIN), 0, sample_picture(), PICTURE_W, PICTURE_H)

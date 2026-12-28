@@ -355,6 +355,7 @@ Run it with `blood run playground.main`.
 - `crates/raikou-playground`, a shell any app can use: a component tree with search, a card with a preview and its settings, and a code panel with colours, folding and copying.
 - `examples/playground`, with a page for each of 28 components: the 21 of the old playground without TextArea, then Paper, Title, ActionIcon, Badge, Tooltip, Modal and SegmentedControl.
 - A light and dark switch.
+- TitleBar: the bar behind a window's close, minimise and zoom buttons. `ui` leaves that space for the app to draw.
 - InputLabel, for controls that draw no label of their own, and `messages` on Select. Both came from building the shell.
 
 **Checked**
@@ -366,6 +367,7 @@ Run it with `blood run playground.main`.
 **Issues**
 - **Copying to the real clipboard hasn't been tried.** The tests stop at the text handed to Blood.
 - The settings test can't see lines drawn on a canvas, or that a corner is already as round as it can be. The exceptions are listed in `playground_tests.blood`.
+- The gallery doesn't have a TitleBar yet, and TitleBar doesn't dim when the window is in the background.
 - Selecting code with the mouse isn't possible, because `ui` text can't be selected. Use the copy button.
 - The card doesn't stack on a narrow window as Mantine's does.
 - After changing what a page's code says, run `blood run playground.write_samples.main`. A test fails until you do.
