@@ -54,10 +54,12 @@ pub struct More {
     pub link: u64 = 0
     pub links_open: bool = true
     pub copy: raikou.widgets.CopyState = raikou.widgets.CopyState {}
+    pub stars: f32 = 2.5
+    pub stars_over: Option<f32> = .None
 }
 
 @derive(Copy, Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -68,6 +70,8 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         .FoldLinks => s.links_open = !s.links_open
         .Copy => s.copy.keep("Copied from Raikou", mut cmds, .More { change: .CopyDone })
         .CopyDone => s.copy.done()
+        .Rate { value } => s.stars = value
+        .PointAtStar { value } => s.stars_over = value
     }
 }
 
@@ -142,5 +146,14 @@ fn copy_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.copy_button<Msg>(true).on_copy(.More { change: .Copy }).build(mut v, "copied", t)
         raikou.widgets.copy_button<Msg>(s.copy.copied()).icon_only().variant(.Subtle).color(.Gray).on_copy(.More { change: .Copy }).build(mut v, "icon", t)
         raikou.widgets.copy_button<Msg>(true).icon_only().variant(.Subtle).on_copy(.More { change: .Copy }).build(mut v, "icon copied", t)
+    }
+}
+
+fn rating_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Lg).build(mut v, "ratings") { mut v =>
+        raikou.widgets.rating<Msg>("Stars", s.stars).size(.Lg).halves().clearable().on_change { value => .More { change: .Rate { value } } }
+            .on_hover(s.stars_over) { value => .More { change: .PointAtStar { value } } }.build(mut v, "stars", t)
+        raikou.widgets.rating<Msg>("Hearts", s.stars).count(3).icons("heart.fill", "heart").color(.Red).on_change { value => .More { change: .Rate { value } } }.build(mut v, "hearts", t)
+        raikou.widgets.rating<Msg>("Average", 3.5).build(mut v, "average", t)
     }
 }

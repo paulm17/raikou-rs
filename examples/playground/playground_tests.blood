@@ -136,6 +136,10 @@ priv fn unseen(setting: str) -> bool {
     if setting.starts_with("LoadingIndicator:") || setting.starts_with("LoadingOverlay:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
     // A dot is painted over the edge of a box, and has none of its own.
     if setting.starts_with("Indicator:") { return true }
+    // Changes what can be picked, not what is.
+    if setting.starts_with("Rating: Half stars") { return true }
+    // Another symbol in the same place.
+    if setting.starts_with("Rating: Hearts") { return true }
     // The starting variant has no corners to round.
     if setting.starts_with("Accordion: Radius") { return true }
     // A placeholder shows only in an empty field, and these have something in them.

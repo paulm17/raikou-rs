@@ -1,0 +1,9 @@
+namespace raikou.style.rating_recipe_tests
+
+test "a star that counts stands out from one that doesn't, and both from the page" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let (full, empty) = raikou.style.rating_recipe(t, .Yellow)
+        assert full == t.tones(.Yellow).filled
+        assert full != empty && empty != t.bg
+    }
+}

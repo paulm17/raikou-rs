@@ -1,0 +1,13 @@
+/// How a Rating looks.
+namespace raikou.style
+
+/// The colour of a star that counts, and of one that doesn't.
+pub fn rating_recipe(t: Theme, hue: Hue) -> (ui.Color, ui.Color) {
+    let empty = match t.scheme { .Light => Palette.gray().shade(3), .Dark => Palette.dark().shade(3) }
+    (t.tones(hue).filled, empty)
+}
+
+/// Width and height of a star.
+pub fn rating_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 14.0, .Sm => 18.0, .Md => 20.0, .Lg => 28.0, .Xl => 32.0 }
+}

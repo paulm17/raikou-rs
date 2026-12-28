@@ -1,0 +1,120 @@
+namespace raikou.widgets.rating_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Set { value: f32 }, Over { value: Option<f32> } }
+
+@derive(Copy)
+priv struct App {
+    value: f32 = 2.0
+    over: Option<f32> = .None
+    halves: bool = false
+    clearable: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+            let b = raikou.widgets.rating<Msg>("Score", s.value).size(.Md)
+            if s.halves { b = b.halves() }
+            if s.clearable { b = b.clearable() }
+            b.on_change { value => .Set { value } }.on_hover(s.over) { value => .Over { value } }.build(mut v, "stars", t)
+            raikou.widgets.rating<Msg>("Average", 3.5).build(mut v, "shown", t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg { .Set { value } => s.value = value, .Over { value } => s.over = value }
+    }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 200.0)
+    step(mut w, app)
+    w
+}
+
+/// Clicks this many points along the stars, which are 20 wide each.
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, x: f32) {
+    w.input(mut app, .Move { x, y: 10.0 })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y: 10.0 })
+    w.input(mut app, .Up { x, y: 10.0 })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key })
+    step(mut w, app)
+}
+
+test "a click picks the star under the pointer" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, 70.0)
+    assert app.value == 4.0
+    click(mut w, mut app, 1.0)
+    assert app.value == 1.0
+    // Without `clearable` a second click changes nothing.
+    click(mut w, mut app, 1.0)
+    assert app.value == 1.0
+}
+
+test "half a star can be picked, and a value taken back" {
+    let app = App { halves: true, clearable: true }
+    let w = opened(app)
+    click(mut w, mut app, 47.0)
+    assert app.value == 2.5
+    click(mut w, mut app, 47.0)
+    assert app.value == 0.0
+}
+
+test "pointing at a star shows what a click would pick, until the pointer leaves" {
+    let app = App {}
+    let w = opened(app)
+    w.input(mut app, .Move { x: 90.0, y: 10.0 })
+    step(mut w, app)
+    assert app.over == .Some(5.0) && app.value == 2.0
+    assert w.rect_of(id("stars").child("stars").child("4").child("window")).is_some()
+    w.input(mut app, .Move { x: 300.0, y: 150.0 })
+    step(mut w, app)
+    assert app.over == .None
+    assert w.rect_of(id("stars").child("stars").child("4").child("window")).is_none()
+}
+
+test "arrow keys change it, and stop at both ends" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Right)
+    assert app.value == 3.0
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Left)
+    assert app.value == 1.0
+    press(mut w, mut app, .End)
+    press(mut w, mut app, .Up)
+    assert app.value == 5.0
+    press(mut w, mut app, .Home)
+    press(mut w, mut app, .Left)
+    assert app.value == 0.0
+}
+
+test "one that only shows a value takes no focus, and says it" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    let first = w.focused()
+    press(mut w, mut app, .Tab)
+    assert w.focused() == first || w.focused().is_none()
+    assert w.a11y.speak(id("shown").child("action")).contains("Average, 3.5 of 5")
+    assert w.a11y.speak(id("stars").child("action")).contains("2 of 5")
+    let .Some(half) = w.rect_of(id("shown").child("stars").child("3").child("window")) else { assert false; return }
+    assert half.w == 9.0
+}

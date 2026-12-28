@@ -1,0 +1,140 @@
+/// Rating: a row of stars to pick a number from, or to show one.
+namespace raikou.widgets
+
+pub struct Rating<M> {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    pub value: f32
+    /// Shown in place of the value while the pointer is over a star.
+    pub preview: Option<f32> = .None
+    pub count: u64 = 5
+    pub halves: bool = false
+    pub clearable: bool = false
+    pub symbol: str = "star.fill"
+    pub empty_symbol: str = "star.fill"
+    pub hue: raikou.style.Hue = .Yellow
+    pub size: raikou.core.ControlSize = .Sm
+    /// The message for each value the user can pick, from 0 up. Empty until `on_change`.
+    pub picks: Vec<M>
+    /// The message for each value the pointer can be over, from 0 up, then the one for none.
+    pub hovers: Vec<M>
+}
+
+/// Without `on_change` it only shows the value.
+pub fn rating<M>(label: str, value: f32) -> Rating<M> { Rating { label: label.clone(), value, picks: [], hovers: [] } }
+
+/// How many stars. Starts at 5. Call it before `on_change`.
+pub fn Rating.count<M>(move b: Rating<M>, count: u64) -> Rating<M> { Rating { count, ..b } }
+
+/// Lets the user pick half a star. Call it before `on_change`.
+pub fn Rating.halves<M>(move b: Rating<M>) -> Rating<M> { Rating { halves: true, ..b } }
+
+/// A click on the current value goes back to none.
+pub fn Rating.clearable<M>(move b: Rating<M>) -> Rating<M> { Rating { clearable: true, ..b } }
+
+/// SF Symbols in place of the stars: one that counts, and one that doesn't.
+pub fn Rating.icons<M>(move b: Rating<M>, full: str, empty: str) -> Rating<M> { Rating { symbol: full.clone(), empty_symbol: empty.clone(), ..b } }
+
+pub fn Rating.color<M>(move b: Rating<M>, hue: raikou.style.Hue) -> Rating<M> { Rating { hue, ..b } }
+
+pub fn Rating.size<M>(move b: Rating<M>, size: raikou.core.ControlSize) -> Rating<M> { Rating { size, ..b } }
+
+/// `message` is given the new value and returns what to send.
+pub fn Rating.on_change<M>(move b: Rating<M>, message: |f32| -> M) -> Rating<M> {
+    let picks: Vec<M> = []
+    for i in 0..b.stops() + 1 { picks.push(message(i.to_f32() * b.step())) }
+    Rating { picks: move picks, ..b }
+}
+
+/// Shows what a click would pick. The app keeps what `message` is given and passes it back as
+/// `hovered` on the next draw.
+pub fn Rating.on_hover<M>(move b: Rating<M>, hovered: Option<f32>, message: |Option<f32>| -> M) -> Rating<M> {
+    let hovers: Vec<M> = []
+    for i in 0..b.stops() + 1 { hovers.push(message(.Some(i.to_f32() * b.step()))) }
+    hovers.push(message(.None))
+    Rating { hovers: move hovers, preview: hovered, ..b }
+}
+
+priv fn Rating.step<M>(b: Rating<M>) -> f32 { if b.halves { 0.5 } else { 1.0 } }
+
+/// How many values there are above 0.
+priv fn Rating.stops<M>(b: Rating<M>) -> u64 { if b.halves { b.count * 2 } else { b.count } }
+
+/// Which of the values from 0 up this is.
+priv fn Rating.stop_of<M>(b: Rating<M>, value: f32) -> u64 { std.num.clamp((value / b.step()).round(), 0.0, b.stops().to_f32()).to_u64() }
+
+/// The value under the pointer, `x` points along stars that are `wide` together.
+fn stop_at(x: f32, wide: f32, stops: u64) -> u64 {
+    if stops == 0 || wide <= 0.0 { return 0 }
+    std.num.clamp((x / wide * stops.to_f32()).floor() + 1.0, 1.0, stops.to_f32()).to_u64()
+}
+
+pub fn Rating.build<M: std.Clone>(move b: Rating<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let side = raikou.style.rating_size(b.size)
+    let wide = side * b.count.to_f32()
+    let words = ""
+    std.text.push_f64_trimmed(mut words, b.value.to_f64(), 1)
+    words = "$words of ${b.count}"
+    let root = v.open_stack(key, ui.Box { w: .Fixed(wide), h: .Fixed(side) })
+    let at = b.stop_of(b.value)
+    let stops = b.stops()
+    let forward = b.picks.get_cloned(if at < stops { at + 1 } else { stops })
+    if forward is .Some(msg) {
+        // Like a Slider, pressing Space steps forward.
+        let quiet = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR), radius: raikou.core.ControlSize.Xs.radius() })
+        v.button_box("action", b.label, .Fill, .Fill, quiet, msg.clone())
+        v.describe(0, words)
+        b.listen(mut v, at)
+    } else {
+        v.row("action", ui.Box { h: .Fill }) { mut _v => }
+        v.describe_image("${b.label}, $words")
+    }
+    b.draw_stars(mut v, t, side)
+    v.end(move root)
+}
+
+/// The keys, the mouse, and what a click would pick.
+priv fn Rating.listen<M: std.Clone>(b: Rating<M>, mut v: ui.View<M>, at: u64) {
+    let stops = b.stops()
+    let rtl = v.rtl()
+    let up = b.picks[if at < stops { at + 1 } else { stops }].clone()
+    let down = b.picks[if at > 0 { at - 1 } else { 0 }].clone()
+    v.on_key(if rtl { .Left } else { .Right }, ui.Mods {}, up.clone())
+    v.on_key(.Up, ui.Mods {}, move up)
+    v.on_key(if rtl { .Right } else { .Left }, ui.Mods {}, down.clone())
+    v.on_key(.Down, ui.Mods {}, move down)
+    v.on_key(.Home, ui.Mods {}, b.picks[0].clone())
+    v.on_key(.End, ui.Mods {}, b.picks[stops].clone())
+    let over: Option<u64> = if b.preview is .Some(value) { .Some(b.stop_of(value)) } else { .None }
+    v.on_input { move ev =>
+        let under = stop_at(if rtl { ev.rect.w - ev.x } else { ev.x }, ev.rect.w, stops)
+        match ev.kind {
+            .Down { button: .Left, .. } => ui.Reply.Send(b.picks[if b.clearable && under == at { 0 } else { under }].clone())
+            .Move if !b.hovers.is_empty() && over != .Some(under) => .Send(b.hovers[under].clone())
+            .Leave if over.is_some() && !b.hovers.is_empty() => .Send(b.hovers[stops + 1].clone())
+            _ => .Pass
+        }
+    }
+}
+
+priv fn Rating.draw_stars<M>(b: Rating<M>, mut v: ui.View<M>, t: raikou.style.Theme, side: f32) {
+    let (full, empty) = raikou.style.rating_recipe(t, b.hue)
+    let shown = b.preview ?? b.value
+    let clip = v.style(ui.Style { clip_children: true })
+    let row = v.open_row("stars", ui.Box { h: .Fill })
+    v.decorative()
+    for i in 0..b.count {
+        let part = shown - i.to_f32()
+        let whole = part > 0.99
+        let star = v.open_stack("$i", ui.Box { w: .Fixed(side), h: .Fixed(side) })
+        if !whole { icon(b.empty_symbol).points(side).ink(empty).build(mut v, "empty", t) }
+        if part > 0.0 {
+            // A half star is a whole one behind a window half as wide.
+            let window = v.open_stack("window", ui.Box { w: .Fixed(if whole { side } else { side * part }), h: .Fixed(side), style: clip })
+            icon(b.symbol).points(side).ink(full).build(mut v, "full", t)
+            v.end(move window)
+        }
+        v.end(move star)
+    }
+    v.end(move row)
+}

@@ -10,12 +10,13 @@ pub enum Page {
     Code, Collapse, Combobox, Container, ContextMenu, CopyButton, DateInput, Drawer, FileInput
     Flex, Grid, Group, Highlight, HoverCard, Image, Indicator, Kbd, Label
     Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, Menu, Modal, MultiSelect, NavigationProgress
-    NavLink, Notification, Pagination, Paper, Pill, Popover, ProgressBar, Radio, ScrollArea
-    SegmentedControl, Select, SimpleGrid, Skeleton, Slider, Spotlight, StepInput, Stepper, Switch
-    Table, Tabs, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree, UnstyledButton
+    NavLink, Notification, Pagination, Paper, Pill, Popover, ProgressBar, Radio, Rating
+    ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider, Spotlight, StepInput, Stepper
+    Switch, Table, Tabs, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
+    UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 72] = [
+pub const PAGES: [(str, Page); 73] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Button", .Button), ("Card", .Card), ("Carousel", .Carousel),
@@ -26,11 +27,11 @@ pub const PAGES: [(str, Page); 72] = [
     ("Label", .Label), ("Lightbox", .Lightbox), ("List", .List), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay),
     ("Mark", .Mark), ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress),
     ("NavLink", .NavLink), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper), ("Pill", .Pill),
-    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
-    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spotlight", .Spotlight),
-    ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs),
-    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
-    ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("Rating", .Rating), ("ScrollArea", .ScrollArea),
+    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider),
+    ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table),
+    ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title),
+    ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -93,6 +94,7 @@ pub enum Msg {
     Popover { msg: playground.popover_panel.Msg }
     ProgressBar { msg: playground.progress_bar_panel.Msg }
     Radio { msg: playground.radio_panel.Msg }
+    Rating { msg: playground.rating_panel.Msg }
     ScrollArea { msg: playground.scroll_area_panel.Msg }
     SegmentedControl { msg: playground.segmented_control_panel.Msg }
     Select { msg: playground.select_panel.Msg }
@@ -175,6 +177,7 @@ pub struct State {
     pub popover: playground.popover_panel.State = playground.popover_panel.State {}
     pub progress_bar: playground.progress_bar_panel.State = playground.progress_bar_panel.State {}
     pub radio: playground.radio_panel.State = playground.radio_panel.State {}
+    pub rating: playground.rating_panel.State = playground.rating_panel.State {}
     pub scroll_area: playground.scroll_area_panel.State = playground.scroll_area_panel.State {}
     pub segmented_control: playground.segmented_control_panel.State = playground.segmented_control_panel.State {}
     pub select: playground.select_panel.State = playground.select_panel.State {}
@@ -300,6 +303,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Popover => show(s.popover, mut v, t, part, { move msg => .Popover { msg } })
         .ProgressBar => show(s.progress_bar, mut v, t, part, { move msg => .ProgressBar { msg } })
         .Radio => show(s.radio, mut v, t, part, { move msg => .Radio { msg } })
+        .Rating => show(s.rating, mut v, t, part, { move msg => .Rating { msg } })
         .ScrollArea => show(s.scroll_area, mut v, t, part, { move msg => .ScrollArea { msg } })
         .SegmentedControl => show(s.segmented_control, mut v, t, part, { move msg => .SegmentedControl { msg } })
         .Select => show(s.select, mut v, t, part, { move msg => .Select { msg } })
@@ -378,6 +382,7 @@ pub fn State.code(s: State) -> str {
         .Popover => s.popover.code()
         .ProgressBar => s.progress_bar.code()
         .Radio => s.radio.code()
+        .Rating => s.rating.code()
         .ScrollArea => s.scroll_area.code()
         .SegmentedControl => s.segmented_control.code()
         .Select => s.select.code()
@@ -464,6 +469,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Popover { msg } => raikou.playground.tell_panel(mut s.popover, msg, mut cmds, { move msg => .Popover { msg } })
         .ProgressBar { msg } => raikou.playground.tell_panel(mut s.progress_bar, msg, mut cmds, { move msg => .ProgressBar { msg } })
         .Radio { msg } => raikou.playground.tell_panel(mut s.radio, msg, mut cmds, { move msg => .Radio { msg } })
+        .Rating { msg } => raikou.playground.tell_panel(mut s.rating, msg, mut cmds, { move msg => .Rating { msg } })
         .ScrollArea { msg } => raikou.playground.tell_panel(mut s.scroll_area, msg, mut cmds, { move msg => .ScrollArea { msg } })
         .SegmentedControl { msg } => raikou.playground.tell_panel(mut s.segmented_control, msg, mut cmds, { move msg => .SegmentedControl { msg } })
         .Select { msg } => raikou.playground.tell_panel(mut s.select, msg, mut cmds, { move msg => .Select { msg } })

@@ -135,6 +135,8 @@ priv fn choices(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
             .on_change { _option => .Nothing }.build(mut v, "chips", t)
         raikou.widgets.copy_button<Msg>(on).on_copy(.Nothing).build(mut v, "copy", t)
         raikou.widgets.copy_button<Msg>(on).icon_only().on_copy(.Nothing).build(mut v, "copy icon", t)
+        raikou.widgets.rating<Msg>("Score", if on { 4.0 } else { 2.5 }).halves().on_change { _value => .Nothing }.on_hover(.None) { _value => .Nothing }.build(mut v, "rating", t)
+        raikou.widgets.rating<Msg>("Average", 3.0).build(mut v, "average", t)
         raikou.widgets.pill<Msg>("Pill").on_remove(.Nothing).build(mut v, "pill", t)
         raikou.widgets.progress_bar(if on { 0.9 } else { 0.2 }).width(.Fixed(100.0)).label("Upload").build(mut v, "progress", t)
     }

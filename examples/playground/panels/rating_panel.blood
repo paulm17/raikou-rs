@@ -1,0 +1,83 @@
+namespace playground.rating_panel
+
+@derive(Copy)
+pub struct State {
+    pub value: f32 = 3.0
+    pub hovered: Option<f32> = .None
+    pub count: f32 = 5.0
+    pub halves: bool = false
+    pub hearts: bool = false
+    pub hue: raikou.style.Hue = .Yellow
+    pub size: raikou.core.ControlSize = .Sm
+    pub read_only: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Rate { value: f32 }
+    Point { value: Option<f32> }
+    Count { value: f32 }
+    Halves { on: bool }
+    Hearts { on: bool }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    ReadOnly { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.rating<Msg>("Score", s.value).count(s.count.to_u64()).color(s.hue).size(s.size)
+        if s.halves { b = b.halves() }
+        if s.hearts { b = b.icons("heart.fill", "heart") }
+        if !s.read_only {
+            b = b.on_change { value => .Rate { value } }
+                .on_hover(s.hovered) { value => .Point { value } }
+        }
+        b.build(mut v, "rating", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "count", t, "Stars", s.count, raikou.playground.Range { min: 1.0, max: 10.0, step: 1.0 }) { value => Msg.Count { value } }
+        raikou.widgets.switch<Msg>("Half stars", s.halves).on_change { on => .Halves { on } }.build(mut v, "halves", t)
+        raikou.widgets.switch<Msg>("Hearts", s.hearts).on_change { on => .Hearts { on } }.build(mut v, "hearts", t)
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Read only", s.read_only).on_change { on => .ReadOnly { on } }.build(mut v, "read_only", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Rate { value } => s.value = value
+            .Point { value } => s.hovered = value
+            .Count { value } => {
+                s.count = value
+                if s.value > value { s.value = value }
+            }
+            .Halves { on } => {
+                s.halves = on
+                if !on { s.value = s.value.floor() }
+            }
+            .Hearts { on } => s.hearts = on
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .ReadOnly { on } => s.read_only = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        let c = raikou.playground.code("raikou.widgets.rating<Msg>(\"Score\", s.value)")
+            .option(s.count != 5.0, "count", "${s.count.to_u64()}")
+            .option(s.halves, "halves", "")
+            .option(s.hearts, "icons", "\"heart.fill\", \"heart\"")
+            .variant(s.hue != .Yellow, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+        if !s.read_only { c = c.line(".on_change { value => .Rate { value } }").line(".on_hover(s.hovered) { value => .Point { value } }") }
+        c.line(".build(mut v, \"rating\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { count: 7.0, halves: true, hearts: true, hue: .Red, size: .Lg, read_only: true } }
+}
