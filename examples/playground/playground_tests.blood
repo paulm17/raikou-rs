@@ -133,7 +133,7 @@ priv fn unseen(setting: str) -> bool {
     // Seen only once it is open. The samples' tests open these.
     for name in ["ContextMenu:", "Menu:", "Modal:", "Popover:", "Tooltip:"] { if setting.starts_with(name) { return true } }
     // Drawn as lines on a canvas.
-    if setting.starts_with("LoadingIndicator:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
+    if setting.starts_with("LoadingIndicator:") || setting.starts_with("LoadingOverlay:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
     // The starting variant has no corners to round.
     if setting.starts_with("Accordion: Radius") { return true }
     // A placeholder shows only in an empty field, and this one has a number in it.

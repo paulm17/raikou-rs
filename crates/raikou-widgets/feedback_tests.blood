@@ -1,11 +1,15 @@
 /// Tests for Alert, Collapse and LoadingOverlay.
 namespace raikou.widgets.feedback_tests
 
-@derive(Copy, Eq)
-priv enum Msg { Closed }
+@derive(Eq)
+priv enum Msg { Closed, Clicked, Typed { text: str } }
 
-@derive(Copy)
-priv struct App { open: bool = true }
+priv struct App {
+    open: bool = true
+    busy: bool = false
+    clicks: u64 = 0
+    text: str = ""
+}
 
 impl ui.App<Msg> for App {
     fn draw(s: App, mut v: ui.View<Msg>) {
@@ -15,13 +19,24 @@ impl ui.App<Msg> for App {
                 raikou.widgets.alert<Msg>("The disk is almost full.").title("Careful").icon("star").on_close(.Closed).build(mut v, "alert", t)
             }
             raikou.widgets.collapse(s.open).build(mut v, "collapse") { mut v => v.rect("in", ui.Box { h: .Fixed(50.0) }) }
+            raikou.widgets.loading_overlay(s.busy).build(mut v, "busy", t) { mut v =>
+                raikou.widgets.button<Msg>("Save").on_click(.Clicked).build(mut v, "save", t)
+                raikou.widgets.text_input<Msg>("Name", s.text).build(mut v, "name", t) { move text => .Typed { text } }
+            }
+            raikou.widgets.button<Msg>("Outside").on_click(.Clicked).build(mut v, "outside", t)
             raikou.widgets.alert<Msg>("Short").build(mut v, "plain", t)
             raikou.widgets.alert<Msg>("").title("Own content").build_content(mut v, "custom", t) { mut v, move ink =>
                 raikou.widgets.label("In the icon's colour").ink(ink).build(mut v, "in", t)
             }
         }
     }
-    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Closed => s.open = false } }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Closed => s.open = false
+            .Clicked => s.clicks += 1
+            .Typed { text } => s.text = text.clone()
+        }
+    }
 }
 
 priv fn step(mut w: ui.Scene<Msg>, app: App) {
@@ -94,5 +109,44 @@ test "a collapse takes no space while closed" {
     step(mut w, app)
     assert w.rect_of(root("collapse").child("in")).is_none()
     // Not even a gap: the next thing is at the top.
-    assert rect(w, root("plain")).y == 0.0
+    assert rect(w, root("busy")).y == 0.0
+}
+
+priv fn tab(mut w: ui.Scene<Msg>, mut app: App) {
+    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+test "a busy overlay blocks clicks, typing and Tab, and only inside it" {
+    let app = App { open: false }
+    let w = opened(app)
+    let save = root("busy").child("content").child("save")
+    click(mut w, mut app, save)
+    assert app.clicks == 1
+    // The click left the keyboard on the button, so the field is next. Then start being busy.
+    assert w.focused() == save
+    tab(mut w, mut app)
+    w.input(mut app, .Commit { text: "a" })
+    step(mut w, app)
+    assert app.text == "a"
+    app.busy = true
+    step(mut w, app)
+    step(mut w, app)
+    w.input(mut app, .Commit { text: "b" })
+    step(mut w, app)
+    assert app.text == "a"
+    click(mut w, mut app, save)
+    assert app.clicks == 1
+    for _ in 0..4 {
+        tab(mut w, mut app)
+        assert w.focused() == root("outside") || w.focused().is_none()
+    }
+    click(mut w, mut app, root("outside"))
+    assert app.clicks == 2
+    // It covers the content exactly, and adds nothing to its size.
+    assert rect(w, root("busy").child("cover")) == rect(w, root("busy").child("content"))
+    app.busy = false
+    step(mut w, app)
+    click(mut w, mut app, save)
+    assert app.clicks == 3
 }

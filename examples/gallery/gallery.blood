@@ -767,6 +767,12 @@ priv fn feedback_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.collapse(s.more).build(mut v, "more") { mut v =>
             raikou.widgets.label("This is inside a Collapse.").size(.Sm).build(mut v, "text", t)
         }
+        raikou.widgets.loading_overlay(!s.loading).radius(.Md).build(mut v, "busy", t) { mut v =>
+            raikou.widgets.paper().border().radius(.Md).pad(.Md).build(mut v, "paper", t) { mut v =>
+                raikou.widgets.text_input<Msg>("Name", s.form.name).build(mut v, "name", t) { move text => .Fill { change: .Name { text } } }
+            }
+        }
+        raikou.widgets.label("\"Toggle loading\" above uncovers this field.").size(.Sm).muted().build(mut v, "hint", t)
     }
 }
 

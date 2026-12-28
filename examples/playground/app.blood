@@ -7,21 +7,21 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, Avatar, Badge, Box, Button
     Card, Checkbox, CloseButton, Collapse, Combobox, Container, ContextMenu, DateInput, Flex
-    Grid, Group, Image, Label, LoadingIndicator, Menu, Modal, Paper, Popover
-    ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Slider, StepInput, Switch
-    Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
+    Grid, Group, Image, Label, LoadingIndicator, LoadingOverlay, Menu, Modal, Paper
+    Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Slider, StepInput
+    Switch, Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 44] = [
+pub const PAGES: [(str, Page); 45] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box), ("Button", .Button), ("Card", .Card),
     ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Collapse", .Collapse), ("Combobox", .Combobox), ("Container", .Container),
     ("ContextMenu", .ContextMenu), ("DateInput", .DateInput), ("Flex", .Flex), ("Grid", .Grid), ("Group", .Group),
-    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal),
-    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
-    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Slider", .Slider), ("StepInput", .StepInput),
-    ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon),
-    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu),
+    ("Modal", .Modal), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
+    ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Slider", .Slider),
+    ("StepInput", .StepInput), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
+    ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -54,6 +54,7 @@ pub enum Msg {
     Image { msg: playground.image_panel.Msg }
     Label { msg: playground.label_panel.Msg }
     LoadingIndicator { msg: playground.loading_indicator_panel.Msg }
+    LoadingOverlay { msg: playground.loading_overlay_panel.Msg }
     Menu { msg: playground.menu_panel.Msg }
     Modal { msg: playground.modal_panel.Msg }
     Paper { msg: playground.paper_panel.Msg }
@@ -108,6 +109,7 @@ pub struct State {
     pub image: playground.image_panel.State = playground.image_panel.State {}
     pub label: playground.label_panel.State = playground.label_panel.State {}
     pub loading_indicator: playground.loading_indicator_panel.State = playground.loading_indicator_panel.State {}
+    pub loading_overlay: playground.loading_overlay_panel.State = playground.loading_overlay_panel.State {}
     pub menu: playground.menu_panel.State = playground.menu_panel.State {}
     pub modal: playground.modal_panel.State = playground.modal_panel.State {}
     pub paper: playground.paper_panel.State = playground.paper_panel.State {}
@@ -205,6 +207,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
         .Label => show(s.label, mut v, t, part, { move msg => .Label { msg } })
         .LoadingIndicator => show(s.loading_indicator, mut v, t, part, { move msg => .LoadingIndicator { msg } })
+        .LoadingOverlay => show(s.loading_overlay, mut v, t, part, { move msg => .LoadingOverlay { msg } })
         .Menu => show(s.menu, mut v, t, part, { move msg => .Menu { msg } })
         .Modal => show(s.modal, mut v, t, part, { move msg => .Modal { msg } })
         .Paper => show(s.paper, mut v, t, part, { move msg => .Paper { msg } })
@@ -255,6 +258,7 @@ pub fn State.code(s: State) -> str {
         .Image => s.image.code()
         .Label => s.label.code()
         .LoadingIndicator => s.loading_indicator.code()
+        .LoadingOverlay => s.loading_overlay.code()
         .Menu => s.menu.code()
         .Modal => s.modal.code()
         .Paper => s.paper.code()
@@ -313,6 +317,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
         .Label { msg } => raikou.playground.tell_panel(mut s.label, msg, mut cmds, { move msg => .Label { msg } })
         .LoadingIndicator { msg } => raikou.playground.tell_panel(mut s.loading_indicator, msg, mut cmds, { move msg => .LoadingIndicator { msg } })
+        .LoadingOverlay { msg } => raikou.playground.tell_panel(mut s.loading_overlay, msg, mut cmds, { move msg => .LoadingOverlay { msg } })
         .Menu { msg } => raikou.playground.tell_panel(mut s.menu, msg, mut cmds, { move msg => .Menu { msg } })
         .Modal { msg } => raikou.playground.tell_panel(mut s.modal, msg, mut cmds, { move msg => .Modal { msg } })
         .Paper { msg } => raikou.playground.tell_panel(mut s.paper, msg, mut cmds, { move msg => .Paper { msg } })

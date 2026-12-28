@@ -25,3 +25,9 @@ pub fn alert_recipe(t: Theme, variant: Variant, hue: Hue, radius: Option<raikou.
         ink: look.ink
     }
 }
+
+/// Mantine's veil: three quarters of the way to white, or to the grey of controls.
+pub fn loading_overlay_recipe(t: Theme, radius: Option<raikou.core.ControlSize>) -> ui.Style {
+    let veil = match t.scheme { .Light => ui.Color.from_rgb(0xffffff, 1.0), .Dark => Palette.dark().shade(5) }
+    ui.Style { bg: .Some(veil.with_alpha(0.75)), radius: match radius { .Some(r) => r.radius(), .None => 0.0 } }
+}
