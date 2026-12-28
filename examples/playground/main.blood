@@ -15,6 +15,7 @@ pub fn main() -> u8 {
             if s.image.picture.is_none() {
                 let raw = ui.WindowHost.image(r.window_handle(ui.app.MAIN), 0, sample_picture(), PICTURE_W, PICTURE_H)
                 s.image.picture = ui.ImageId { raw: raw.to_u32() }
+                s.lightbox.picture = s.image.picture
                 r.invalidate(ui.app.MAIN)
             }
             if !s.to_copy.is_empty() {

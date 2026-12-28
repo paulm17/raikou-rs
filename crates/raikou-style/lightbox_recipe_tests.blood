@@ -1,0 +1,15 @@
+namespace raikou.style.lightbox_recipe_tests
+
+test "the current picture's thumbnail stands out in both themes" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let on = raikou.style.lightbox_thumb_recipe(t, true)
+        let off = raikou.style.lightbox_thumb_recipe(t, false)
+        assert on.opacity > off.opacity && on.border == .Some(t.accent) && off.border != on.border
+    }
+}
+
+test "a button that leads nowhere is dim and stays so under the pointer" {
+    let dead = raikou.style.lightbox_nav_recipe(true).frame
+    assert dead.hover_opacity == .Some(dead.opacity)
+    assert dead.opacity < raikou.style.lightbox_nav_recipe(false).frame.opacity
+}

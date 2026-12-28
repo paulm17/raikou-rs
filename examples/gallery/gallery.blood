@@ -43,6 +43,9 @@ pub enum Msg {
     FinishLoading
     Nav { tick: raikou.widgets.NavTick }
     Slide { name: str, change: raikou.widgets.SlideChange }
+    OpenAlbum { dark: bool, index: u64 }
+    Fullscreen
+    NotConnected
 }
 
 impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
@@ -113,6 +116,9 @@ pub struct State {
     pub nav: raikou.widgets.NavProgress = raikou.widgets.NavProgress {}
     pub photos: raikou.widgets.SlideState = raikou.widgets.slides("photos")
     pub cards: raikou.widgets.SlideState = raikou.widgets.slides("cards")
+    pub album: raikou.widgets.SlideState = raikou.widgets.slides("album")
+    /// Something was asked for that the gallery can't do yet.
+    pub not_connected: bool = false
     /// The user asked their system for less motion.
     pub reduced_motion: bool = false
 }
@@ -137,6 +143,9 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         }
         floats(s, mut v, raikou.style.Theme.light(), s.light)
         floats(s, mut v, raikou.style.Theme.dark(), s.dark)
+        album(s, mut v, raikou.style.Theme.light(), s.light)
+        album(s, mut v, raikou.style.Theme.dark(), s.dark)
+        if s.not_connected { not_connected(mut v, raikou.style.Theme.light()) }
         raikou.widgets.navigation_progress(s.nav).build(mut v, "nav", raikou.style.Theme.light())
     }
 }
@@ -222,7 +231,18 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .StartLoading => s.nav.start(mut cmds)
         .FinishLoading => s.nav.complete(mut cmds)
         .Nav { tick } => s.nav.tick(tick, mut cmds)
-        .Slide { name, change } => { if name == "photos" { s.photos.apply(change) } else { s.cards.apply(change) } }
+        .Slide { name, change } => match name {
+            "photos" => s.photos.apply(change)
+            "cards" => s.cards.apply(change)
+            _ => s.album.apply(change)
+        }
+        .OpenAlbum { dark, index } => {
+            s.album.go_to(index)
+            if dark { s.dark.open("album", mut cmds) } else { s.light.open("album", mut cmds) }
+        }
+        .Fullscreen => cmds.fullscreen()
+        // TODO(M13-pre B): save the picture.
+        .NotConnected => s.not_connected = !s.not_connected
     }
 }
 
@@ -289,6 +309,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 image_section(s, mut v, t)
                 raikou.widgets.divider().label("Carousel").build(mut v, "d4", t)
                 carousel_section(s, mut v, t)
+                raikou.widgets.divider().label("Lightbox").build(mut v, "d5", t)
+                lightbox_section(s, mut v, t)
             }
         }
     }
@@ -1003,13 +1025,41 @@ priv fn carousel_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.carousel(4, 360.0, 180.0).indicators(true).build(mut v, t, s.photos) { move slide, mut v =>
         raikou.widgets.image(s.picture, size).width(360.0).height(180.0).label("Sample picture ${slide.index + 1}").build(mut v, "picture")
     }
-    raikou.widgets.carousel(7, 360.0, 110.0).slide_size(0.45).gap(.Sm).align(.Start).build(mut v, t, s.cards) { move slide, mut v =>
+    // The arrows would cover the buttons.
+    raikou.widgets.carousel(7, 360.0, 110.0).slide_size(0.45).gap(.Sm).align(.Start).controls(false).build(mut v, t, s.cards) { move slide, mut v =>
         raikou.widgets.paper().border().pad(.Md).build(mut v, "card", t) { mut v =>
             raikou.widgets.label("Card ${slide.index + 1}").build(mut v, "name", t)
             raikou.widgets.button<Msg>("Count").size(.Xs).build(mut v, "count", t)
             slide.on_click(mut v, Msg.Clicked)
         }
     }
+}
+
+priv fn lightbox_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Xs).build(mut v, "album") { mut v =>
+        for i in 0..3 {
+            raikou.widgets.button<Msg>("Open picture ${i + 1}").variant(.Default).size(.Xs).on_click(.OpenAlbum { dark: t.scheme is .Dark, index: i }).build(mut v, "open$i", t)
+        }
+    }
+}
+
+/// Answers what the gallery can't do yet, in a corner over everything else.
+priv fn not_connected(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let over = v.style(ui.Style { overlay: true, blocks_input: false })
+    v.col("not connected", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(20.0), style: over }) { mut v =>
+        v.col("width", ui.Box { w: .Fixed(320.0) }) { mut v =>
+            raikou.widgets.notification<Msg>("Saving a picture needs a file picker.").title("Not connected yet").border().on_close(.NotConnected).build(mut v, "news", t)
+        }
+    }
+}
+
+/// The pictures the buttons open over the window.
+priv fn album(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
+    let size = ui.Size { w: PICTURE_W.to_f32(), h: PICTURE_H.to_f32() }
+    let slides: Vec<raikou.widgets.LightboxSlide> = []
+    for i in 0..8 { slides.push(raikou.widgets.lightbox_picture(s.picture, size).label("Sample picture ${i + 1}").caption("Picture ${i + 1}: a white disc")) }
+    raikou.widgets.lightbox<Msg>("album", move slides).thumbnails(true).zoom(true).on_fullscreen(.Fullscreen).on_download(.NotConnected)
+        .build(mut v, t, s.album, o)
 }
 
 /// The sample picture as RGBA bytes: a colour blend with a white disc in the middle.

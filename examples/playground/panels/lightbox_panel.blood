@@ -1,0 +1,113 @@
+namespace playground.lightbox_panel
+
+pub struct State {
+    pub thumbnails: bool = true
+    pub zoom: bool = true
+    pub max_zoom: f32 = 3.0
+    pub fullscreen: bool = true
+    pub download: bool = true
+    pub photos: raikou.widgets.SlideState = raikou.widgets.slides("photos")
+    /// The sample picture, once `main` has uploaded it.
+    pub picture: ui.ImageId = ui.ImageId.none()
+    /// Download was pressed.
+    pub not_connected: bool = false
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("lightbox floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Thumbnails { on: bool }
+    Zoom { on: bool }
+    MaxZoom { value: f32 }
+    WithFullscreen { on: bool }
+    WithDownload { on: bool }
+    Slide { change: raikou.widgets.SlideChange }
+    Fullscreen
+    Download
+    HideNews
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.widgets.SlideMsg for Msg {
+    fn from_slides(_name: str, change: raikou.widgets.SlideChange) -> Msg { .Slide { change } }
+}
+
+pub fn pictures(id: ui.ImageId) -> Vec<raikou.widgets.LightboxSlide> {
+    let out: Vec<raikou.widgets.LightboxSlide> = []
+    for i in 1..=8 {
+        out.push(raikou.widgets.lightbox_picture(id, ui.Size { w: 480.0, h: 240.0 }).label("A white disc").caption("Picture $i"))
+    }
+    out
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.button<Msg>("Show the pictures").build(mut v, "button", t)
+        raikou.widgets.trigger<Msg>().opens("photos").attach(mut v, "button", s.floats)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Thumbnails", s.thumbnails).on_change { on => .Thumbnails { on } }.build(mut v, "thumbnails", t)
+        raikou.widgets.switch<Msg>("Zoom", s.zoom).on_change { on => .Zoom { on } }.build(mut v, "zoom", t)
+        raikou.playground.number_control(mut v, "max zoom", t, "Max zoom", s.max_zoom, raikou.playground.Range { min: 1.5, max: 5.0, step: 0.5 }) { value => Msg.MaxZoom { value } }
+        raikou.widgets.switch<Msg>("Full screen", s.fullscreen).on_change { on => .WithFullscreen { on } }.build(mut v, "fullscreen", t)
+        raikou.widgets.switch<Msg>("Download", s.download).on_change { on => .WithDownload { on } }.build(mut v, "download", t)
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.lightbox<Msg>("photos", pictures(s.picture)).thumbnails(s.thumbnails).zoom(s.zoom).max_zoom(s.max_zoom)
+        let b = if s.fullscreen { b.on_fullscreen(.Fullscreen) } else { b }
+        let b = if s.download { b.on_download(.Download) } else { b }
+        b.build(mut v, t, s.photos, s.floats)
+        s.floats.build(mut v, t)
+        if !s.not_connected { return }
+        let over = v.style(ui.Style { overlay: true, blocks_input: false })
+        v.col("not connected", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(20.0), style: over }) { mut v =>
+            v.col("width", ui.Box { w: .Fixed(320.0) }) { mut v =>
+                raikou.widgets.notification<Msg>("Saving a picture needs a file picker.").title("Not connected yet").border().on_close(.HideNews).build(mut v, "news", t)
+            }
+        }
+    }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Thumbnails { on } => s.thumbnails = on
+            .Zoom { on } => s.zoom = on
+            .MaxZoom { value } => s.max_zoom = value
+            .WithFullscreen { on } => s.fullscreen = on
+            .WithDownload { on } => s.download = on
+            .Slide { change } => s.photos.apply(change)
+            .Fullscreen => cmds.fullscreen()
+            // TODO(M13-pre B): save the picture.
+            .Download => s.not_connected = true
+            .HideNews => s.not_connected = false
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.button<Msg>(\"Show the pictures\").build(mut v, \"button\", t)")
+            .below("raikou.widgets.trigger<Msg>().opens(\"photos\").attach(mut v, \"button\", s.floats)")
+            .below("// Directly inside window_root. Each is a raikou.widgets.lightbox_picture(id, size):")
+            .below("raikou.widgets.lightbox<Msg>(\"photos\", pictures(s.picture))")
+            .option(s.thumbnails, "thumbnails", "true")
+            .option(s.zoom, "zoom", "true")
+            .option(s.max_zoom != 3.0, "max_zoom", raikou.playground.number(s.max_zoom))
+            .option(s.fullscreen, "on_fullscreen", ".Fullscreen")
+            .option(s.download, "on_download", ".Download")
+            .line(".build(mut v, t, s.photos, s.floats)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State {
+        let next = State { thumbnails: false, zoom: true, max_zoom: 2.0, fullscreen: false, download: false }
+        let cmds = ui.Cmds.new<Msg>()
+        next.floats.open("photos", mut cmds)
+        next
+    }
+}

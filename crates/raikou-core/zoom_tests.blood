@@ -1,0 +1,30 @@
+namespace raikou.core.zoom_tests
+
+const PICTURE: ui.Size = ui.Size { w: 400.0, h: 200.0 }
+
+test "zooming keeps the spot under the mouse in place" {
+    let z = raikou.core.Zoom {}.closer(1.0, 100.0, 50.0, 3.0, PICTURE)
+    assert z.scale == 2.0
+    // The spot was 100 from the middle, is now 200 from the picture's middle, and that moved by -100.
+    assert z.x == -100.0 && z.y == -50.0
+    let closer = z.closer(1.0, 100.0, 50.0, 3.0, PICTURE)
+    assert (100.0 - closer.x) / closer.scale == 100.0
+}
+
+test "it stays between its own size and the most allowed, and forgets where it was at its own size" {
+    let z = raikou.core.Zoom {}.closer(9.0, 0.0, 0.0, 3.0, PICTURE)
+    assert z.scale == 3.0
+    assert z.moved(50.0, 0.0, PICTURE).closer(-9.0, 0.0, 0.0, 3.0, PICTURE) == raikou.core.Zoom {}
+}
+
+test "it can't be moved off its frame" {
+    let z = raikou.core.Zoom { scale: 2.0 }.moved(999.0, -999.0, PICTURE)
+    assert z.x == 200.0 && z.y == -100.0
+    assert raikou.core.Zoom {}.moved(10.0, 10.0, PICTURE) == raikou.core.Zoom {}
+}
+
+test "the anchor puts the picture where the zoom says" {
+    assert raikou.core.Zoom {}.anchor(PICTURE) == (0.5, 0.5)
+    // Moved right as far as it goes, its left edge stays where it was.
+    assert raikou.core.Zoom { scale: 2.0, x: 200.0, y: -100.0 }.anchor(PICTURE) == (0.0, 1.0)
+}

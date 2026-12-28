@@ -1,0 +1,290 @@
+/// Lightbox: pictures over the whole window, one at a time.
+///
+/// Draw it inside `window_root`, after the page. It opens by name like a Modal, and its slides are a
+/// `SlideState` with the same name, as for a Carousel:
+///
+/// ```blood
+/// raikou.widgets.lightbox("photos", [
+///     raikou.widgets.lightbox_picture(s.beach, ui.Size { w: 1200.0, h: 800.0 }).label("A beach").caption("Last summer")
+/// ]).zoom(true).build(mut v, t, s.photos, s.over)
+///
+/// .OpenPhoto { index } => {
+///     s.photos.go_to(index)
+///     s.over.open("photos", mut cmds)
+/// }
+/// ```
+///
+/// The app uploads the pictures first, as for Image.
+namespace raikou.widgets
+
+pub struct LightboxSlide {
+    /// `.None` for a slide the app draws itself.
+    pub picture: Option<(ui.ImageId, ui.Size)> = .None
+    pub thumbnail: Option<(ui.ImageId, ui.Size)> = .None
+    pub label: str = ""
+    pub caption: str = ""
+}
+
+/// `size` is the uploaded picture's own size. It is drawn smaller if it must be, but never larger.
+pub fn lightbox_picture(id: ui.ImageId, size: ui.Size) -> LightboxSlide { LightboxSlide { picture: .Some((id, size)), thumbnail: .Some((id, size)) } }
+
+/// A slide that `Lightbox.build_custom` draws.
+pub fn lightbox_custom() -> LightboxSlide { LightboxSlide {} }
+
+/// What a screen reader says for the picture.
+pub fn LightboxSlide.label(move b: LightboxSlide, words: str) -> LightboxSlide { LightboxSlide { label: words.clone(), ..b } }
+
+/// One line under the slide.
+pub fn LightboxSlide.caption(move b: LightboxSlide, words: str) -> LightboxSlide { LightboxSlide { caption: words.clone(), ..b } }
+
+/// A smaller picture for the row of thumbnails.
+pub fn LightboxSlide.thumbnail(move b: LightboxSlide, id: ui.ImageId, size: ui.Size) -> LightboxSlide { LightboxSlide { thumbnail: .Some((id, size)), ..b } }
+
+pub struct Lightbox<M> {
+    pub name: str
+    pub slides: Vec<LightboxSlide>
+    pub thumbnails: bool = false
+    pub zoom: bool = false
+    pub max_zoom: f32 = 3.0
+    pub fullscreen: Option<M> = .None
+    pub download: Option<M> = .None
+}
+
+/// `name` is the one its trigger opens.
+pub fn lightbox<M>(name: str, move slides: Vec<LightboxSlide>) -> Lightbox<M> { Lightbox { name: name.clone(), slides } }
+
+/// A row of small pictures at the bottom, with a button and the T key to hide it.
+pub fn Lightbox.thumbnails<M>(move b: Lightbox<M>, on: bool) -> Lightbox<M> { Lightbox { thumbnails: on, ..b } }
+
+/// Lets the user enlarge a picture with a double-click, the wheel, a button or the Z key, and then
+/// drag it about.
+pub fn Lightbox.zoom<M>(move b: Lightbox<M>, on: bool) -> Lightbox<M> { Lightbox { zoom: on, ..b } }
+
+/// The most times its size a picture is enlarged.
+pub fn Lightbox.max_zoom<M>(move b: Lightbox<M>, times: f32) -> Lightbox<M> { Lightbox { max_zoom: times, ..b } }
+
+/// Adds a button, and the F key, that send this. The app answers with `cmds.fullscreen()`.
+pub fn Lightbox.on_fullscreen<M>(move b: Lightbox<M>, move message: M) -> Lightbox<M> { Lightbox { fullscreen: .Some(message), ..b } }
+
+/// Adds a button that sends this while a picture is shown. The app does the saving.
+// TODO(M13-pre B): nothing here can ask where to save a file.
+pub fn Lightbox.on_download<M>(move b: Lightbox<M>, move message: M) -> Lightbox<M> { Lightbox { download: .Some(message), ..b } }
+
+/// Draws nothing while closed.
+pub fn Lightbox.build<M: std.Clone + OverlayMsg + SlideMsg>(move b: Lightbox<M>, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, o: Overlays<M>) {
+    b.build_custom(mut v, t, s, o) { move _slide, mut _v => }
+}
+
+/// Like `build`. `body` draws each slide made with `lightbox_custom`, in the whole of its place.
+pub fn Lightbox.build_custom<M: std.Clone + OverlayMsg + SlideMsg>(
+    move b: Lightbox<M>, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, o: Overlays<M>, body: |move Slide, mut ui.View<M>| -> (),
+) {
+    if !o.is_open(b.name) || b.slides.is_empty() { return }
+    let window = ui.Size { w: v.width(), h: v.height() }
+    let thumbs = b.thumbnails && s.thumbnails
+    let below = (if b.has_captions() { raikou.style.LIGHTBOX_CAPTION_H } else { 0.0 }) + (if thumbs { raikou.style.LIGHTBOX_THUMBS_H } else { 0.0 })
+    let high = std.num.max(window.h - raikou.style.LIGHTBOX_TOOLBAR_H - below, 0.0)
+    let l = raikou.core.SlideLayout { count: b.slides.len(), frame: window.w, slide: window.w }
+
+    let st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(raikou.style.lightbox_dim()), ..fading() })
+    let cover = v.open_col("lightbox ${b.name}", ui.Box { h: .Fill, style: st })
+    v.describe_dialog()
+    v.describe(0, "Gallery")
+    let run = slide_run(s, l, false, mut v)
+    let shown = b.slides[run.index].clone()
+    // The size at which the picture is drawn before it is enlarged.
+    let fitted = shown.fitted(window.w, high)
+    let zoom = if b.zoom && shown.picture.is_some() { s.zoom } else { raikou.core.Zoom {} }
+    lightbox_keys(b, run, s, o, zoom, fitted, mut v)
+    lightbox_toolbar(b, run, s, o, zoom, mut v, t)
+
+    let middle = v.open_stack("middle", ui.Box { h: .Fixed(high) })
+    slide_news(run, b.slides.len(), mut v)
+    let track = open_slides(run, l, high, mut v)
+    let scale = v.spring("zoom", zoom.scale, motion.SETTLE)
+    for i in run.first..run.last {
+        let place = open_slide(run, l, high, i, mut v)
+        if b.slides[i].picture is .Some((id, _size)) { lightbox_image(b.slides[i], id, window.w, high, if i == run.index { .Some((zoom, scale)) } else { .None }, mut v) }
+        else { body(run.slide(s, i), mut v) }
+        v.end(move place)
+    }
+    close_slides(run, l, move track, mut v)
+    let can_zoom = b.zoom && shown.picture.is_some()
+    v.on_input { move ev => lightbox_reply(run, s, zoom, can_zoom, b.max_zoom, fitted, ev) }
+    if b.slides.len() > 1 { lightbox_arrows(run, s, mut v, t) }
+    v.end(move middle)
+
+    if b.has_captions() {
+        let words = v.style(raikou.style.lightbox_text_recipe())
+        let line = v.open_row("caption", ui.Box { h: .Fixed(raikou.style.LIGHTBOX_CAPTION_H), align: .Center, pad: ui.Insets.xy(16.0, 0.0) })
+        if !shown.caption.is_empty() { v.text_box("text", shown.caption, .Fill, .Hug, words) }
+        v.end(move line)
+    }
+    if thumbs { lightbox_thumbs(b, run, s, window.w, mut v, t) }
+    v.end(move cover)
+}
+
+priv fn Lightbox.has_captions<M>(b: Lightbox<M>) -> bool {
+    for i in 0..b.slides.len() { if !b.slides[i].caption.is_empty() { return true } }
+    false
+}
+
+/// Room around a picture.
+priv const PICTURE_PAD: f32 = 16.0
+
+/// The size its picture is drawn at.
+priv fn LightboxSlide.fitted(b: LightboxSlide, w: f32, h: f32) -> ui.Size {
+    let .Some((_id, size)) = b.picture else { return ui.Size { w: 0.0, h: 0.0 } }
+    let room = ui.Size { w: std.num.max(w - PICTURE_PAD * 2.0, 0.0), h: std.num.max(h - PICTURE_PAD * 2.0, 0.0) }
+    if size.w <= room.w && size.h <= room.h { size } else { raikou.core.Fit.Contain.size(size, room) }
+}
+
+priv fn lightbox_image<M>(b: LightboxSlide, id: ui.ImageId, w: f32, h: f32, enlarged: Option<(raikou.core.Zoom, f32)>, mut v: ui.View<M>) {
+    let size = b.fitted(w, h)
+    let st = if enlarged is .Some((zoom, scale)) {
+        let (anchor_x, anchor_y) = zoom.anchor(size)
+        v.style(ui.Style { scale, anchor_x, anchor_y })
+    } else { ui.StyleId.none() }
+    let place = v.open_row("place", ui.Box { h: .Fill, align: .Center, justify: .Center })
+    v.image_styled("picture", size, id, st)
+    if b.label.is_empty() { v.decorative() } else { v.describe_image(b.label) }
+    v.end(move place)
+}
+
+/// How far an arrow key moves an enlarged picture.
+priv const PAN_STEP: f32 = 50.0
+
+/// What the zoom button, a double-click and the Z key do.
+priv fn toggled(zoom: raikou.core.Zoom, most: f32) -> raikou.core.Zoom {
+    if zoom.is_zoomed() { raikou.core.Zoom {} } else { raikou.core.Zoom { scale: std.num.min(2.0, most) } }
+}
+
+priv fn lightbox_keys<M: std.Clone + OverlayMsg + SlideMsg>(
+    b: Lightbox<M>, run: SlideRun, s: SlideState, o: Overlays<M>, zoom: raikou.core.Zoom, fitted: ui.Size, mut v: ui.View<M>,
+) {
+    let plain = ui.Mods {}
+    v.key(.Escape, plain, o.msg(OverlayChange.Close))
+    if zoom.is_zoomed() {
+        let ways: [(ui.KeyIn, f32, f32); 4] = [(.Left, PAN_STEP, 0.0), (.Right, -PAN_STEP, 0.0), (.Up, 0.0, PAN_STEP), (.Down, 0.0, -PAN_STEP)]
+        for i in 0..4 {
+            let (key, dx, dy) = ways[i]
+            v.key(key, plain, s.msg(.Zoom { to: zoom.moved(dx, dy, fitted), pan: .None }))
+        }
+    } else {
+        let keys: [ui.KeyIn; 4] = [.Left, .Right, .Home, .End]
+        for i in 0..4 { if run.key_target(keys[i]) is .Some(index) { v.key(keys[i], plain, s.msg(.Go { index })) } }
+    }
+    if b.zoom && b.slides[run.index].picture.is_some() { v.key(ui.KeyIn.Char { ch: 'z' }, plain, s.msg(.Zoom { to: toggled(zoom, b.max_zoom), pan: .None })) }
+    if b.thumbnails { v.key(ui.KeyIn.Char { ch: 't' }, plain, s.msg(.Thumbnails { shown: !s.thumbnails })) }
+    if b.fullscreen is .Some(msg) { v.key(ui.KeyIn.Char { ch: 'f' }, plain, msg.clone()) }
+}
+
+/// Answers the mouse over the slides: it enlarges and moves the picture, or else moves the row.
+priv fn lightbox_reply<M: SlideMsg>(
+    run: SlideRun, s: SlideState, zoom: raikou.core.Zoom, can_zoom: bool, most: f32, fitted: ui.Size, ev: ui.InputEvent,
+) -> ui.Reply<M> {
+    if !can_zoom { return run.reply(s, ev) }
+    match ev.kind {
+        .Down { button, clicks } => if button is .Left {
+            if clicks == 2 { return .Send(s.msg(.Zoom { to: toggled(zoom, most), pan: .None })) }
+            if zoom.is_zoomed() { return .Send(s.msg(.Zoom { to: zoom, pan: .Some((ev.x, ev.y)) })) }
+        }
+        .Move => if s.pan is .Some((x, y)) { return .Send(s.msg(.Zoom { to: zoom.moved(ev.x - x, ev.y - y, fitted), pan: .Some((ev.x, ev.y)) })) }
+        .Up { .. } | .Cancel => if s.pan.is_some() { return .Send(s.msg(.Zoom { to: zoom, pan: .None })) }
+        .Wheel { dx, dy, precise } => {
+            if std.f32.abs(dy) > std.f32.abs(dx) {
+                // A trackpad sends many small steps, and a wheel a few large ones.
+                let by = if precise { std.num.clamp(-dy * 0.01, -0.2, 0.2) } else if dy > 0.0 { -0.2 } else { 0.2 }
+                let to = zoom.closer(by, ev.x - ev.rect.w / 2.0, ev.y - ev.rect.h / 2.0, most, fitted)
+                return if to == zoom { .Take } else { .Send(s.msg(.Zoom { to, pan: .None })) }
+            }
+            if zoom.is_zoomed() { return .Send(s.msg(.Zoom { to: zoom.moved(-dx, 0.0, fitted), pan: .None })) }
+        }
+        _ => {}
+    }
+    if zoom.is_zoomed() { .Pass } else { run.reply(s, ev) }
+}
+
+priv fn lightbox_toolbar<M: std.Clone + OverlayMsg + SlideMsg>(
+    b: Lightbox<M>, run: SlideRun, s: SlideState, o: Overlays<M>, zoom: raikou.core.Zoom, mut v: ui.View<M>, t: raikou.style.Theme,
+) {
+    let bar = v.open_stack("toolbar", ui.Box { h: .Fixed(raikou.style.LIGHTBOX_TOOLBAR_H) })
+    let middle = v.open_row("counter", ui.Box { h: .Fill, align: .Center, justify: .Center })
+    // Screen readers hear "Slide 2 of 5" instead.
+    v.decorative()
+    v.text("text", "${run.index + 1} / ${b.slides.len()}", v.style(raikou.style.lightbox_text_recipe()))
+    v.end(move middle)
+    let tools = v.open_row("tools", ui.Box { h: .Fill, align: .Center, justify: .End, gap: raikou.core.ControlSize.Xs.spacing(), pad: ui.Insets.xy(16.0, 0.0) })
+    if b.thumbnails {
+        dark_button(mut v, t, "thumbnails", "rectangle.grid.1x2", if s.thumbnails { "Hide thumbnails" } else { "Show thumbnails" }, s.msg(.Thumbnails { shown: !s.thumbnails }))
+    }
+    let picture = b.slides[run.index].picture.is_some()
+    if b.zoom && picture {
+        let (symbol, name) = if zoom.is_zoomed() { ("minus.magnifyingglass", "Zoom out") } else { ("plus.magnifyingglass", "Zoom in") }
+        dark_button(mut v, t, "zoom", symbol, name, s.msg(.Zoom { to: toggled(zoom, b.max_zoom), pan: .None }))
+    }
+    // `ui` doesn't say whether the window fills the screen, so the name covers both.
+    if b.fullscreen is .Some(msg) { dark_button(mut v, t, "fullscreen", "arrow.up.left.and.arrow.down.right", "Toggle full screen", msg.clone()) }
+    if b.download is .Some(msg) && picture { dark_button(mut v, t, "download", "square.and.arrow.down", "Download", msg.clone()) }
+    dark_button(mut v, t, "close", "xmark", "Close", o.msg(OverlayChange.Close))
+    v.end(move tools)
+    v.end(move bar)
+}
+
+priv fn dark_button<M: std.Clone>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, name: str, move message: M) {
+    icon_button(mut v, t, key, symbol, 20.0, name, raikou.style.LIGHTBOX_TOOL, raikou.style.lightbox_tool_recipe(t))
+    v.on_click(move message)
+}
+
+priv fn icon_button<M>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, points: f32, name: str, side: f32, look: raikou.style.ActionIconLook) {
+    let st = v.style(look.frame)
+    let button = v.open_stack(key, ui.Box { w: .Fixed(side), h: .Fixed(side), style: st })
+    v.text("label", name, quiet_text(mut v))
+    let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
+    icon(symbol).points(points).ink(look.ink).build(mut v, "icon", t)
+    v.end(move face)
+    v.end(move button)
+}
+
+priv fn lightbox_arrows<M: std.Clone + SlideMsg>(run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let row = v.open_row("arrows", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(16.0, 0.0) })
+    let ends: [(str, str, u64); 2] = [("previous", "Previous slide", run.back()), ("next", "Next slide", run.forward())]
+    for i in 0..2 {
+        let (key, name, to) = ends[i]
+        if i == 1 { v.spacer("between", .Fill, .Fixed(1.0)) }
+        let symbol = if (i == 1) != run.mirrored { "chevron.right" } else { "chevron.left" }
+        icon_button(mut v, t, key, symbol, 32.0, name, raikou.style.LIGHTBOX_NAV, raikou.style.lightbox_nav_recipe(to == run.index))
+        v.on_click(s.msg(.Go { index: to }))
+    }
+    v.end(move row)
+}
+
+priv fn lightbox_thumbs<M: std.Clone + SlideMsg>(b: Lightbox<M>, run: SlideRun, s: SlideState, w: f32, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let side = raikou.style.LIGHTBOX_THUMB
+    let whole = raikou.core.SlideLayout { count: b.slides.len(), frame: 0.0, slide: side, gap: raikou.core.ControlSize.Xs.spacing() }
+    let l = raikou.core.SlideLayout { frame: std.num.min(whole.length(), std.num.max(w - 32.0, 0.0)), ..whole }
+    let strip = v.open_row("thumbs", ui.Box { h: .Fixed(raikou.style.LIGHTBOX_THUMBS_H), align: .Center, justify: .Center })
+    let follow = follow_run(run.index, l, mut v)
+    let track = open_slides(follow, l, side, mut v)
+    for i in follow.first..follow.last {
+        let on = i == run.index
+        let place = open_slide(follow, l, side, i, mut v)
+        let st = v.style(raikou.style.lightbox_thumb_recipe(t, on))
+        let thumb = v.open_stack("thumb", ui.Box { h: .Fill, style: st })
+        // Clear of the border, which would hide it from screen readers too.
+        let name = v.open_row("name", ui.Box { pad: ui.Insets.all(4.0) })
+        v.text("label", "Go to slide ${i + 1}", quiet_text(mut v))
+        v.end(move name)
+        let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
+        v.decorative()
+        if b.slides[i].thumbnail is .Some((id, size)) { v.image("picture", raikou.core.Fit.Cover.size(size, ui.Size { w: side, h: side }), id) }
+        else { v.text("number", "${i + 1}", v.style(raikou.style.lightbox_text_recipe())) }
+        v.end(move face)
+        v.end(move thumb)
+        v.on_click(s.msg(.Go { index: i }))
+        v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")
+        v.end(move place)
+    }
+    close_slides(follow, l, move track, mut v)
+    v.end(move strip)
+}

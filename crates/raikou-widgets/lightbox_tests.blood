@@ -1,0 +1,219 @@
+namespace raikou.widgets.lightbox_tests
+
+@derive(Eq)
+priv enum Msg {
+    Slid { change: raikou.widgets.SlideChange }
+    Over { change: raikou.widgets.OverlayChange<Msg> }
+    OpenPhoto { index: u64 }
+    Fullscreen
+    Download
+    Pressed
+}
+
+impl raikou.widgets.SlideMsg for Msg {
+    fn from_slides(_name: str, change: raikou.widgets.SlideChange) -> Msg { .Slid { change } }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    photos: raikou.widgets.SlideState = raikou.widgets.slides("photos")
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    count: u64 = 4
+    extras: bool = true
+    fullscreen: u64 = 0
+    downloads: u64 = 0
+    pressed: u64 = 0
+}
+
+/// The last slide is the app's own.
+priv fn pictures(count: u64) -> Vec<raikou.widgets.LightboxSlide> {
+    let out: Vec<raikou.widgets.LightboxSlide> = []
+    for i in 0..count - 1 { out.push(raikou.widgets.lightbox_picture(ui.ImageId { raw: 1 }, ui.Size { w: 400.0, h: 200.0 }).label("Picture $i").caption("Caption $i")) }
+    out.push(raikou.widgets.lightbox_custom())
+    out
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill }) { mut v => raikou.widgets.button<Msg>("Open").on_click(.OpenPhoto { index: 1 }).build(mut v, "open", t) }
+            let b = raikou.widgets.lightbox<Msg>("photos", pictures(s.count)).thumbnails(s.extras).zoom(s.extras)
+            let b = if s.extras { b.on_fullscreen(.Fullscreen).on_download(.Download) } else { b }
+            b.build_custom(mut v, t, s.photos, s.over) { move slide, mut v =>
+                raikou.widgets.button<Msg>("Own").build(mut v, "own", t)
+                slide.on_click(mut v, Msg.Pressed)
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Slid { change } => s.photos.apply(change)
+            .Over { change } => s.over.apply(change, mut cmds)
+            .OpenPhoto { index } => {
+                s.photos.go_to(index)
+                s.over.open("photos", mut cmds)
+            }
+            .Fullscreen => s.fullscreen += 1
+            .Download => s.downloads += 1
+            .Pressed => s.pressed += 1
+        }
+    }
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+/// A window with the lightbox open at the second picture.
+priv fn opened(mut app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 800.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    click(mut w, mut app, ui.Id.root().child("window").child("page").child("open"))
+    w
+}
+
+priv fn root() -> ui.Id { ui.Id.root().child("window").child("lightbox photos") }
+
+priv fn tool(name: str) -> ui.Id { root().child("toolbar").child("tools").child(name) }
+
+priv fn arrow(name: str) -> ui.Id { root().child("middle").child("arrows").child(name) }
+
+priv fn slide(index: u64) -> ui.Id { root().child("middle").child("slides").child("row").child("slide$index") }
+
+priv fn thumb(index: u64) -> ui.Id { root().child("thumbs").child("slides").child("row").child("slide$index").child("thumb") }
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let .Some(r) = w.rect_of(id) else { assert false; return }
+    click_at(mut w, mut app, r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+priv fn click_at(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+priv fn drag(mut w: ui.Scene<Msg>, mut app: App, dx: f32) {
+    w.input(mut app, .Move { x: 400.0, y: 200.0 })
+    w.input(mut app, .Down { x: 400.0, y: 200.0 })
+    step(mut w, app)
+    for i in 1..=5 {
+        w.input(mut app, .Move { x: 400.0 + dx * i.to_f32() / 5.0, y: 200.0 })
+        step(mut w, app)
+    }
+    w.input(mut app, .Up { x: 400.0 + dx, y: 200.0 })
+    step(mut w, app)
+}
+
+test "arrows, keys, thumbnails and drags change the picture, and Escape gives the keyboard back" {
+    let app = App {}
+    let w = opened(mut app)
+    assert w.rect_of(slide(1)).is_some() && w.rect_of(slide(0)).is_none()
+    click(mut w, mut app, arrow("next"))
+    assert app.photos.index == 2
+    press(mut w, mut app, .Left)
+    press(mut w, mut app, .Left)
+    press(mut w, mut app, .Left)
+    assert app.photos.index == 0
+    click(mut w, mut app, thumb(3))
+    assert app.photos.index == 3
+    drag(mut w, mut app, 200.0)
+    assert app.photos.index == 2
+    press(mut w, mut app, .Escape)
+    assert w.rect_of(root()).is_none()
+}
+
+test "the toolbar and its keys do what they say" {
+    let app = App {}
+    let w = opened(mut app)
+    click(mut w, mut app, tool("fullscreen"))
+    press(mut w, mut app, ui.KeyIn.Char { ch: 'f' })
+    assert app.fullscreen == 2
+    click(mut w, mut app, tool("download"))
+    assert app.downloads == 1
+    click(mut w, mut app, tool("thumbnails"))
+    assert w.rect_of(thumb(0)).is_none()
+    press(mut w, mut app, ui.KeyIn.Char { ch: 't' })
+    assert w.rect_of(thumb(0)).is_some()
+    click(mut w, mut app, tool("zoom"))
+    assert app.photos.zoom.scale == 2.0
+    press(mut w, mut app, ui.KeyIn.Char { ch: 'z' })
+    assert app.photos.zoom.scale == 1.0
+    click(mut w, mut app, tool("close"))
+    assert w.rect_of(root()).is_none()
+}
+
+test "a double-click enlarges, a drag then moves the picture and not the row, and moving on forgets it" {
+    let app = App {}
+    let w = opened(mut app)
+    click_at(mut w, mut app, 400.0, 200.0)
+    assert app.photos.zoom.scale == 1.0
+    click_at(mut w, mut app, 400.0, 200.0)
+    assert app.photos.zoom.scale == 2.0
+    w.now_ns += 2_000_000_000
+    drag(mut w, mut app, -120.0)
+    assert app.photos.index == 1
+    assert app.photos.zoom.x == -120.0
+    // It stops at the edge of the picture.
+    press(mut w, mut app, .Right)
+    press(mut w, mut app, .Right)
+    assert app.photos.zoom.x == -200.0 && app.photos.index == 1
+    click(mut w, mut app, arrow("next"))
+    assert app.photos.index == 2 && app.photos.zoom.scale == 1.0
+}
+
+test "the wheel enlarges up to the most allowed, and back" {
+    let app = App {}
+    let w = opened(mut app)
+    for _ in 0..20 { w.input(mut app, .Wheel { x: 400.0, y: 200.0, dy: -20.0, precise: false }) }
+    assert app.photos.zoom.scale == 3.0
+    for _ in 0..20 { w.input(mut app, .Wheel { x: 400.0, y: 200.0, dy: 20.0, precise: false }) }
+    assert app.photos.zoom.scale == 1.0
+    assert app.photos.index == 1
+}
+
+test "the app's own slide has no zoom or download, and its button works" {
+    let app = App {}
+    let w = opened(mut app)
+    press(mut w, mut app, .End)
+    assert w.rect_of(tool("zoom")).is_none() && w.rect_of(tool("download")).is_none()
+    click(mut w, mut app, slide(3).child("own"))
+    assert app.pressed == 1
+}
+
+test "without the extras there is only a cross, and one slide has no arrows" {
+    let app = App { extras: false, count: 2 }
+    let w = opened(mut app)
+    for name in ["thumbnails", "zoom", "fullscreen", "download"] { assert w.rect_of(tool(name)).is_none() }
+    assert w.rect_of(tool("close")).is_some() && w.rect_of(thumb(0)).is_none()
+    app.count = 1
+    step(mut w, app)
+    assert w.rect_of(arrow("next")).is_none()
+}
+
+test "screen readers hear the picture, its place and each button" {
+    let app = App {}
+    let w = opened(mut app)
+    assert w.a11y.speak(root().child("middle").child("news")).contains("Slide 2 of 4")
+    assert w.a11y.speak(slide(1).child("place").child("picture")).contains("Picture 1")
+    assert w.a11y.speak(tool("download")).contains("Download")
+    assert w.a11y.speak(arrow("previous")).contains("Previous slide")
+    assert w.a11y.speak(thumb(1)).contains("Go to slide 2") && w.a11y.speak(thumb(1)).contains("selected")
+}

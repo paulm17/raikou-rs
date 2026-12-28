@@ -10,6 +10,11 @@ These still apply today. Each is explained under the milestone that found it.
 |---|---|---|
 | There is no PasswordInput: `ui` has no way to hide typed text. Skipped for now | PasswordInput | M11 |
 | There is no FileInput: `ui` has no file picker, so it needs our own Objective-C. Skipped for now | FileInput | M11 |
+| Download only sends a message: saving needs a file picker | Lightbox | M12 |
+| It needs a width and height in points | Carousel | M12 |
+| No looping, free scrolling, autoplay or pinch zoom | Carousel, Lightbox | M12 |
+| A button in a slide must take its message from `slide.on_click`, or it can't be dragged | Carousel, Lightbox | M12 |
+| Closed after Cmd+K, it can't give the keyboard back to where it was | Spotlight | M12 |
 | Pulsing skeletons keep the CPU busy: six take about 7% | Skeleton | M11 |
 | The keyboard can open a hover card but not move into it | HoverCard | M11 |
 | Suggestions stay where they opened if the page scrolls under them | Autocomplete | M11 |
@@ -447,6 +452,31 @@ One commit for each step, ending with `M11: More missing components`
 - **Tab closes Autocomplete's list** and a second press moves on, as with Combobox.
 - **A MultiSelect has a width in points,** because its pills must know when to start a new line. Its search field opens beside it, not among the pills.
 - **A pill's cross isn't a stop for the Tab key.** Backspace takes out the last choice, and Delete all of them if it can be cleared.
+
+## M12: Progress bar, Spotlight, Carousel and Lightbox
+
+One commit for each step, ending with `M12: Lightbox`
+
+**Added**
+- NavigationProgress: a thin bar along the top of the window that moves by itself while something loads. The app keeps a `NavProgress`.
+- Spotlight: finds and runs the app's actions, opened with Cmd+K or a trigger. It can mark the letters that match.
+- The slide track, in place of Embla: `raikou.core.SlideLayout` for the sums, and `SlideState`, which the app keeps for each Carousel or Lightbox. It follows a drag, springs to a slide, and turns one trackpad swipe into one move.
+- Carousel: across or down, with buttons, dots, arrow keys, slide size, gap, alignment and slides per move.
+- Lightbox: pictures over the whole window, with thumbnails, captions, a counter, zoom, full screen, download and slides the app draws itself.
+
+**Checked**
+- 370 tests. Check, lint and the layer check clean.
+- Each one was drawn in both themes and looked over, is in the gallery, and has a page in the playground.
+
+**Issues**
+- **None of this was tried by hand in a real window or with VoiceOver.** Dragging, trackpad swipes and the wheel zoom need it most: their distances were chosen without feeling them.
+- **Download is a dummy.** It sends a message, and the gallery and playground answer "Not connected yet". Look for `TODO(M13-pre B)`.
+- **Spotlight** gives the keyboard back to its button, but not after Cmd+K, because `ui` doesn't tell a component what has the keyboard. The shortcut waits while anything else is open.
+- **Slides out of sight aren't drawn,** so Tab and screen readers find only what is seen.
+- **`ui` drops the clicks of anything draggable.** `slide.on_click` works around it by sending the click itself.
+- **A vertical Carousel** leaves the wheel to the page.
+- **A caption** is one line, and is cut off if longer.
+- **The Lightbox** can't tell whether the window is full screen, and isn't closed by swiping down or clicking beside the picture.
 
 ## Checking a milestone
 

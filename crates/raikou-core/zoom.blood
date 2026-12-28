@@ -1,0 +1,38 @@
+/// How a picture is enlarged and moved about inside its frame.
+namespace raikou.core
+
+/// `x` and `y` are how far the picture's middle has moved from the middle of its frame, in points.
+@derive(Copy, Eq)
+pub struct Zoom {
+    pub scale: f32 = 1.0
+    pub x: f32 = 0.0
+    pub y: f32 = 0.0
+}
+
+pub fn Zoom.is_zoomed(z: Zoom) -> bool { z.scale > 1.0 }
+
+/// Enlarges by `by`, up to `most`, keeping the spot under the mouse in place. `at_x` and `at_y` are
+/// the mouse's distance from the middle of the frame, and `picture` is the size at a scale of 1.
+pub fn Zoom.closer(z: Zoom, by: f32, at_x: f32, at_y: f32, most: f32, picture: ui.Size) -> Zoom {
+    let scale = std.num.clamp(z.scale + by, 1.0, std.num.max(most, 1.0))
+    if scale == 1.0 { return Zoom {} }
+    let grown = scale / z.scale
+    Zoom { scale, x: at_x - (at_x - z.x) * grown, y: at_y - (at_y - z.y) * grown }.held_in(picture)
+}
+
+pub fn Zoom.moved(z: Zoom, dx: f32, dy: f32, picture: ui.Size) -> Zoom { Zoom { x: z.x + dx, y: z.y + dy, ..z }.held_in(picture) }
+
+/// Keeps the picture from being moved further than it has grown.
+priv fn Zoom.held_in(z: Zoom, picture: ui.Size) -> Zoom {
+    let across = picture.w * (z.scale - 1.0) / 2.0
+    let down = picture.h * (z.scale - 1.0) / 2.0
+    Zoom { x: std.num.clamp(z.x, -across, across), y: std.num.clamp(z.y, -down, down), ..z }
+}
+
+/// The spot that stays still when the picture is drawn larger, as a share of its width and height.
+/// `ui` can enlarge what it draws but can't move it, and this one gives the same result.
+pub fn Zoom.anchor(z: Zoom, picture: ui.Size) -> (f32, f32) {
+    let across = picture.w * (z.scale - 1.0)
+    let down = picture.h * (z.scale - 1.0)
+    (if across > 0.0 { 0.5 - z.x / across } else { 0.5 }, if down > 0.0 { 0.5 - z.y / down } else { 0.5 })
+}
