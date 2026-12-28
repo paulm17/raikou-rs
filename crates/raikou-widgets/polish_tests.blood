@@ -111,6 +111,7 @@ priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.slider<Msg>("Volume", 40.0).marks([0.0, 50.0, 100.0]).width(.Fixed(120.0)).build(mut v, "volume", t) { _value => .Nothing }
         raikou.widgets.select<Msg>("Fruit", ["Apple", "Pear"], .Some(0)).on_change { _option => .Nothing }.on_clear(.Nothing).build(mut v, "fruit", t, s.over)
         raikou.widgets.autocomplete<Msg>("City", ["Lima", "Oslo"], "").placeholder("Any city").width(.Fixed(120.0)).build(mut v, "city", t, s.over) { move _text => .Nothing }
+        raikou.widgets.multi_select<Msg>("Colours", ["Red", "Blue"], [0]).width(140.0).on_toggle { _option => .Nothing }.on_clear(.Nothing).build(mut v, "colours", t, s.over)
     }
 }
 

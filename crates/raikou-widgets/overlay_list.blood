@@ -97,7 +97,7 @@ fn place_list<M: std.Clone + OverlayMsg>(layer: Layer<M>, mut v: ui.View<M>) -> 
     let whole = list_view(layer, most)
     let gap = if layer.side is .Right { 0.0 } else if layer.list is .Menu { 4.0 } else { 8.0 }
     let wish = raikou.core.PanelWish { width, height: whole.height + edges, side: layer.side, gap }
-    let at = raikou.core.place(layer.anchor, wish, window)
+    let at = raikou.core.place(list_anchor(layer, window), wish, window)
     let room = at.room - edges
     let max_height = if room < most { room } else { most }
     ListPlace { at, width, max_height }
@@ -260,9 +260,28 @@ priv fn bar_zone<M: std.Clone + OverlayMsg>(o: Overlays<M>, at: ui.Rect, index: 
     v.end(move spot)
 }
 
-/// A Combobox's field, drawn exactly over the control that opened it.
-priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, list: ListView, max_height: f32, mut v: ui.View<M>, t: raikou.style.Theme) {
+/// Where the search field goes: over a Combobox, but beside a MultiSelect, so that its pills show.
+priv fn search_rect<M>(layer: Layer<M>, window: ui.Size) -> ui.Rect {
     let at = layer.anchor
+    if layer.several.is_none() { return at }
+    let h = layer.size.height()
+    let below = at.y + at.h + SEARCH_GAP
+    ui.Rect { y: if below + h + raikou.core.WINDOW_MARGIN > window.h { at.y - SEARCH_GAP - h } else { below }, h, ..at }
+}
+
+/// What the list opens beside: the control, and a MultiSelect's search field with it.
+priv fn list_anchor<M>(layer: Layer<M>, window: ui.Size) -> ui.Rect {
+    let at = layer.anchor
+    if layer.several.is_none() || !(layer.list is .Search) { return at }
+    let field = search_rect(layer, window)
+    ui.Rect { y: if field.y < at.y { field.y } else { at.y }, h: at.h + SEARCH_GAP + field.h, ..at }
+}
+
+priv const SEARCH_GAP: f32 = 4.0
+
+/// The field that searches a list.
+priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, list: ListView, max_height: f32, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let at = search_rect(layer, v.vp())
     let empty = layer.query.is_empty()
     let look = raikou.style.field_recipe(t, .Default, layer.size, .None, raikou.style.FieldState { empty })
     let above = (at.h - layer.size.font_size() * 1.55) / 2.0
@@ -277,6 +296,9 @@ priv fn search_box<M: std.Clone + OverlayMsg>(o: Overlays<M>, layer: Layer<M>, l
     if list.next(layer, layer.highlighted, false) is .Some(index) {
         let first = list.first_for(layer, index, max_height)
         v.on_key(.Up, ui.Mods {}, o.msg(OverlayChange.Highlight { index, first }))
+    }
+    if empty && layer.several is .Some(s) && !s.picked.is_empty() {
+        v.on_key(.Backspace, ui.Mods {}, o.msg(OverlayChange.Pick { index: s.picked[s.picked.len() - 1], at: ui.Rect.zero() }))
     }
     if !layer.icon.is_empty() {
         let row = v.open_row("icon", ui.Box { w: .Fixed(layer.inset), h: .Fixed(at.h), align: .Center, justify: .Center })

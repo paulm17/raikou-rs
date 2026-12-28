@@ -55,6 +55,8 @@ pub struct Layer<M> {
     /// Every menu of the MenuBar this belongs to, and which one is open.
     bar: Vec<BarMenu<M>> = []
     bar_index: u64 = 0
+    /// For a MultiSelect, whose list stays open when an option is picked.
+    several: Option<Several> = .None
 }
 
 @derive(Eq)
@@ -325,11 +327,33 @@ priv fn Overlays.drop_top<M>(mut o: Overlays<M>) -> ui.Id {
     try { o.layers.pop()?.owner } catch { std.NotFound {} => ui.Id.none() }
 }
 
+/// Picks an option of a MultiSelect or takes it out. The app gets the message, but what is open here
+/// must change too.
+priv fn Overlays.toggle<M: std.Clone + std.Storable>(mut o: Overlays<M>, at: u64, option: u64, move several: Several, mut cmds: ui.Cmds<M>) {
+    toggle_option(mut several.picked, option)
+    several.mark(mut o.layers[at].items)
+    // The control grows and shrinks with its pills.
+    o.layers[at].anchor.h = several.height(o.layers[at].size)
+    o.layers[at].several = .Some(move several)
+    o.layers[at].highlighted = .Some(option)
+    if !o.layers[at].query.is_empty() {
+        o.layers[at].query = ""
+        o.layers[at].first = option
+    }
+    // A click took the keyboard to the row.
+    cmds.focus(if o.layers[at].list is .Search { o.search_field(at) } else { ui.Id.none() })
+}
+
 priv fn Overlays.pick<M: std.Clone + std.Storable>(mut o: Overlays<M>, index: u64, at: ui.Rect, mut cmds: ui.Cmds<M>) {
     let top = o.layers.len()
     if top == 0 || index >= o.layers[top - 1].items.len() { return }
     let item = o.layers[top - 1].items[index].clone()
     if !item.can_pick() { return }
+    if o.layers[top - 1].several is .Some(old) {
+        o.toggle(top - 1, index, old.clone(), mut cmds)
+        if item.click is .Some(msg) { cmds.send(msg.clone()) }
+        return
+    }
     if !item.children.is_empty() {
         // Filled in afterwards: Blood thinks a layer holding a copy of the item still borrows it.
         let highlighted = first_match(item.children.view_of(), "")

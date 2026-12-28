@@ -17,6 +17,8 @@ struct FieldFrame {
     /// `.None` uses the theme's radius.
     radius: Option<raikou.core.ControlSize> = .None
     width: raikou.core.Length = .Fill
+    /// Height of the control, if it isn't the usual one for its size.
+    height: Option<f32> = .None
 }
 
 /// The containers `close_field` must close, and how to draw the field between the two calls.
@@ -50,7 +52,7 @@ fn open_field<M>(f: FieldFrame, mut v: ui.View<M>, key: str, t: raikou.style.The
     }
     field_note(mut v, "description", f.description, look.description)
     let height = f.size.height()
-    let control = v.open_stack("control", ui.Box { h: .Fixed(height) })
+    let control = v.open_stack("control", ui.Box { h: .Fixed(f.height ?? height) })
     let edge = raikou.style.field_padding(f.size)
     let left = if f.left_icon.is_empty() { edge } else { height - 2.0 }
     let keep = if right > 0.0 { right } else if f.right_icon.is_empty() { edge } else { height - 2.0 }

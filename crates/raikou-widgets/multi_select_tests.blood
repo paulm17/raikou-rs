@@ -1,0 +1,229 @@
+namespace raikou.widgets.multi_select_tests
+
+@derive(Eq)
+priv enum Msg { Over { change: raikou.widgets.OverlayChange<Msg> }, Toggle { option: u64 }, Empty }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main")
+    picked: Vec<u64> = []
+    searchable: bool = false
+    max: u64 = 10
+    disabled: bool = false
+}
+
+priv const FRUITS: [str; 6] = ["Apple", "Banana", "Cherry", "Elderberry", "Grape", "Pear"]
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets.all(40.0) }) { mut v =>
+                let b = raikou.widgets.multi_select<Msg>("Fruit", FRUITS, s.picked).width(240.0).max(s.max).disabled(s.disabled)
+                    .on_toggle { option => .Toggle { option } }.on_clear(.Empty)
+                if s.searchable { b = b.searchable() }
+                b.build(mut v, "fruit", t, s.over)
+                raikou.widgets.button<Msg>("After").build(mut v, "after", t)
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .Toggle { option } => raikou.widgets.toggle_option(mut s.picked, option)
+            .Empty => s.picked = []
+        }
+    }
+}
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn control() -> ui.Id { window().child("page").child("fruit").child("control") }
+
+priv fn field() -> ui.Id { control().child("input") }
+
+priv fn list() -> ui.Id { window().child("main").child("list0") }
+
+priv fn row(index: u64) -> ui.Id { list().child("spot").child("panel").child("$index") }
+
+priv fn pill(line: u64, option: u64) -> ui.Id { control().child("pills").child("line$line").child("$option") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    for _ in 0..2 {
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 600.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn shown(w: ui.Scene<Msg>, id: ui.Id) -> bool { w.slab.shown.find(id).is_some() }
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+priv fn click_at(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    click_at(mut w, mut app, r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+/// Clicks the empty end of the control, just before the arrows.
+priv fn open(mut w: ui.Scene<Msg>, mut app: App) {
+    let r = rect(w, field())
+    click_at(mut w, mut app, r.x + r.w - 40.0, r.y + r.h - 3.0)
+}
+
+test "options are picked and taken out again while the list stays open" {
+    let app = App {}
+    let w = opened(app)
+    open(mut w, mut app)
+    click(mut w, mut app, row(2))
+    click(mut w, mut app, row(0))
+    assert app.picked == [2, 0]
+    assert shown(w, row(0).child("check")) && shown(w, row(2).child("check")) && !shown(w, row(1).child("check"))
+    // In the order they were picked.
+    assert rect(w, pill(0, 2)).x < rect(w, pill(0, 0)).x
+    click(mut w, mut app, row(2))
+    assert app.picked == [0]
+    assert !shown(w, row(2).child("check"))
+    click_at(mut w, mut app, 590.0, 590.0)
+    assert !shown(w, list())
+    assert w.focused() == field()
+}
+
+test "the control grows with its pills, and the open list moves down with it" {
+    let app = App {}
+    let w = opened(app)
+    let before = rect(w, field()).h
+    open(mut w, mut app)
+    for i in 0..5 { click(mut w, mut app, row(i)) }
+    let box = rect(w, field())
+    assert box.h > before
+    let top = rect(w, list().child("spot").child("panel")).y
+    assert top == box.y + box.h + 8.0
+    for option in app.picked {
+        let found = false
+        for line in 0..5 {
+            if shown(w, pill(line, option)) {
+                found = true
+                let r = rect(w, pill(line, option))
+                assert r.x + r.w < box.x + box.w && r.y + r.h < box.y + box.h
+            }
+        }
+        assert found
+    }
+}
+
+test "the keyboard picks several" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Enter)
+    press(mut w, mut app, .Enter)
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Space)
+    assert app.picked == [0, 1]
+    press(mut w, mut app, .Escape)
+    assert w.focused() == field()
+    // Backspace takes out the last, and Delete all of them.
+    press(mut w, mut app, .Backspace)
+    assert app.picked == [0]
+    press(mut w, mut app, .Delete)
+    assert app.picked.is_empty()
+}
+
+test "no more than the most allowed can be picked" {
+    let app = App { max: 2 }
+    let w = opened(app)
+    open(mut w, mut app)
+    for i in 0..4 { click(mut w, mut app, row(i)) }
+    assert app.picked == [0, 1]
+    // Taking one out makes room for another.
+    click(mut w, mut app, row(0))
+    click(mut w, mut app, row(3))
+    assert app.picked == [1, 3]
+}
+
+test "searching clears after each pick, and Backspace then takes out the last" {
+    let app = App { searchable: true }
+    let w = opened(app)
+    open(mut w, mut app)
+    let search = list().child("search").child("field")
+    assert w.focused() == search
+    // The field is under the control, so the pills still show.
+    let box = rect(w, field())
+    assert rect(w, search).y == box.y + box.h + 4.0
+    w.input(mut app, .Commit { text: "gr", composed: false })
+    step(mut w, app)
+    assert shown(w, row(4)) && !shown(w, row(0))
+    press(mut w, mut app, .Enter)
+    assert app.picked == [4]
+    assert shown(w, row(0)) && w.focused() == search
+    click(mut w, mut app, row(1))
+    assert app.picked == [4, 1] && w.focused() == search
+    press(mut w, mut app, .Backspace)
+    assert app.picked == [4]
+}
+
+test "a pill's cross takes it out without opening the list" {
+    let app = App { picked: [0, 1, 2, 3, 4] }
+    let w = opened(app)
+    // One on the second line.
+    let second: u64 = 9
+    for option in 0..5 { if second == 9 && shown(w, pill(1, option)) { second = option } }
+    assert second < 9
+    let r = rect(w, pill(1, second))
+    click_at(mut w, mut app, r.x + r.w - 8.0, r.y + r.h / 2.0)
+    assert !app.picked.contains(second) && app.picked.len() == 4
+    assert !shown(w, list())
+    // The cross at the end takes out all of them.
+    let box = rect(w, field())
+    click_at(mut w, mut app, box.x + box.w - 10.0, box.y + box.h / 2.0)
+    assert app.picked.is_empty() && !shown(w, list())
+}
+
+test "a disabled MultiSelect does nothing, and a screen reader hears the choices" {
+    let app = App { picked: [0, 2], disabled: true }
+    let w = opened(app)
+    let r = rect(w, pill(0, 0))
+    click_at(mut w, mut app, r.x + r.w - 8.0, r.y + r.h / 2.0)
+    open(mut w, mut app)
+    assert app.picked == [0, 2] && !shown(w, list())
+    let on = opened(App { picked: [0, 2] })
+    let said = on.a11y.speak(field())
+    assert said.contains("Fruit") && said.contains("Apple, Cherry")
+}
+
+test "toggle_option adds at the end and takes out in place" {
+    let picked: Vec<u64> = [3, 1]
+    raikou.widgets.toggle_option(mut picked, 2)
+    assert picked == [3, 1, 2]
+    raikou.widgets.toggle_option(mut picked, 1)
+    assert picked == [3, 2]
+}

@@ -1,0 +1,37 @@
+/// How the chosen options in a MultiSelect look.
+namespace raikou.style
+
+@derive(Eq)
+pub struct PillLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    /// Colour of the cross.
+    pub ink: ui.Color
+}
+
+/// `variant` is the field's: a pill has to stand out from its fill.
+pub fn pill_recipe(t: Theme, variant: FieldVariant, size: raikou.core.ControlSize, disabled: bool) -> PillLook {
+    let bg = match t.scheme {
+        .Light => if variant is .Filled { t.surface } else { Palette.gray().shade(1) }
+        .Dark => Palette.dark().shade(7)
+    }
+    let ink = if disabled { t.disabled_text } else { match t.scheme { .Light => t.text, .Dark => Palette.dark().shade(0) } }
+    PillLook {
+        frame: ui.Style {
+            bg: .Some(if disabled { t.disabled_bg } else { bg })
+            border: .Some(if disabled { t.disabled_border } else { ui.Color.clear() })
+            border_w: if disabled { 1.0 } else { 0.0 }
+            radius: pill_height(size) / 2.0
+        }
+        label: text_style(ink, pill_font(size), 1.55, ui.FACE_REGULAR)
+        ink
+    }
+}
+
+pub fn pill_height(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 18.0, .Sm => 22.0, .Md => 25.0, .Lg => 28.0, .Xl => 32.0 }
+}
+
+pub fn pill_font(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 10.0, .Sm => 12.0, .Md => 14.0, .Lg => 16.0, .Xl => 18.0 }
+}
