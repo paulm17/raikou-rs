@@ -58,6 +58,8 @@ pub enum FormChange {
     Born { text: str }
     Volume { value: f32 }
     Agree { on: bool }
+    PickFiles
+    ClearFiles
     Submit
 }
 
@@ -68,6 +70,9 @@ pub struct Form {
     pub born: str = "1815-12-10"
     pub volume: f32 = 40.0
     pub agree: bool = false
+    pub files: Vec<str> = []
+    /// The file field was clicked. `main` opens the picker, because only the window loop can.
+    pub asked: bool = false
     /// The Send button has been pressed since the last change.
     pub sent: bool = false
 }
@@ -255,6 +260,8 @@ priv fn fill(mut f: Form, move change: FormChange) {
         .Guests { text } => f.guests = move text
         .Volume { value } => f.volume = value
         .Agree { on } => f.agree = on
+        .PickFiles => f.asked = true
+        .ClearFiles => f.files.clear()
         .Submit => {}
     }
 }
@@ -553,6 +560,8 @@ priv fn form_section(f: Form, mut v: ui.View<Msg>, t: raikou.style.Theme) {
             .error(f.email_error()).build(mut v, "email", t) { move text => .Fill { change: .Email { text } } }
         raikou.widgets.date_input<Msg>("Date of birth", f.born).left_icon("calendar")
             .build(mut v, "born", t) { move text => .Fill { change: .Born { text } } }
+        raikou.widgets.file_input<Msg>("Photos", f.files).placeholder("Choose one or several").left_icon("paperclip")
+            .on_clear(.Fill { change: .ClearFiles }).build(mut v, "photos", t, .Fill { change: .PickFiles })
         raikou.widgets.step_input<Msg>("Guests", f.guests).min(0.0).max(20.0)
             .build(mut v, "guests", t) { move text => .Fill { change: .Guests { text } } }
         raikou.widgets.label("Music volume: ${f.volume.to_u64()}").size(.Sm).build(mut v, "volume label", t)

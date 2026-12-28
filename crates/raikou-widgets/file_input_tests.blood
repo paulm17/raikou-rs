@@ -1,0 +1,117 @@
+/// Tests for FileInput. The picker itself belongs to the app, so `examples/open_file` tests that.
+namespace raikou.widgets.file_input_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Open, Clear }
+
+priv struct App {
+    files: Vec<str> = []
+    clearable: bool = true
+    disabled: bool = false
+    opened: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let b = raikou.widgets.file_input<Msg>("CV", s.files).required().width(.Fixed(200.0)).disabled(s.disabled)
+        if s.clearable { b = b.on_clear(.Clear) }
+        b.build(mut v, "cv", raikou.style.Theme.light(), .Open)
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg { .Open => s.opened += 1, .Clear => s.files.clear() }
+    }
+}
+
+priv fn control() -> ui.Id { ui.Id.root().child("cv").child("control") }
+
+priv fn field() -> ui.Id { control().child("input") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 300.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key })
+    step(mut w, app)
+}
+
+/// Clicks the field, `from_end` points before its right edge.
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, from_end: f32) {
+    let .Some(r) = w.rect_of(field()) else { assert false; return }
+    let (x, y) = (r.x + r.w - from_end, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "a click, Enter and Space each ask for the picker once" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, 100.0)
+    assert app.opened == 1
+    press(mut w, mut app, .Enter)
+    assert app.opened == 2
+    press(mut w, mut app, .Space)
+    assert app.opened == 3
+    // There is no cross to press while the field is empty.
+    click(mut w, mut app, 8.0)
+    assert app.opened == 4
+}
+
+test "the cross, Delete and Backspace empty the field without opening the picker" {
+    let app = App { files: ["/a/cv.pdf"] }
+    let w = opened(app)
+    click(mut w, mut app, 8.0)
+    assert app.files.is_empty() && app.opened == 0
+    for key in [ui.KeyIn.Delete, .Backspace] {
+        app.files = ["/a/cv.pdf"]
+        step(mut w, app)
+        press(mut w, mut app, key)
+        assert app.files.is_empty() && app.opened == 0
+    }
+    assert w.focused() == field()
+}
+
+test "without on_clear there is no cross, and the files stay" {
+    let app = App { files: ["/a/cv.pdf"], clearable: false }
+    let w = opened(app)
+    assert w.rect_of(control().child("right")).is_none()
+    click(mut w, mut app, 8.0)
+    press(mut w, mut app, .Delete)
+    assert app.files.len() == 1 && app.opened == 1
+}
+
+test "a disabled field does nothing" {
+    let app = App { files: ["/a/cv.pdf"], disabled: true }
+    let w = opened(app)
+    click(mut w, mut app, 100.0)
+    click(mut w, mut app, 8.0)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Enter)
+    press(mut w, mut app, .Delete)
+    assert app.files.len() == 1 && app.opened == 0
+}
+
+test "screen readers hear the label and every file's name, but not its folder" {
+    let app = App { files: ["/a/cv.pdf", "/b/letter.md"] }
+    let w = opened(app)
+    assert w.a11y.speak(field()) == "CV, required, button, cv.pdf, letter.md"
+}
+
+test "a file's name is the last part of its path" {
+    for (path, name) in [("/notes/plan.md", "plan.md"), ("plan.md", "plan.md"), ("/notes/", "notes"), ("/", "/"), ("", "")] {
+        assert raikou.widgets.file_name(path) == name
+    }
+}

@@ -1,0 +1,22 @@
+namespace open_file
+
+/// Opens the window. Returns `0` on a clean exit, `2` if it couldn't be opened.
+///
+/// It runs its own window loop, not `ui.app.run`, because a message can't show the picker itself.
+pub fn main() -> u8 needs { std.sys.Fs } {
+    provide { ui.WindowHost, raikou.system.Settings, ui.desktop.Host.Live } {
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let s = State {}
+        let spec = ui.app.WindowSpec { motion: raikou.system.motion_pref(), ..ui.app.WindowSpec.standard(800.0, 640.0) }
+        while r.next(mut s, { _s, mut sh => sh.window_with(ui.app.MAIN, "Open a file", spec) }, { _w, s, mut v => draw(s, mut v) }, on) {
+            if !r.is_open(ui.app.MAIN) { return 2 }
+            if s.asked {
+                pick(mut s)
+                raikou.system.take_keyboard()
+                r.invalidate(ui.app.MAIN)
+            }
+        }
+        0
+    }
+}

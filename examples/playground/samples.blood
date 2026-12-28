@@ -28,6 +28,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.context_menu_panel", s.context_menu, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.date_input_panel", s.date_input, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.drawer_panel", s.drawer, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.file_input_panel", s.file_input, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.flex_panel", s.flex, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.grid_panel", s.grid, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.group_panel", s.group, raikou.playground.PanelKind { overlays: true }))

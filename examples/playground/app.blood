@@ -7,26 +7,26 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Autocomplete, Avatar, Badge
     Box, Button, Card, Carousel, Checkbox, CloseButton, Collapse, Combobox, Container
-    ContextMenu, DateInput, Drawer, Flex, Grid, Group, HoverCard, Image, Label
-    Lightbox, LoadingIndicator, LoadingOverlay, Menu, Modal, MultiSelect, NavigationProgress, Notification, Pagination
-    Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton
-    Slider, Spotlight, StepInput, Stepper, Switch, Table, Tabs, TextInput, ThemeIcon
-    Title, Tooltip, Tree, UnstyledButton
+    ContextMenu, DateInput, Drawer, FileInput, Flex, Grid, Group, HoverCard, Image
+    Label, Lightbox, LoadingIndicator, LoadingOverlay, Menu, Modal, MultiSelect, NavigationProgress, Notification
+    Pagination, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid
+    Skeleton, Slider, Spotlight, StepInput, Stepper, Switch, Table, Tabs, TextInput
+    ThemeIcon, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 58] = [
+pub const PAGES: [(str, Page); 59] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box),
     ("Button", .Button), ("Card", .Card), ("Carousel", .Carousel), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton),
     ("Collapse", .Collapse), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu), ("DateInput", .DateInput),
-    ("Drawer", .Drawer), ("Flex", .Flex), ("Grid", .Grid), ("Group", .Group), ("HoverCard", .HoverCard),
-    ("Image", .Image), ("Label", .Label), ("Lightbox", .Lightbox), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay),
-    ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("Notification", .Notification),
-    ("Pagination", .Pagination), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
-    ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton),
-    ("Slider", .Slider), ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch),
-    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title),
-    ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Drawer", .Drawer), ("FileInput", .FileInput), ("Flex", .Flex), ("Grid", .Grid), ("Group", .Group),
+    ("HoverCard", .HoverCard), ("Image", .Image), ("Label", .Label), ("Lightbox", .Lightbox), ("LoadingIndicator", .LoadingIndicator),
+    ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress),
+    ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar),
+    ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid),
+    ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper),
+    ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon),
+    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -57,6 +57,7 @@ pub enum Msg {
     ContextMenu { msg: playground.context_menu_panel.Msg }
     DateInput { msg: playground.date_input_panel.Msg }
     Drawer { msg: playground.drawer_panel.Msg }
+    FileInput { msg: playground.file_input_panel.Msg }
     Flex { msg: playground.flex_panel.Msg }
     Grid { msg: playground.grid_panel.Msg }
     Group { msg: playground.group_panel.Msg }
@@ -125,6 +126,7 @@ pub struct State {
     pub context_menu: playground.context_menu_panel.State = playground.context_menu_panel.State {}
     pub date_input: playground.date_input_panel.State = playground.date_input_panel.State {}
     pub drawer: playground.drawer_panel.State = playground.drawer_panel.State {}
+    pub file_input: playground.file_input_panel.State = playground.file_input_panel.State {}
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
     pub grid: playground.grid_panel.State = playground.grid_panel.State {}
     pub group: playground.group_panel.State = playground.group_panel.State {}
@@ -236,6 +238,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .ContextMenu => show(s.context_menu, mut v, t, part, { move msg => .ContextMenu { msg } })
         .DateInput => show(s.date_input, mut v, t, part, { move msg => .DateInput { msg } })
         .Drawer => show(s.drawer, mut v, t, part, { move msg => .Drawer { msg } })
+        .FileInput => show(s.file_input, mut v, t, part, { move msg => .FileInput { msg } })
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
         .Grid => show(s.grid, mut v, t, part, { move msg => .Grid { msg } })
         .Group => show(s.group, mut v, t, part, { move msg => .Group { msg } })
@@ -300,6 +303,7 @@ pub fn State.code(s: State) -> str {
         .ContextMenu => s.context_menu.code()
         .DateInput => s.date_input.code()
         .Drawer => s.drawer.code()
+        .FileInput => s.file_input.code()
         .Flex => s.flex.code()
         .Grid => s.grid.code()
         .Group => s.group.code()
@@ -372,6 +376,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .ContextMenu { msg } => raikou.playground.tell_panel(mut s.context_menu, msg, mut cmds, { move msg => .ContextMenu { msg } })
         .DateInput { msg } => raikou.playground.tell_panel(mut s.date_input, msg, mut cmds, { move msg => .DateInput { msg } })
         .Drawer { msg } => raikou.playground.tell_panel(mut s.drawer, msg, mut cmds, { move msg => .Drawer { msg } })
+        .FileInput { msg } => raikou.playground.tell_panel(mut s.file_input, msg, mut cmds, { move msg => .FileInput { msg } })
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
         .Grid { msg } => raikou.playground.tell_panel(mut s.grid, msg, mut cmds, { move msg => .Grid { msg } })
         .Group { msg } => raikou.playground.tell_panel(mut s.group, msg, mut cmds, { move msg => .Group { msg } })

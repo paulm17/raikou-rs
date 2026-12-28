@@ -1,0 +1,50 @@
+namespace open_file
+
+pub struct State {
+    /// The field was clicked, and `main` should show the picker.
+    pub asked: bool = false
+    pub path: str = ""
+    pub text: str = ""
+    pub problem: str = ""
+}
+
+@derive(Copy, Eq)
+pub enum Msg { Open, Clear }
+
+pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match msg { .Open => s.asked = true, .Clear => s = State {} }
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = raikou.style.Theme.light()
+    raikou.widgets.window_root(mut v) { mut v =>
+        let bg = v.style(ui.Style { bg: .Some(t.bg) })
+        v.col("page", ui.Box { h: .Fill, gap: 16.0, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
+            let files: Vec<str> = []
+            if !s.path.is_empty() { files.push(s.path.clone()) }
+            raikou.widgets.file_input<Msg>("Markdown file", files).left_icon("doc.text").error(s.problem).on_clear(.Clear).build(mut v, "file", t, .Open)
+            raikou.widgets.scroll_area().build(mut v, "area") { mut v => raikou.widgets.label(s.text).size(.Sm).build(mut v, "text", t) }
+        }
+    }
+}
+
+/// Shows the picker and reads the chosen file. The window waits until the picker closes. Cancelling
+/// or failing keeps the text that was there.
+pub fn pick(mut s: State) needs { ui.desktop.Host, std.sys.Fs } {
+    s.asked = false
+    s.problem = ""
+    let paths = match try ui.desktop.open_files(ui.desktop.OpenFileOptions { allowed_extensions: ["md", "markdown"] }) {
+        .Ok(.Some(paths)) => paths
+        .Ok(.None) => return
+        .Err(_) => {
+            s.problem = "The file picker couldn't be opened."
+            return
+        }
+    }
+    if paths.is_empty() { return }
+    let text: Option<str> = try std.sys.Fs.read_text(paths[0])
+    if text is .Some(text) {
+        s.path = paths[0].clone()
+        s.text = text.clone()
+    } else { s.problem = "Couldn't read ${paths[0]} as text." }
+}

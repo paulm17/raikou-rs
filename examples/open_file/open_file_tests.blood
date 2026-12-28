@@ -1,0 +1,21 @@
+namespace open_file.open_file_tests
+
+test "a picked file is shown, and cancelling or a bad file keeps the text" {
+    provide { ui.desktop.Host.Memory, std.sys.MemFs } {
+        std.sys.write_text("/notes.md", "# Hello\n\nSome text.")?
+        std.sys.Fs.write("/bad.md", [255, 254])?
+        let s = open_file.State { asked: true }
+        ui.desktop.MemoryDesktopCtrl.push_open_reply(.Some(["/notes.md"]))
+        open_file.pick(mut s)
+        assert s.text == "# Hello\n\nSome text." && s.path == "/notes.md" && !s.asked
+        assert ui.desktop.MemoryDesktopCtrl.open_calls()[0].allowed_extensions == ["md", "markdown"]
+        ui.desktop.MemoryDesktopCtrl.push_open_reply(.None)
+        open_file.pick(mut s)
+        assert s.path == "/notes.md" && s.problem.is_empty()
+        for bad in ["/bad.md", "/gone.md"] {
+            ui.desktop.MemoryDesktopCtrl.push_open_reply(.Some([bad.clone()]))
+            open_file.pick(mut s)
+            assert s.path == "/notes.md" && !s.problem.is_empty()
+        }
+    }
+}

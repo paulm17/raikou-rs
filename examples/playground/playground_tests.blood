@@ -136,8 +136,8 @@ priv fn unseen(setting: str) -> bool {
     if setting.starts_with("LoadingIndicator:") || setting.starts_with("LoadingOverlay:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
     // The starting variant has no corners to round.
     if setting.starts_with("Accordion: Radius") { return true }
-    // A placeholder shows only in an empty field, and this one has a number in it.
-    if setting.starts_with("StepInput: Placeholder") { return true }
+    // A placeholder shows only in an empty field, and these have something in them.
+    if setting.starts_with("StepInput: Placeholder") || setting.starts_with("FileInput: Placeholder") { return true }
     // Already as round as they can be, so the next size looks the same.
     for name in ["Badge: Radius", "ProgressBar: Radius", "Slider: Radius", "Switch: Radius"] { if setting.starts_with(name) { return true } }
     false

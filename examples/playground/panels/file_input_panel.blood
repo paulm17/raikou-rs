@@ -1,0 +1,108 @@
+namespace playground.file_input_panel
+
+const VARIANTS: [(str, raikou.style.FieldVariant); 3] = [("Default", .Default), ("Filled", .Filled), ("Unstyled", .Unstyled)]
+
+pub struct State {
+    pub label: str = "Attachments"
+    pub description: str = "One or several files"
+    pub error: str = ""
+    pub placeholder: str = "Choose files"
+    pub variant: raikou.style.FieldVariant = .Default
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Md
+    pub icon: bool = true
+    pub clearable: bool = true
+    pub required: bool = false
+    pub disabled: bool = false
+    pub files: Vec<str> = ["/notes/plan.md"]
+    /// The field was clicked. `main` opens the picker, because only the window loop can.
+    pub asked: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Label { text: str }
+    Description { text: str }
+    Error { text: str }
+    Placeholder { text: str }
+    Variant { value: raikou.style.FieldVariant, id: ui.Id }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Icon { on: bool }
+    Clearable { on: bool }
+    Required { on: bool }
+    Disabled { on: bool }
+    Open
+    Clear
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.file_input<Msg>(s.label, s.files)
+            .description(s.description).error(s.error).placeholder(s.placeholder)
+            .variant(s.variant).size(s.size).radius(s.radius).disabled(s.disabled)
+        if s.icon { b = b.left_icon("paperclip") }
+        if s.required { b = b.required() }
+        if s.clearable { b = b.on_clear(.Clear) }
+        b.build(mut v, "files", t, .Open)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.widgets.text_input<Msg>("Description", s.description).build(mut v, "description", t) { move text => .Description { text } }
+        raikou.widgets.text_input<Msg>("Error", s.error).build(mut v, "error", t) { move text => .Error { text } }
+        raikou.widgets.text_input<Msg>("Placeholder", s.placeholder).build(mut v, "placeholder", t) { move text => .Placeholder { text } }
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Left icon", s.icon).on_change { on => .Icon { on } }.build(mut v, "icon", t)
+        raikou.widgets.switch<Msg>("Can be cleared", s.clearable).on_change { on => .Clearable { on } }.build(mut v, "clearable", t)
+        raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Label { text } => s.label = text
+            .Description { text } => s.description = text
+            .Error { text } => s.error = text
+            .Placeholder { text } => s.placeholder = text
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Icon { on } => s.icon = on
+            .Clearable { on } => s.clearable = on
+            .Required { on } => s.required = on
+            .Disabled { on } => s.disabled = on
+            .Open => s.asked = true
+            .Clear => s.files.clear()
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("// After .Open, call ui.desktop.open_files from the window loop.")
+            .below("raikou.widgets.file_input<Msg>(${raikou.playground.quoted(s.label)}, s.files)")
+            .words(!s.description.is_empty(), "description", s.description)
+            .words(!s.error.is_empty(), "error", s.error)
+            .words(true, "placeholder", s.placeholder)
+            .variant(s.variant != .Default, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .words(s.icon, "left_icon", "paperclip")
+            .option(s.required, "required", "")
+            .option(s.disabled, "disabled", "true")
+            .option(s.clearable, "on_clear", ".Clear")
+            .line(".build(mut v, \"files\", t, .Open)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
+
+    fn changed(_s: State) -> State {
+        State { label: "Cover", description: "Something else", error: "Too large", placeholder: "Nothing yet", variant: .Filled, size: .Lg, radius: .Xl, icon: false, clearable: false, required: true, files: [] }
+    }
+}

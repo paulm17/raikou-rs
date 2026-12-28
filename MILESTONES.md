@@ -9,8 +9,9 @@ These still apply today. Each is explained under the milestone that found it.
 | Issue | Affects | Found in |
 |---|---|---|
 | There is no PasswordInput: `ui` has no way to hide typed text. Skipped for now | PasswordInput | M11 |
-| There is no FileInput: `ui` has no file picker, so it needs our own Objective-C. Skipped for now | FileInput | M11 |
-| Download only sends a message: saving needs a file picker | Lightbox | M12 |
+| The window freezes while the file picker is open | FileInput | M13-pre |
+| Names that don't fit are cut off, and files can't be dropped on it | FileInput | M13-pre |
+| Download only sends a message: it isn't connected to a file picker yet | Lightbox | M12 |
 | It needs a width and height in points | Carousel | M12 |
 | No looping, free scrolling, autoplay or pinch zoom | Carousel, Lightbox | M12 |
 | A button in a slide must take its message from `slide.on_click`, or it can't be dragged | Carousel, Lightbox | M12 |
@@ -444,7 +445,7 @@ One commit for each step, ending with `M11: More missing components`
 
 **Issues**
 - **None of this was tried by hand in a real window or with VoiceOver,** as in M10.
-- **PasswordInput and FileInput were skipped.** `ui` can't hide typed text, and has no file picker.
+- **PasswordInput and FileInput were skipped.** `ui` can't hide typed text. FileInput came later, in M13-pre.
 - **A Skeleton** is told its size. It can't take the size of the content it stands for.
 - **A Notification** is only the card. The app places it and removes it; there is no queue or timer.
 - **A HoverCard's contents** can only be reached with the mouse, because it closes when the keyboard leaves its control. If that control is the last on the page, one press of Tab can land on the closing card.
@@ -477,6 +478,30 @@ One commit for each step, ending with `M12: Lightbox`
 - **A vertical Carousel** leaves the wheel to the page.
 - **A caption** is one line, and is cut off if longer.
 - **The Lightbox** can't tell whether the window is full screen, and isn't closed by swiping down or clicking beside the picture.
+
+## M13-pre: FileInput and the file picker
+
+Commit `M13-pre: FileInput`
+
+**Can `ui.desktop` give us a file picker?** Yes, with no Objective-C of ours to open it. It works beside `raikou-system`. The app calls it from its own window loop, because a message can't. An app that uses it lists `ui.desktop` in its `package.blood`, with `allow_ffi: true`.
+
+**Added**
+- FileInput: shows the names of the chosen files, with a cross to clear them. A click sends a message, and the app opens the picker.
+- `raikou.system.take_keyboard`: call it after the picker closes, because macOS leaves the window without the keyboard.
+- `examples/open_file`: picks a Markdown file and shows its text.
+- The gallery and playground open the real picker, for one or several files.
+
+**Checked**
+- 378 tests. Check, lint and the layer check clean.
+- In a real window: Paul chose a file in `examples/open_file` and saw its text. Cancelling, choosing a folder and choosing a name to save under were tried from code.
+- FileInput was drawn in both themes and looked over.
+
+**Issues**
+- **The window freezes while the picker is open,** animations included, because the picker blocks the app.
+- **Choosing several files** in the gallery and playground hasn't been tried by hand, nor has VoiceOver.
+- **The kinds of file allowed, and one or several,** are the app's to pass to the picker. FileInput doesn't know them.
+- **Only macOS has a picker.** `ui.desktop` returns an error on Linux.
+- **Lightbox's download** is still a dummy.
 
 ## Checking a milestone
 

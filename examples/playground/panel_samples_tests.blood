@@ -1094,6 +1094,59 @@ test "the code shown for playground.drawer_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.file_input_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg.clone(), mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    // After .Open, call ui.desktop.open_files from the window loop.
+    raikou.widgets.file_input<Msg>("Attachments", s.files)
+        .description("One or several files")
+        .placeholder("Choose files")
+        .radius(.Md)
+        .left_icon("paperclip")
+        .on_clear(.Clear)
+        .build(mut v, "files", t, .Open)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    // After .Open, call ui.desktop.open_files from the window loop.
+    raikou.widgets.file_input<Msg>("Cover", s.files)
+        .description("Something else")
+        .error("Too large")
+        .placeholder("Nothing yet")
+        .variant(.Filled)
+        .size(.Lg)
+        .radius(.Xl)
+        .required()
+        .build(mut v, "files", t, .Open)
+}
+
+
+test "the code shown for playground.file_input_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.flex_panel
 
 priv struct Page {

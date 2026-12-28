@@ -3,6 +3,7 @@ namespace raikou.system
 
 pub extern service Settings {
     priv fn reduce_motion() -> u32 = "raikou_system_reduce_motion";
+    priv fn take_back() = "raikou_system_take_keyboard";
 }
 
 /// How much should move, from macOS's "Reduce motion" setting. Pass it to `ui.app.WindowSpec.motion`.
@@ -10,3 +11,7 @@ pub extern service Settings {
 pub fn motion_pref() -> ui.MotionPref needs { Settings } {
     if Settings.reduce_motion() == 0 { .Full } else { .Reduced }
 }
+
+/// Gives the keyboard back to the app's front window. Call it after a file picker closes, because
+/// macOS leaves it with no window. Does nothing if a window has it, or on other systems.
+pub fn take_keyboard() needs { Settings } { Settings.take_back() }
