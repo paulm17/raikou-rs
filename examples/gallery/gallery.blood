@@ -1,5 +1,5 @@
 /// A plain page that lists every finished component.
-namespace raikou.gallery
+namespace gallery
 
 /// The one line of text the page shows until there are components to list.
 pub const TITLE: str = "Raikou component gallery"
@@ -11,11 +11,10 @@ pub enum Msg { Noop }
 pub struct State {}
 
 pub fn draw(_s: State, mut v: ui.View<Msg>) {
-    let theme = raikou.Theme.dark()
+    let theme = raikou.style.Theme.dark()
     let page = v.style(ui.Style { bg: .Some(theme.bg) })
-    let ink = v.style(ui.Style { color: .Some(theme.text) })
     v.col("gallery", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: page }) { mut v =>
-        v.text("title", TITLE, ink)
+        raikou.widgets.label(TITLE).build(mut v, "title", theme)
     }
 }
 

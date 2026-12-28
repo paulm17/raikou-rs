@@ -1,5 +1,5 @@
 /// Mantine's colour palettes, and the `color` option that components take.
-namespace raikou
+namespace raikou.style
 
 /// Ten shades of one colour as packed `0xRRGGBB`, from lightest (0) to darkest (9).
 /// Apps write one of these to supply their own brand colour.

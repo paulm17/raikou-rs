@@ -1,17 +1,17 @@
-namespace raikou.theme_tests
+namespace raikou.style.theme_tests
 
 priv fn rgb(hex: u32) -> ui.Color { ui.Color.from_rgb(hex, 1.0) }
 
 /// A made-up brand colour that shares no shade with Mantine's palettes.
-priv fn brand() -> raikou.Palette {
-    raikou.Palette { shades: [
+priv fn brand() -> raikou.style.Palette {
+    raikou.style.Palette { shades: [
         0xf0f1f2, 0xe0e1e2, 0xd0d1d2, 0xc0c1c2, 0xb0b1b2,
         0xa0a1a2, 0x909192, 0x808182, 0x707172, 0x606162,
     ] }
 }
 
 test "the light theme uses Mantine's light colours" {
-    let t = raikou.Theme.light()
+    let t = raikou.style.Theme.light()
     assert t.bg == rgb(0xffffff)
     assert t.text == rgb(0x000000)
     assert t.text_muted == rgb(0x868e96)
@@ -24,7 +24,7 @@ test "the light theme uses Mantine's light colours" {
 }
 
 test "the dark theme uses Mantine's dark colours" {
-    let t = raikou.Theme.dark()
+    let t = raikou.style.Theme.dark()
     assert t.bg == rgb(0x242424)
     assert t.text == rgb(0xc9c9c9)
     assert t.text_bright == rgb(0xffffff)
@@ -37,8 +37,8 @@ test "the dark theme uses Mantine's dark colours" {
 }
 
 test "swapping the primary colour moves the accent and nothing else" {
-    let before = raikou.Theme.light()
-    let after = raikou.Theme.light().with_primary(brand())
+    let before = raikou.style.Theme.light()
+    let after = raikou.style.Theme.light().with_primary(brand())
     assert after.accent == rgb(0x909192)
     assert after.accent_hover == rgb(0x808182)
     assert after.link == rgb(0x909192)
@@ -46,21 +46,21 @@ test "swapping the primary colour moves the accent and nothing else" {
     assert after.bg == before.bg
     assert after.border == before.border
     assert after.error == before.error
-    assert raikou.Theme.dark().with_primary(brand()).accent == rgb(0x707172)
+    assert raikou.style.Theme.dark().with_primary(brand()).accent == rgb(0x707172)
 }
 
 test "with_primary keeps an app's own overrides" {
-    let custom = raikou.Theme { border: rgb(0x123456), ..raikou.Theme.dark() }
+    let custom = raikou.style.Theme { border: rgb(0x123456), ..raikou.style.Theme.dark() }
     assert custom.with_primary(brand()).border == rgb(0x123456)
 }
 
 test "a component colour ignores the primary colour and follows the scheme" {
-    let light = raikou.Theme.light().with_primary(brand()).tones(.Red)
+    let light = raikou.style.Theme.light().with_primary(brand()).tones(.Red)
     assert light.filled == rgb(0xfa5252)
     assert light.filled_hover == rgb(0xf03e3e)
     assert light.light == rgb(0xffe3e3)
     assert light.outline_hover == rgb(0xfa5252).with_alpha(0.05)
-    let dark = raikou.Theme.dark().with_primary(brand()).tones(.Red)
+    let dark = raikou.style.Theme.dark().with_primary(brand()).tones(.Red)
     assert dark.filled == rgb(0xe03131)
     assert dark.light == rgb(0x651515)
     assert dark.light_hover == rgb(0x8d1d1d)

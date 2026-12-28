@@ -1,5 +1,5 @@
 /// The size ladder and lengths every component shares.
-namespace raikou
+namespace raikou.core
 
 /// Mantine's five sizes. Controls default to `Sm`, as Mantine's do.
 @derive(Copy, Eq, Show)

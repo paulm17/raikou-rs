@@ -7,3 +7,4 @@
 *.o
 *.obj
 mantine/
+.DS_Store

@@ -1,0 +1,34 @@
+namespace raikou.widgets.label_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy)
+priv struct App {}
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.dark()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.label("Plain").build(mut v, "plain", t)
+            raikou.widgets.label("Small red").color(.Red).size(.Xs).build(mut v, "red", t)
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+test "options are kept, and the last colour choice wins" {
+    let b = raikou.widgets.label("Hi").color(.Red).muted().size(.Lg)
+    assert b.text == "Hi"
+    assert b.tone == .Muted
+    assert b.size == .Lg
+    assert raikou.widgets.label("Hi").muted().color(.Red).tone == .Colored { hue: .Red }
+}
+
+test "each label draws one run of text" {
+    let app = App {}
+    let w = ui.Scene.open<Msg>(64, 400.0, 200.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    assert shell.runs == 2
+}

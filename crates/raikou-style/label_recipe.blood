@@ -1,0 +1,28 @@
+/// How a Label looks.
+namespace raikou.style
+
+/// The colour of a piece of text.
+@derive(Copy, Eq, Show)
+pub enum TextTone {
+    /// The theme's body text.
+    Body
+    /// Quieter than body text, for captions and hints.
+    Muted
+    Colored { hue: Hue }
+}
+
+pub fn label_recipe(t: Theme, tone: TextTone, size: raikou.core.ControlSize) -> ui.Style {
+    let color = match tone {
+        .Body => t.text
+        .Muted => t.text_muted
+        .Colored { hue } => t.tones(hue).text
+    }
+    ui.Style {
+        color: .Some(color)
+        font: ui.Font {
+            line_height: size.font_size() * size.line_height()
+            trim_line_height: false
+            ..ui.Font.sized(size.font_size(), ui.FACE_REGULAR)
+        }
+    }
+}

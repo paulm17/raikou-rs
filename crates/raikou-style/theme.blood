@@ -1,5 +1,5 @@
 /// Light and dark themes, using Mantine's default colours.
-namespace raikou
+namespace raikou.style
 
 @derive(Copy, Eq, Show)
 pub enum Scheme { Light, Dark }
@@ -61,7 +61,7 @@ pub fn Theme.new(scheme: Scheme, primary: Palette) -> Theme {
     let dark = Palette.dark()
     let red = Palette.red()
     let teal = Palette.teal()
-    let radius = ControlSize.Md.radius()
+    let radius = raikou.core.ControlSize.Md.radius()
     match scheme {
         .Light => Theme {
             scheme

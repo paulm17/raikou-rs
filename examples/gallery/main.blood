@@ -1,0 +1,8 @@
+namespace gallery
+
+/// Opens the component gallery. Returns `0` on a clean exit, `2` if no window could be opened.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Raikou", 960.0, 640.0, State {}, draw, on)
+    }
+}
