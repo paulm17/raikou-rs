@@ -1,0 +1,9 @@
+/// Raikou: a Mantine-style component library built on Blood's `ui` package.
+namespace raikou
+
+/// Opens the component gallery. Returns `0` on a clean exit, `2` if no window could be opened.
+pub fn main() -> u8 {
+    provide { ui.WindowHost } {
+        ui.app.run("Raikou", 960.0, 640.0, raikou.gallery.State {}, raikou.gallery.draw, raikou.gallery.on)
+    }
+}

@@ -1,0 +1,25 @@
+/// A plain page that lists every finished component.
+namespace raikou.gallery
+
+/// The one line of text the page shows until there are components to list.
+pub const TITLE: str = "Raikou component gallery"
+
+@derive(Copy, Eq)
+pub enum Msg { Noop }
+
+@derive(Copy)
+pub struct State {}
+
+pub fn draw(_s: State, mut v: ui.View<Msg>) {
+    // Blood's stock dark palette, until raikou has its own theme.
+    let palette = ui.Theme.dark()
+    let page = v.style(ui.Style { bg: .Some(palette.bg) })
+    let ink = v.style(ui.Style { color: .Some(palette.text) })
+    v.col("gallery", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: page }) { mut v =>
+        v.text("title", TITLE, ink)
+    }
+}
+
+pub fn on(mut _s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg { .Noop => {} }
+}
