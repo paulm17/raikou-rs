@@ -1,0 +1,118 @@
+/// Where a row of slides may stop, and where a drag or a swipe takes it.
+///
+/// Every position is how far the row has scrolled, in points along the way it moves.
+namespace raikou.core
+
+/// Where a slide smaller than its frame stops.
+@derive(Copy, Eq, Show)
+pub enum SlideAlign { Start, Center, End }
+
+@derive(Copy, Eq)
+pub struct SlideLayout {
+    pub count: u64
+    /// Length of the frame the slides are seen through.
+    pub frame: f32
+    pub slide: f32
+    pub gap: f32 = 0.0
+    pub align: SlideAlign = .Start
+    /// How many slides one move passes.
+    pub per_move: u64 = 1
+}
+
+/// The slide length at which `share` of the frame goes to each slide with the gap after it. A half
+/// makes exactly two fit, with one gap between them.
+pub fn slide_share(frame: f32, share: f32, gap: f32) -> f32 { std.num.max((frame + gap) * share - gap, 0.0) }
+
+/// Length of all the slides together.
+pub fn SlideLayout.length(l: SlideLayout) -> f32 { if l.count == 0 { 0.0 } else { l.count.to_f32() * (l.slide + l.gap) - l.gap } }
+
+/// Where the row can come to rest, in order. There is always at least one place. Nothing is scrolled
+/// past its ends, so the last slides may share one.
+pub fn SlideLayout.stops(l: SlideLayout) -> Vec<f32> {
+    let out: Vec<f32> = []
+    let end = std.num.max(l.length() - l.frame, 0.0)
+    let step = std.num.max(l.per_move, 1)
+    loop (i: u64 = 0) {
+        if i >= l.count { break () }
+        let group = std.num.min(step, l.count - i).to_f32() * (l.slide + l.gap) - l.gap
+        let spare = match l.align { .Start => 0.0, .Center => (l.frame - group) / 2.0, .End => l.frame - group }
+        let at = std.num.clamp(i.to_f32() * (l.slide + l.gap) - spare, 0.0, end)
+        // Less than a point apart is the same place.
+        if out.is_empty() || at - out[out.len() - 1] >= 1.0 { out.push(at) }
+        continue(i + step)
+    }
+    if out.is_empty() { out.push(0.0) }
+    out
+}
+
+/// The slides seen at position `at`: the first, and the one after the last.
+pub fn SlideLayout.seen(l: SlideLayout, at: f32) -> (u64, u64) {
+    let first = l.count
+    let last: u64 = 0
+    for i in 0..l.count {
+        let start = i.to_f32() * (l.slide + l.gap) - at
+        if start + l.slide > 0.5 && start < l.frame - 0.5 {
+            first = std.num.min(first, i)
+            last = i + 1
+        }
+    }
+    if last == 0 { (0, 0) } else { (first, last) }
+}
+
+/// Past either end the row follows the finger by a third, so that the end can be felt.
+pub fn slide_resist(stops: [f32], at: f32) -> f32 {
+    let first = stops[0]
+    let last = stops[stops.len() - 1]
+    if at < first { first + (at - first) / 3.0 } else if at > last { last + (at - last) / 3.0 } else { at }
+}
+
+/// How far to drag before the row moves on rather than springing back.
+priv const ENOUGH: f32 = 40.0
+
+/// Index of the stop for a row let go at `at`, after moving it by `moved`.
+pub fn slide_land(stops: [f32], at: f32, moved: f32) -> u64 {
+    let near: u64 = 0
+    for i in 1..stops.len() { if std.f32.abs(stops[i] - at) < std.f32.abs(stops[near] - at) { near = i } }
+    let past = at - stops[near]
+    if moved > 0.0 && near + 1 < stops.len() && past > std.num.min(ENOUGH, (stops[near + 1] - stops[near]) / 4.0) { return near + 1 }
+    if moved < 0.0 && near > 0 && -past > std.num.min(ENOUGH, (stops[near] - stops[near - 1]) / 4.0) { return near - 1 }
+    near
+}
+
+/// Turns the many scroll events of one swipe on a trackpad into one move. They keep coming for a
+/// second or more after the fingers have left.
+@derive(Copy, Eq)
+pub struct Swipe {
+    last_ns: u64 = 0
+    sum: f32 = 0.0
+    /// The swipe has made its move.
+    used: bool = false
+    /// The fastest event of this swipe, and the slowest since.
+    peak: f32 = 0.0
+    low: f32 = 0.0
+}
+
+/// A swipe is over when nothing has come for this long.
+priv const PAUSE_NS: u64 = 150_000_000
+
+/// How far to scroll before it counts as a swipe.
+priv const SWIPE: f32 = 30.0
+
+/// Takes one event, and returns 1 to move forward, -1 to move back or 0 to stay.
+pub fn Swipe.feel(mut s: Swipe, by: f32, now_ns: u64) -> i64 {
+    let speed = std.f32.abs(by)
+    let paused = now_ns < s.last_ns || now_ns - s.last_ns > PAUSE_NS
+    // Coasting only ever slows down. Speeding up again after that is a second swipe.
+    let again = s.used && s.low < s.peak / 2.0 && speed > s.low * 2.0 + 4.0
+    let turned = s.used && by * s.sum < 0.0 && speed > 4.0
+    if paused || again || turned { s = Swipe {} }
+    s.last_ns = now_ns
+    s.sum += by
+    if speed >= s.peak {
+        s.peak = speed
+        s.low = speed
+    } else { s.low = std.num.min(s.low, speed) }
+    if s.used || std.f32.abs(s.sum) < SWIPE { return 0 }
+    s.used = true
+    if s.sum > 0.0 { 1 } else { -1 }
+}

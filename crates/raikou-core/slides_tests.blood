@@ -1,0 +1,86 @@
+namespace raikou.core.slides_tests
+
+priv fn layout(count: u64, slide: f32, gap: f32) -> raikou.core.SlideLayout { raikou.core.SlideLayout { count, frame: 300.0, slide, gap } }
+
+test "slides as wide as the frame stop one by one" {
+    assert layout(3, 300.0, 0.0).stops() == [0.0, 300.0, 600.0]
+    assert layout(3, 300.0, 10.0).stops() == [0.0, 310.0, 620.0]
+}
+
+test "a share of the frame fits exactly" {
+    let half = raikou.core.slide_share(300.0, 0.5, 20.0)
+    assert half == 140.0
+    // Four slides, two at a time: the last stop shows the last two.
+    assert layout(4, half, 20.0).stops() == [0.0, 160.0, 320.0]
+    assert raikou.core.SlideLayout { per_move: 2, ..layout(4, half, 20.0) }.stops() == [0.0, 320.0]
+}
+
+test "alignment places a narrow slide, but never scrolls past the ends" {
+    let l = layout(5, 200.0, 0.0)
+    assert raikou.core.SlideLayout { align: .Center, ..l }.stops() == [0.0, 150.0, 350.0, 550.0, 700.0]
+    assert raikou.core.SlideLayout { align: .End, ..l }.stops() == [0.0, 100.0, 300.0, 500.0, 700.0]
+}
+
+test "there is one stop when everything fits or there is nothing" {
+    assert layout(2, 100.0, 0.0).stops() == [0.0]
+    assert layout(0, 100.0, 0.0).stops() == [0.0]
+    assert layout(0, 100.0, 10.0).length() == 0.0
+}
+
+test "only the slides in the frame are seen" {
+    let l = layout(5, 300.0, 10.0)
+    assert l.seen(0.0) == (0, 1)
+    assert l.seen(100.0) == (0, 2)
+    assert l.seen(310.0) == (1, 2)
+    assert l.seen(-100.0) == (0, 1)
+    assert layout(0, 300.0, 0.0).seen(0.0) == (0, 0)
+}
+
+test "a drag lands on the next stop once it has gone far enough" {
+    let stops = layout(4, 300.0, 0.0).stops()
+    assert raikou.core.slide_land(stops, 30.0, 30.0) == 0
+    assert raikou.core.slide_land(stops, 50.0, 50.0) == 1
+    assert raikou.core.slide_land(stops, 550.0, -50.0) == 1
+    assert raikou.core.slide_land(stops, 580.0, -20.0) == 2
+    // Two slides in one long drag, a little too far.
+    assert raikou.core.slide_land(stops, 610.0, 610.0) == 2
+    assert raikou.core.slide_land(stops, 990.0, 90.0) == 3
+    assert raikou.core.slide_land(stops, -90.0, -90.0) == 0
+}
+
+test "the ends resist" {
+    let stops = layout(2, 300.0, 0.0).stops()
+    assert raikou.core.slide_resist(stops, -90.0) == -30.0
+    assert raikou.core.slide_resist(stops, 100.0) == 100.0
+    assert raikou.core.slide_resist(stops, 390.0) == 330.0
+}
+
+const MS: u64 = 1_000_000
+
+/// Feeds one swipe, speeding up and then coasting, and returns the moves it made.
+priv fn swipe(mut s: raikou.core.Swipe, mut now: u64, way: f32) -> i64 {
+    let moves: i64 = 0
+    for by in [2.0f32, 8.0, 20.0, 35.0, 40.0, 38.0, 30.0, 24.0, 19.0, 15.0, 12.0, 9.0, 7.0, 5.0, 4.0, 3.0, 2.0, 1.0, 1.0] {
+        now += 16 * MS
+        moves += s.feel(by * way, now)
+    }
+    moves
+}
+
+test "one swipe moves once, however long it coasts" {
+    let s = raikou.core.Swipe {}
+    let now = 1000 * MS
+    assert swipe(mut s, mut now, 1.0) == 1
+    // A second one straight after, while the first still coasts.
+    assert swipe(mut s, mut now, 1.0) == 1
+    assert swipe(mut s, mut now, -1.0) == -1
+    now += 500 * MS
+    assert swipe(mut s, mut now, -1.0) == -1
+}
+
+test "a nudge does nothing, and nudges with a rest between them don't add up" {
+    let s = raikou.core.Swipe {}
+    assert s.feel(20.0, 1000 * MS) == 0
+    assert s.feel(20.0, 2000 * MS) == 0
+    assert s.feel(20.0, 2010 * MS) == 1
+}

@@ -1,0 +1,187 @@
+namespace raikou.widgets.slide_track_tests
+
+@derive(Eq)
+priv enum Msg { Slid { change: raikou.widgets.SlideChange }, Pressed { index: u64 } }
+
+impl raikou.widgets.SlideMsg for Msg {
+    fn from_slides(_name: str, change: raikou.widgets.SlideChange) -> Msg { .Slid { change } }
+}
+
+priv struct App {
+    slides: raikou.widgets.SlideState = raikou.widgets.slides("s")
+    vertical: bool = false
+    pressed: Vec<u64> = []
+}
+
+const LAYOUT: raikou.core.SlideLayout = raikou.core.SlideLayout { count: 4, frame: 200.0, slide: 200.0, gap: 10.0 }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { w: .Fixed(200.0) }) { mut v =>
+            let run = raikou.widgets.slide_run(s.slides, LAYOUT, s.vertical, mut v)
+            let track = raikou.widgets.open_slides(run, LAYOUT, 200.0, mut v)
+            for i in run.first..run.last {
+                let at = raikou.widgets.open_slide(run, LAYOUT, 200.0, i, mut v)
+                v.col("body", ui.Box {}) { mut v =>
+                    raikou.widgets.button<Msg>("Slide $i").build(mut v, "b", t)
+                    run.slide(i).on_click(mut v, Msg.Pressed { index: i })
+                }
+                v.end(move at)
+            }
+            raikou.widgets.close_slides(run, LAYOUT, move track, mut v)
+            v.on_input { move ev => run.reply(ev) }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _c: ui.Cmds<Msg>) {
+        match msg {
+            .Slid { change } => s.slides.apply(change)
+            .Pressed { index } => s.pressed.push(index)
+        }
+    }
+}
+
+priv struct Stage { w: ui.Scene<Msg>, app: App, now: u64 = 1_000_000_000 }
+
+priv fn stage(move app: App, pref: ui.MotionPref = .Full) -> Stage {
+    let s = Stage { w: ui.Scene.open<Msg>(256, 400.0, 600.0), app }
+    s.w.prefer(pref)
+    s.tick(2)
+    s
+}
+
+/// Draws this many frames.
+priv fn Stage.tick(mut s: Stage, frames: u64) {
+    for _ in 0..frames {
+        s.now += 16_000_000
+        s.w.input(mut s.app, .Tick { now_ns: s.now })
+        s.w.invalidate()
+        let shell = ui.FakeShell {}
+        let _ = s.w.step(s.app, mut shell, ui.OutlineText {})
+    }
+}
+
+/// Where slide `index` is drawn, or nothing if it isn't.
+priv fn Stage.place(s: Stage, index: u64) -> Option<f32> {
+    let id = ui.Id.root().child("root").child("slides").child("row").child("slide$index")
+    let .Some(ix) = s.w.slab.shown.find(id) else { return .None }
+    let r = s.w.slab.shown.presented[ix]
+    .Some(if s.app.vertical { r.y } else { r.x })
+}
+
+priv fn Stage.rests_at(s: Stage, index: u64) -> bool {
+    let others = false
+    for i in 0..4 { if i != index && s.place(i).is_some() { others = true } }
+    !others && s.place(index) is .Some(at) && std.f32.abs(at) < 0.01
+}
+
+/// Presses at `from` and moves by `by` in ten steps, without letting go.
+priv fn Stage.drag(mut s: Stage, from: ui.app.Point, by: f32) {
+    s.w.input(mut s.app, .Move { x: from.x, y: from.y })
+    s.w.input(mut s.app, .Down { x: from.x, y: from.y })
+    for i in 1..=10 {
+        let d = by * i.to_f32() / 10.0
+        s.w.input(mut s.app, if s.app.vertical { .Move { x: from.x, y: from.y + d } } else { .Move { x: from.x + d, y: from.y } })
+        s.tick(1)
+    }
+}
+
+priv fn Stage.drop(mut s: Stage, x: f32, y: f32) { s.w.input(mut s.app, .Up { x, y }) }
+
+const BUTTON: ui.app.Point = ui.app.Point { x: 30.0, y: 15.0 }
+
+const EMPTY: ui.app.Point = ui.app.Point { x: 100.0, y: 150.0 }
+
+test "a drag moves the row under the finger, and lets go without a jump" {
+    for from in [BUTTON, EMPTY] {
+        let s = stage(App {})
+        s.drag(from, -90.0)
+        let .Some(before) = s.place(0) else { assert false; return }
+        assert std.f32.abs(before + 90.0) < 10.0
+        s.drop(from.x - 90.0, from.y)
+        s.tick(1)
+        let .Some(after) = s.place(0) else { assert false; return }
+        assert after <= before + 0.5 && after > before - 40.0
+        s.tick(120)
+        assert s.rests_at(1)
+        assert s.app.slides.index == 1
+        assert s.app.pressed.is_empty()
+    }
+}
+
+test "a short drag springs back, and a click on a button is still a click" {
+    let s = stage(App {})
+    s.drag(EMPTY, -20.0)
+    s.drop(80.0, 150.0)
+    s.tick(120)
+    assert s.rests_at(0)
+    s.w.input(mut s.app, .Down { x: BUTTON.x, y: BUTTON.y })
+    s.w.input(mut s.app, .Up { x: BUTTON.x, y: BUTTON.y })
+    s.tick(2)
+    assert s.app.pressed == [0]
+    // A drag that ends where it began isn't a click.
+    s.drag(BUTTON, -90.0)
+    s.w.input(mut s.app, .Move { x: BUTTON.x, y: BUTTON.y })
+    s.tick(1)
+    s.drop(BUTTON.x, BUTTON.y)
+    s.tick(120)
+    assert s.app.pressed == [0]
+    assert s.rests_at(0)
+}
+
+test "past the end it follows by a third" {
+    let s = stage(App {})
+    s.drag(EMPTY, 90.0)
+    let .Some(at) = s.place(0) else { assert false; return }
+    assert std.f32.abs(at - 30.0) < 0.5
+    s.drop(190.0, 150.0)
+    s.tick(120)
+    assert s.rests_at(0)
+}
+
+test "catching the row while it slides doesn't make it jump" {
+    let s = stage(App {})
+    s.app.slides.go_to(2)
+    s.tick(6)
+    let .Some(before) = s.place(1) else { assert false; return }
+    s.w.input(mut s.app, .Move { x: 100.0, y: 150.0 })
+    s.w.input(mut s.app, .Down { x: 100.0, y: 150.0 })
+    s.tick(1)
+    let .Some(after) = s.place(1) else { assert false; return }
+    assert std.f32.abs(after - before) < 25.0
+}
+
+test "one sideways swipe moves one slide, and scrolling up or down is left alone" {
+    let s = stage(App {})
+    s.w.input(mut s.app, .Move { x: 100.0, y: 150.0 })
+    for dx in [5.0f32, 20.0, 40.0, 30.0, 20.0, 15.0, 10.0, 6.0, 3.0, 1.0] {
+        s.w.input(mut s.app, .Wheel { x: 100.0, y: 150.0, dx, dy: 1.0, precise: true })
+        s.tick(1)
+    }
+    assert s.app.slides.index == 1
+    s.tick(30)
+    for _ in 0..5 { s.w.input(mut s.app, .Wheel { x: 100.0, y: 150.0, dx: 5.0, dy: 40.0, precise: true }) }
+    assert s.app.slides.index == 1
+}
+
+test "a vertical row is dragged up and down" {
+    let s = stage(App { vertical: true })
+    s.drag(EMPTY, -120.0)
+    s.drop(100.0, 30.0)
+    s.tick(120)
+    assert s.rests_at(1)
+}
+
+test "with reduced motion it changes slide without sliding" {
+    let s = stage(App {}, .Reduced)
+    s.app.slides.go_to(3)
+    s.tick(1)
+    assert s.rests_at(3)
+}
+
+test "an index past the end means the last slide" {
+    let s = stage(App {}, .Instant)
+    s.app.slides.go_to(99)
+    s.tick(1)
+    assert s.rests_at(3)
+}

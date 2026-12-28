@@ -1,0 +1,237 @@
+/// The row of slides under Carousel and Lightbox: it draws the slides that can be seen, follows a
+/// drag, and springs to the slide it stops at.
+///
+/// The app keeps a `SlideState` for each, and hands back the changes it is sent:
+///
+/// ```blood
+/// impl raikou.widgets.SlideMsg for Msg {
+///     fn from_slides(_name: str, change: raikou.widgets.SlideChange) -> Msg { .Slide { change } }
+/// }
+///
+/// photos: raikou.widgets.SlideState = raikou.widgets.slides("photos")
+///
+/// .Slide { change } => s.photos.apply(change)
+/// ```
+namespace raikou.widgets
+
+/// Implemented by the app's message type. `name` tells apart the slides of an app that has several.
+pub trait SlideMsg { fn from_slides(name: str, change: SlideChange) -> Self }
+
+@derive(Eq)
+pub struct SlideState {
+    pub name: str
+    /// Where it stands. This is the slide's index, unless several slides are seen or moved at a time:
+    /// then the last slides share a place.
+    pub index: u64 = 0
+    held: Option<SlideHold> = .None
+    swipe: raikou.core.Swipe = raikou.core.Swipe {}
+}
+
+/// A drag that is under way.
+@derive(Copy, Eq)
+struct SlideHold {
+    /// Where the row was when it was picked up.
+    at: f32
+    /// Where the mouse was then, and where it is now.
+    from: f32
+    to: f32
+}
+
+pub fn slides(name: str) -> SlideState { SlideState { name: name.clone() } }
+
+/// Goes to a slide. An index past the last one means the last.
+pub fn SlideState.go_to(mut s: SlideState, index: u64) {
+    s.index = index
+    s.held = .None
+}
+
+/// What the user did. Pass it to `SlideState.apply`.
+@derive(Copy, Eq)
+pub enum SlideChange {
+    Go { index: u64 }
+    Grab { at: f32, from: f32 }
+    Drag { to: f32 }
+    /// `back` and `forward` are the places on either side.
+    Wheel { by: f32, time_ns: u64, back: u64, forward: u64 }
+}
+
+pub fn SlideState.apply(mut s: SlideState, change: SlideChange) {
+    match change {
+        .Go { index } => s.go_to(index)
+        .Grab { at, from } => s.held = .Some(SlideHold { at, from, to: from })
+        .Drag { to } => { if s.held is .Some(hold) { s.held = .Some(SlideHold { to, ..hold }) } }
+        .Wheel { by, time_ns, back, forward } => {
+            let way = s.swipe.feel(by, time_ns)
+            if way != 0 { s.go_to(if way > 0 { forward } else { back }) }
+        }
+    }
+}
+
+/// A slide being drawn.
+pub struct Slide {
+    pub index: u64
+    /// It is the one the row stands at, or among the ones seen there.
+    pub current: bool
+    run: SlideRun
+}
+
+/// Makes the control just drawn send `message` when it is clicked, and move the slides when it is
+/// dragged. Use it for a button in a slide in place of the button's own `on_click`, which would keep
+/// drags to itself.
+pub fn Slide.on_click<M: std.Clone + SlideMsg>(s: Slide, mut v: ui.View<M>, message: M) {
+    // For the keyboard. `ui` leaves out the mouse's clicks on anything that can be dragged.
+    v.on_click(message.clone())
+    let run = s.run.clone()
+    v.on_drag { ev =>
+        let to = run.along(ev.x, ev.y)
+        match ev.kind {
+            .Start => .None
+            .Move => if run.held { .Some(run.msg(.Drag { to })) }
+                else if std.f32.abs(to - run.along(ev.start_x, ev.start_y)) < SLOP { .None }
+                else { .Some(run.msg(.Grab { at: run.at, from: to })) }
+            .End => .Some(if run.held { run.msg(.Go { index: run.landing }) } else { message.clone() })
+            .Cancel => if run.held { .Some(run.msg(.Go { index: run.index })) } else { .None }
+        }
+    }
+}
+
+/// How far the mouse may move and still click.
+priv const SLOP: f32 = 4.0
+
+/// One draw's worth of the row: where it is and what the user may do to it.
+struct SlideRun {
+    name: str
+    vertical: bool
+    /// The row runs from right to left.
+    mirrored: bool
+    /// Where the row is now.
+    at: f32
+    index: u64
+    /// It is being dragged.
+    held: bool
+    /// Number of places to stop.
+    places: u64
+    /// The slides to draw: the first, and the one after the last.
+    first: u64
+    last: u64
+    /// The slides seen once the row is at rest.
+    rest: (u64, u64)
+    /// Where it goes if it is let go now.
+    landing: u64
+}
+
+/// The near-instant spring that keeps the row under the finger. The same spring brings it to rest,
+/// so that nothing jumps when it is let go.
+priv const FOLLOW: motion.Spring = motion.Spring { duration: 0.01, bounce: 0.0 }
+
+/// Works out this draw. Call it on every draw, or the row forgets where it was.
+fn slide_run<M>(s: SlideState, l: raikou.core.SlideLayout, vertical: bool, mut v: ui.View<M>) -> SlideRun {
+    let stops = l.stops()
+    let index = std.num.min(s.index, stops.len() - 1)
+    let target = stops[index]
+    let landing = index
+    if s.held is .Some(hold) {
+        let moved = hold.from - hold.to
+        target = raikou.core.slide_resist(stops, hold.at + moved)
+        if moved != 0.0 { landing = raikou.core.slide_land(stops, hold.at + moved, moved) }
+    }
+    let at = v.spring("slides at", target, if s.held.is_some() { motion.Token { enter: FOLLOW, exit: FOLLOW } } else { motion.SETTLE })
+    let (first, last) = l.seen(at)
+    SlideRun {
+        name: s.name.clone(), vertical, mirrored: !vertical && v.rtl(), at, index, held: s.held.is_some(), places: stops.len(), first, last
+        rest: l.seen(stops[index]), landing
+    }
+}
+
+fn SlideRun.msg<M: SlideMsg>(r: SlideRun, change: SlideChange) -> M { M.from_slides(r.name, change) }
+
+fn SlideRun.back(r: SlideRun) -> u64 { if r.index == 0 { 0 } else { r.index - 1 } }
+
+fn SlideRun.forward(r: SlideRun) -> u64 { std.num.min(r.index + 1, r.places - 1) }
+
+/// The part of a position that lies along the row.
+priv fn SlideRun.along(r: SlideRun, x: f32, y: f32) -> f32 { if r.vertical { y } else if r.mirrored { -x } else { x } }
+
+struct SlideTrack {
+    frame: ui.Group
+    row: ui.Group
+}
+
+/// Opens the frame, which is `across` points the other way. Then draw each slide from `run.first` to
+/// `run.last` between `open_slide` and `v.end`, call `close_slides`, and give `v.on_input` to
+/// `SlideRun.reply`.
+fn open_slides<M>(r: SlideRun, l: raikou.core.SlideLayout, across: f32, mut v: ui.View<M>) -> SlideTrack {
+    let st = v.style(ui.Style { clip_children: true })
+    // `ui` can't move a row sideways. It can centre one that is too long, so room on one side
+    // pushes the row the other way.
+    let long = l.length()
+    let lead = r.lead(l)
+    let frame = if r.vertical { v.open_col("slides", ui.Box { w: .Fixed(across), h: .Fixed(l.frame), justify: .Center, style: st }) }
+        else { v.open_row("slides", ui.Box { w: .Fixed(l.frame), h: .Fixed(across), justify: .Center, style: st }) }
+    if lead > 0.0 { room(r, "lead", lead, mut v) }
+    let row = if r.vertical { v.open_col("row", ui.Box { w: .Fixed(across), h: .Fixed(long) }) } else { v.open_row("row", ui.Box { w: .Fixed(long), h: .Fixed(across) }) }
+    // The slides out of sight aren't drawn, so nothing in them is found by Tab or a screen reader.
+    if r.first > 0 { room(r, "before", r.first.to_f32() * (l.slide + l.gap), mut v) }
+    SlideTrack { frame, row }
+}
+
+priv fn room<M>(r: SlideRun, key: str, long: f32, mut v: ui.View<M>) {
+    if r.vertical { v.spacer(key, .Fixed(1.0), .Fixed(long)) } else { v.spacer(key, .Fixed(long), .Fixed(1.0)) }
+}
+
+fn open_slide<M>(r: SlideRun, l: raikou.core.SlideLayout, across: f32, index: u64, mut v: ui.View<M>) -> ui.Group {
+    if index > r.first && l.gap > 0.0 { room(r, "gap$index", l.gap, mut v) }
+    v.open_stack("slide$index", if r.vertical { ui.Box { w: .Fixed(across), h: .Fixed(l.slide) } } else { ui.Box { w: .Fixed(l.slide), h: .Fixed(across) } })
+}
+
+fn SlideRun.slide(r: SlideRun, index: u64) -> Slide {
+    let (first, last) = r.rest
+    Slide { index, current: index >= first && index < last, run: r.clone() }
+}
+
+fn close_slides<M>(r: SlideRun, l: raikou.core.SlideLayout, move track: SlideTrack, mut v: ui.View<M>) {
+    let SlideTrack { frame, row } = move track
+    v.end(move row)
+    let lead = r.lead(l)
+    if lead < 0.0 { room(r, "tail", -lead, mut v) }
+    v.end(move frame)
+}
+
+/// The room needed before the row, or after it if negative.
+priv fn SlideRun.lead(r: SlideRun, l: raikou.core.SlideLayout) -> f32 { l.length() - l.frame - 2.0 * r.at }
+
+/// Answers the frame's own events: drags that start on no control, sideways scrolling, and the arrow
+/// keys after a click.
+fn SlideRun.reply<M: SlideMsg>(r: SlideRun, ev: ui.InputEvent) -> ui.Reply<M> {
+    let to = r.along(ev.x, ev.y)
+    match ev.kind {
+        .Down { button, .. } if button is .Left => .Send(r.msg(.Grab { at: r.at, from: to }))
+        .Move if r.held => .Send(r.msg(.Drag { to }))
+        .Up { .. } | .Cancel if r.held => .Send(r.msg(.Go { index: r.landing }))
+        // A vertical row leaves the wheel to the page.
+        .Wheel { dx, dy, .. } =>
+            if r.vertical || std.f32.abs(dx) <= std.f32.abs(dy) { .Pass }
+            else { .Send(r.msg(.Wheel { by: if r.mirrored { -dx } else { dx }, time_ns: ev.time_ns, back: r.back(), forward: r.forward() })) }
+        .Key { key, .. } => if r.key_target(key) is .Some(index) { .Send(r.msg(.Go { index })) } else { .Pass }
+        _ => .Pass
+    }
+}
+
+/// Where a key takes the row.
+fn SlideRun.key_target(r: SlideRun, key: ui.KeyIn) -> Option<u64> {
+    match key {
+        .Left if !r.vertical => .Some(if r.mirrored { r.forward() } else { r.back() })
+        .Right if !r.vertical => .Some(if r.mirrored { r.back() } else { r.forward() })
+        .Up if r.vertical => .Some(r.back())
+        .Down if r.vertical => .Some(r.forward())
+        .Home => .Some(0)
+        .End => .Some(r.places - 1)
+        _ => .None
+    }
+}
+
+/// Lets the control just drawn move the row with the same keys, while it has the keyboard.
+fn SlideRun.keys<M: SlideMsg>(r: SlideRun, mut v: ui.View<M>) {
+    let keys: [ui.KeyIn; 6] = [.Left, .Right, .Up, .Down, .Home, .End]
+    for i in 0..6 { if r.key_target(keys[i]) is .Some(index) { v.on_key(keys[i], ui.Mods {}, r.msg(.Go { index })) } }
+}
