@@ -109,7 +109,7 @@ pub fn Accordion.build<M: std.Clone>(
             v.on_key(.End, ui.Mods {}, on_move(scope.child("$last_of_all").child("header")))
         }
         if open {
-            let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.SETTLE.enter) })
+            let fade = v.style(appearing())
             let panel = v.open_col("panel", ui.Box { h: .Hug, style: fade, pad: ui.Insets { left: 16.0, top: 5.0, right: 16.0, bottom: 16.0 } })
             body(mut v, i)
             v.end(move panel)

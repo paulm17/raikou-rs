@@ -6,22 +6,22 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 @derive(Copy, Eq)
 pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, Avatar, Badge, Box, Button
-    Card, Checkbox, CloseButton, Combobox, Container, ContextMenu, DateInput, Flex, Grid
-    Group, Image, Label, LoadingIndicator, Menu, Modal, Paper, Popover, ProgressBar
-    Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Slider, StepInput, Switch, Table
-    Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
+    Card, Checkbox, CloseButton, Collapse, Combobox, Container, ContextMenu, DateInput, Flex
+    Grid, Group, Image, Label, LoadingIndicator, Menu, Modal, Paper, Popover
+    ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Slider, StepInput, Switch
+    Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 43] = [
+pub const PAGES: [(str, Page); 44] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box), ("Button", .Button), ("Card", .Card),
-    ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
-    ("DateInput", .DateInput), ("Flex", .Flex), ("Grid", .Grid), ("Group", .Group), ("Image", .Image),
-    ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal), ("Paper", .Paper),
-    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
-    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Slider", .Slider), ("StepInput", .StepInput), ("Switch", .Switch),
-    ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Title", .Title),
-    ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Collapse", .Collapse), ("Combobox", .Combobox), ("Container", .Container),
+    ("ContextMenu", .ContextMenu), ("DateInput", .DateInput), ("Flex", .Flex), ("Grid", .Grid), ("Group", .Group),
+    ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("Menu", .Menu), ("Modal", .Modal),
+    ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea),
+    ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Slider", .Slider), ("StepInput", .StepInput),
+    ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon),
+    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -43,6 +43,7 @@ pub enum Msg {
     Card { msg: playground.card_panel.Msg }
     Checkbox { msg: playground.checkbox_panel.Msg }
     CloseButton { msg: playground.close_button_panel.Msg }
+    Collapse { msg: playground.collapse_panel.Msg }
     Combobox { msg: playground.combobox_panel.Msg }
     Container { msg: playground.container_panel.Msg }
     ContextMenu { msg: playground.context_menu_panel.Msg }
@@ -96,6 +97,7 @@ pub struct State {
     pub card: playground.card_panel.State = playground.card_panel.State {}
     pub checkbox: playground.checkbox_panel.State = playground.checkbox_panel.State {}
     pub close_button: playground.close_button_panel.State = playground.close_button_panel.State {}
+    pub collapse: playground.collapse_panel.State = playground.collapse_panel.State {}
     pub combobox: playground.combobox_panel.State = playground.combobox_panel.State {}
     pub container: playground.container_panel.State = playground.container_panel.State {}
     pub context_menu: playground.context_menu_panel.State = playground.context_menu_panel.State {}
@@ -192,6 +194,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Card => show(s.card, mut v, t, part, { move msg => .Card { msg } })
         .Checkbox => show(s.checkbox, mut v, t, part, { move msg => .Checkbox { msg } })
         .CloseButton => show(s.close_button, mut v, t, part, { move msg => .CloseButton { msg } })
+        .Collapse => show(s.collapse, mut v, t, part, { move msg => .Collapse { msg } })
         .Combobox => show(s.combobox, mut v, t, part, { move msg => .Combobox { msg } })
         .Container => show(s.container, mut v, t, part, { move msg => .Container { msg } })
         .ContextMenu => show(s.context_menu, mut v, t, part, { move msg => .ContextMenu { msg } })
@@ -241,6 +244,7 @@ pub fn State.code(s: State) -> str {
         .Card => s.card.code()
         .Checkbox => s.checkbox.code()
         .CloseButton => s.close_button.code()
+        .Collapse => s.collapse.code()
         .Combobox => s.combobox.code()
         .Container => s.container.code()
         .ContextMenu => s.context_menu.code()
@@ -298,6 +302,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Card { msg } => raikou.playground.tell_panel(mut s.card, msg, mut cmds, { move msg => .Card { msg } })
         .Checkbox { msg } => raikou.playground.tell_panel(mut s.checkbox, msg, mut cmds, { move msg => .Checkbox { msg } })
         .CloseButton { msg } => raikou.playground.tell_panel(mut s.close_button, msg, mut cmds, { move msg => .CloseButton { msg } })
+        .Collapse { msg } => raikou.playground.tell_panel(mut s.collapse, msg, mut cmds, { move msg => .Collapse { msg } })
         .Combobox { msg } => raikou.playground.tell_panel(mut s.combobox, msg, mut cmds, { move msg => .Combobox { msg } })
         .Container { msg } => raikou.playground.tell_panel(mut s.container, msg, mut cmds, { move msg => .Container { msg } })
         .ContextMenu { msg } => raikou.playground.tell_panel(mut s.context_menu, msg, mut cmds, { move msg => .ContextMenu { msg } })

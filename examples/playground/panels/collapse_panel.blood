@@ -1,0 +1,49 @@
+namespace playground.collapse_panel
+
+@derive(Copy)
+pub struct State {
+    pub open: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Open { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.label("Always here").build(mut v, "heading", t)
+        raikou.widgets.collapse(s.open)
+            .build(mut v, "collapse") { mut v =>
+                raikou.widgets.paper().border().pad(.Md).build(mut v, "paper", t) { mut v =>
+                    raikou.widgets.label("Now you see it").build(mut v, "words", t)
+                }
+            }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Open", s.open).on_change { on => .Open { on } }.build(mut v, "open", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Open { on } => s.open = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.label(\"Always here\").build(mut v, \"heading\", t)")
+            .below("raikou.widgets.collapse(${s.open})")
+            .line(".build(mut v, \"collapse\") { mut v =>")
+            .line("    raikou.widgets.paper().border().pad(.Md).build(mut v, \"paper\", t) { mut v =>")
+            .line("        raikou.widgets.label(\"Now you see it\").build(mut v, \"words\", t)")
+            .line("    }")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
+
+    fn changed(_s: State) -> State { State { open: false } }
+}

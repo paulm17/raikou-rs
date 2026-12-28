@@ -14,6 +14,7 @@ impl ui.App<Msg> for App {
             if s.open {
                 raikou.widgets.alert<Msg>("The disk is almost full.").title("Careful").icon("star").on_close(.Closed).build(mut v, "alert", t)
             }
+            raikou.widgets.collapse(s.open).build(mut v, "collapse") { mut v => v.rect("in", ui.Box { h: .Fixed(50.0) }) }
             raikou.widgets.alert<Msg>("Short").build(mut v, "plain", t)
             raikou.widgets.alert<Msg>("").title("Own content").build_content(mut v, "custom", t) { mut v, move ink =>
                 raikou.widgets.label("In the icon's colour").ink(ink).build(mut v, "in", t)
@@ -24,6 +25,8 @@ impl ui.App<Msg> for App {
 }
 
 priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    // Tests also change the app directly.
+    w.invalidate()
     let shell = ui.FakeShell {}
     let _ = w.step(app, mut shell, ui.OutlineText {})
 }
@@ -81,4 +84,15 @@ test "an alert's own content goes under its title" {
     let w = opened(App {})
     assert rect(w, words.child("in")).y > rect(w, words.child("title")).y
     assert w.rect_of(words.child("message")).is_none()
+}
+
+test "a collapse takes no space while closed" {
+    let app = App {}
+    let w = opened(app)
+    assert rect(w, root("collapse").child("in")).h == 50.0
+    app.open = false
+    step(mut w, app)
+    assert w.rect_of(root("collapse").child("in")).is_none()
+    // Not even a gap: the next thing is at the top.
+    assert rect(w, root("plain")).y == 0.0
 }

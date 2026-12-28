@@ -25,6 +25,7 @@ pub enum Msg {
     Did { what: str }
     Clicked
     ToggleLoading
+    ToggleMore
     Confirmed
     Cancelled
     Tick { item: u64, on: bool }
@@ -87,6 +88,8 @@ pub struct State {
     pub picture: ui.ImageId = ui.ImageId.none()
     pub clicks: u64 = 0
     pub loading: bool = false
+    /// The Collapse is open.
+    pub more: bool = true
     pub answer: Answer = .Waiting
     pub ticks: [bool; 3] = [true, false, false]
     pub wifi: bool = true
@@ -155,6 +158,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .Fill { change } => fill(mut s.form, move change)
         .Clicked => s.clicks += 1
         .ToggleLoading => s.loading = !s.loading
+        .ToggleMore => s.more = !s.more
         .Confirmed => s.answer = .Confirmed
         .Cancelled => s.answer = .Cancelled
         .Tick { item, on } => s.ticks[item] = on
@@ -758,6 +762,10 @@ priv fn feedback_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 let (name, variant, hue) = looks[i]
                 raikou.widgets.alert<Msg>("Something you should know").title(name).icon("star").variant(variant).color(hue).build(mut v, "$i", t)
             }
+        }
+        raikou.widgets.button<Msg>(if s.more { "Show less" } else { "Show more" }).variant(.Default).on_click(.ToggleMore).build(mut v, "toggle", t)
+        raikou.widgets.collapse(s.more).build(mut v, "more") { mut v =>
+            raikou.widgets.label("This is inside a Collapse.").size(.Sm).build(mut v, "text", t)
         }
     }
 }
