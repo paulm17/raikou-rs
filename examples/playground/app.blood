@@ -10,13 +10,13 @@ pub enum Page {
     CloseButton, Code, Collapse, Combobox, Container, ContextMenu, CopyButton, DateInput, Drawer
     FileInput, Flex, Grid, Group, Highlight, HoverCard, Image, Indicator, Kbd
     Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, Menu, Modal, MultiSelect
-    NavigationProgress, NavLink, Notification, Pagination, Paper, Pill, Popover, ProgressBar, Radio
-    RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider
-    Spoiler, Spotlight, StepInput, Stepper, Switch, Table, Tabs, TagsInput, TextInput
-    ThemeIcon, Timeline, Title, Tooltip, Tree, UnstyledButton
+    NavigationProgress, NavLink, Notification, Pagination, Paper, Pill, PinInput, Popover, ProgressBar
+    Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton
+    Slider, Spoiler, Spotlight, StepInput, Stepper, Switch, Table, Tabs, TagsInput
+    TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 78] = [
+pub const PAGES: [(str, Page); 79] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
@@ -27,12 +27,12 @@ pub const PAGES: [(str, Page); 78] = [
     ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox), ("List", .List), ("LoadingIndicator", .LoadingIndicator),
     ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect),
     ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper),
-    ("Pill", .Pill), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("RangeSlider", .RangeSlider),
-    ("Rating", .Rating), ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select),
-    ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight),
-    ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs),
-    ("TagsInput", .TagsInput), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title),
-    ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("Pill", .Pill), ("PinInput", .PinInput), ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio),
+    ("RangeSlider", .RangeSlider), ("Rating", .Rating), ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
+    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler),
+    ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table),
+    ("Tabs", .Tabs), ("TagsInput", .TagsInput), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline),
+    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -93,6 +93,7 @@ pub enum Msg {
     Pagination { msg: playground.pagination_panel.Msg }
     Paper { msg: playground.paper_panel.Msg }
     Pill { msg: playground.pill_panel.Msg }
+    PinInput { msg: playground.pin_input_panel.Msg }
     Popover { msg: playground.popover_panel.Msg }
     ProgressBar { msg: playground.progress_bar_panel.Msg }
     Radio { msg: playground.radio_panel.Msg }
@@ -181,6 +182,7 @@ pub struct State {
     pub pagination: playground.pagination_panel.State = playground.pagination_panel.State {}
     pub paper: playground.paper_panel.State = playground.paper_panel.State {}
     pub pill: playground.pill_panel.State = playground.pill_panel.State {}
+    pub pin_input: playground.pin_input_panel.State = playground.pin_input_panel.State {}
     pub popover: playground.popover_panel.State = playground.popover_panel.State {}
     pub progress_bar: playground.progress_bar_panel.State = playground.progress_bar_panel.State {}
     pub radio: playground.radio_panel.State = playground.radio_panel.State {}
@@ -312,6 +314,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Pagination => show(s.pagination, mut v, t, part, { move msg => .Pagination { msg } })
         .Paper => show(s.paper, mut v, t, part, { move msg => .Paper { msg } })
         .Pill => show(s.pill, mut v, t, part, { move msg => .Pill { msg } })
+        .PinInput => show(s.pin_input, mut v, t, part, { move msg => .PinInput { msg } })
         .Popover => show(s.popover, mut v, t, part, { move msg => .Popover { msg } })
         .ProgressBar => show(s.progress_bar, mut v, t, part, { move msg => .ProgressBar { msg } })
         .Radio => show(s.radio, mut v, t, part, { move msg => .Radio { msg } })
@@ -396,6 +399,7 @@ pub fn State.code(s: State) -> str {
         .Pagination => s.pagination.code()
         .Paper => s.paper.code()
         .Pill => s.pill.code()
+        .PinInput => s.pin_input.code()
         .Popover => s.popover.code()
         .ProgressBar => s.progress_bar.code()
         .Radio => s.radio.code()
@@ -488,6 +492,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Pagination { msg } => raikou.playground.tell_panel(mut s.pagination, msg, mut cmds, { move msg => .Pagination { msg } })
         .Paper { msg } => raikou.playground.tell_panel(mut s.paper, msg, mut cmds, { move msg => .Paper { msg } })
         .Pill { msg } => raikou.playground.tell_panel(mut s.pill, msg, mut cmds, { move msg => .Pill { msg } })
+        .PinInput { msg } => raikou.playground.tell_panel(mut s.pin_input, msg, mut cmds, { move msg => .PinInput { msg } })
         .Popover { msg } => raikou.playground.tell_panel(mut s.popover, msg, mut cmds, { move msg => .Popover { msg } })
         .ProgressBar { msg } => raikou.playground.tell_panel(mut s.progress_bar, msg, mut cmds, { move msg => .ProgressBar { msg } })
         .Radio { msg } => raikou.playground.tell_panel(mut s.radio, msg, mut cmds, { move msg => .Radio { msg } })

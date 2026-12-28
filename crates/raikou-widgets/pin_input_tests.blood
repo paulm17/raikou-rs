@@ -1,0 +1,127 @@
+namespace raikou.widgets.pin_input_tests
+
+@derive(Eq)
+priv enum Msg { Code { code: str, filled: bool } }
+
+priv struct App {
+    code: str = ""
+    any: bool = false
+    disabled: bool = false
+    /// How often the app was told that the code is filled in.
+    filled: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.pin_input("Code", s.code).kind(if s.any { .Any } else { .Digits }).disabled(s.disabled)
+                .build(mut v, "pin", raikou.style.Theme.light()) { move code, filled => .Code { code, filled } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Code { code, filled } => {
+                s.code = code.clone()
+                if filled { s.filled += 1 }
+            }
+        }
+    }
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    for _ in 0..2 {
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 100.0)
+    step(mut w, app)
+    w
+}
+
+priv fn click_at(mut w: ui.Scene<Msg>, mut app: App, x: f32) {
+    for ev in [ui.Input.Move { x, y: 18.0 }, .Down { x, y: 18.0 }, .Up { x, y: 18.0 }] {
+        w.input(mut app, ev)
+        step(mut w, app)
+    }
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+}
+
+priv fn enter(mut w: ui.Scene<Msg>, mut app: App, text: str) {
+    w.input(mut app, .Commit { text: text.clone() })
+    step(mut w, app)
+}
+
+test "typing fills the boxes in turn, and says once that it is done" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    for c in ["1", "x", "2", " ", "3"] { enter(mut w, mut app, c) }
+    assert app.code == "123" && app.filled == 0
+    enter(mut w, mut app, "4")
+    assert app.code == "1234" && app.filled == 1
+    enter(mut w, mut app, "5")
+    assert app.code == "1234" && app.filled == 1
+}
+
+test "what doesn't fit is forgotten, so Backspace takes out the last box" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    for c in ["1", "2", "x"] { enter(mut w, mut app, c) }
+    press(mut w, mut app, .Backspace)
+    assert app.code == "1"
+    enter(mut w, mut app, "7")
+    assert app.code == "17"
+}
+
+test "a pasted code fills every box, also over an old one" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    enter(mut w, mut app, "12-34")
+    assert app.code == "1234"
+    enter(mut w, mut app, "56 78")
+    assert app.code == "5678" && app.filled == 2
+}
+
+test "clicking any box types after the last character, and so do the arrow keys" {
+    let app = App { code: "12" }
+    let w = opened(app)
+    click_at(mut w, mut app, 1.0)
+    enter(mut w, mut app, "3")
+    assert app.code == "123"
+    press(mut w, mut app, .Left)
+    press(mut w, mut app, .Home)
+    enter(mut w, mut app, "4")
+    assert app.code == "1234"
+}
+
+test "letters are allowed only when asked for" {
+    let app = App { any: true }
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    enter(mut w, mut app, "a-B1")
+    assert app.code == "aB1"
+}
+
+test "screen readers hear one field with the code in it" {
+    let w = opened(App { code: "12" })
+    let words = w.a11y.speak(ui.Id.root().child("root").child("pin").child("input"))
+    assert words.contains("Code") && words.contains("12")
+}
+
+test "a disabled one can't be typed in" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    click_at(mut w, mut app, 10.0)
+    enter(mut w, mut app, "1")
+    assert app.code == ""
+}

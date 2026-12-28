@@ -1,0 +1,104 @@
+/// PinInput: a short code, such as one sent by text message, with a box for each character.
+///
+/// The app owns the code. It is one field to the keyboard and to screen readers, so pasting works.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum PinKind {
+    Digits
+    /// Letters and digits.
+    Any
+}
+
+pub struct PinInput {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    pub code: str
+    pub length: u64 = 4
+    pub kind: PinKind = .Digits
+    pub placeholder: str = "○"
+    pub error: bool = false
+    pub disabled: bool = false
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+}
+
+pub fn pin_input(label: str, code: str) -> PinInput { PinInput { label: label.clone(), code: code.clone() } }
+
+/// How many characters there are, from 1 to 12. Starts at 4.
+pub fn PinInput.length(move b: PinInput, count: u64) -> PinInput { PinInput { length: std.num.clamp(count, 1, 12), ..b } }
+
+/// What can be typed. Starts as digits.
+pub fn PinInput.kind(move b: PinInput, kind: PinKind) -> PinInput { PinInput { kind, ..b } }
+
+/// Shown faintly in every empty box.
+pub fn PinInput.placeholder(move b: PinInput, placeholder: str) -> PinInput { PinInput { placeholder: placeholder.clone(), ..b } }
+
+/// Marks the code as wrong. Saying why is up to the app.
+pub fn PinInput.error(move b: PinInput, error: bool) -> PinInput { PinInput { error, ..b } }
+
+pub fn PinInput.disabled(move b: PinInput, disabled: bool) -> PinInput { PinInput { disabled, ..b } }
+
+pub fn PinInput.size(move b: PinInput, size: raikou.core.ControlSize) -> PinInput { PinInput { size, ..b } }
+
+pub fn PinInput.radius(move b: PinInput, size: raikou.core.ControlSize) -> PinInput { PinInput { radius: .Some(size), ..b } }
+
+/// The code after the field's text became `next`.
+fn PinInput.typed(b: PinInput, next: str) -> str {
+    // Pasting a whole code over a full one starts again.
+    if next.len() > b.code.len() && next.starts_with(b.code) {
+        let added = b.fitting(next[b.code.len()..next.len()])
+        if added.len() == b.length { return added }
+    }
+    b.fitting(next)
+}
+
+fn PinInput.fitting(b: PinInput, words: str) -> str {
+    let out: str = ""
+    for i in 0..words.len() {
+        let c = words.byte(i)
+        let letter = (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z')
+        if out.len() < b.length && ((c >= '0' && c <= '9') || (letter && b.kind is .Any)) { out.push(words[i..i + 1]) }
+    }
+    out
+}
+
+/// `on_change` is given the new code and whether it has just been filled in, and returns what to send.
+pub fn PinInput.build<M>(move b: PinInput, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |move str, bool| -> M) {
+    let look = raikou.style.pin_recipe(t, b.size, b.radius, raikou.style.FieldState { disabled: b.disabled, error: b.error })
+    let side = b.size.height()
+    let gap = raikou.core.ControlSize.Sm.spacing()
+    let root = v.open_stack(key, ui.Box { w: .Fixed(b.length.to_f32() * (side + gap) - gap), h: .Fixed(side) })
+    let field = v.scope_id().child("input")
+    let clear = ui.Color.clear()
+    // Tiny text at the left edge, so that a click anywhere is after it.
+    let st = v.style(ui.Style { color: .Some(clear), caret_ink: .Some(clear), bg: .Some(clear), hover_bg: .Some(clear), pressed_bg: .Some(clear), pad: ui.Insets { left: 0.1, right: 0.1 }, font: ui.Font.sized(0.1, ui.FACE_REGULAR) })
+    v.field("input", b.label, b.code, ui.FieldSpec { h: .Fixed(side), style: st }) { move next =>
+        let code = b.typed(next)
+        let filled = code.len() == b.length && code != b.code
+        on_change(move code, filled)
+    }
+    if b.disabled { v.describe(ui.DISABLED, "") } else {
+        v.on_input { move ev =>
+            match ev.kind {
+                // The caret stays at the end, because it can't be seen anywhere else.
+                .Key { key: .Left, .. } | .Key { key: .Right, .. } | .Key { key: .Up, .. } | .Key { key: .Down, .. } | .Key { key: .Home, .. } => ui.Reply.Take
+                _ => .Pass
+            }
+        }
+    }
+    let boxes = v.open_row("boxes", ui.Box { h: .Fill, gap })
+    v.decorative()
+    let next = std.num.min<u64>(b.code.len(), b.length - 1)
+    for i in 0..b.length {
+        let box_st = v.style(if i == next { ui.Style { focus_for: field, ..look.box } } else { look.box })
+        let square = v.open_row("$i", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: box_st })
+        let filled = i < b.code.len()
+        let text_st = v.style(if filled { look.text } else { look.placeholder })
+        v.text("text", if filled { b.code[i..i + 1] } else { b.placeholder }, text_st)
+        v.end(move square)
+    }
+    v.end(move boxes)
+    v.end(move root)
+}

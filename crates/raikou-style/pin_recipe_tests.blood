@@ -1,0 +1,15 @@
+namespace raikou.style.pin_recipe_tests
+
+test "a wrong code is red, and so is what is in it" {
+    let t = raikou.style.Theme.light()
+    let look = raikou.style.pin_recipe(t, .Sm, .None, raikou.style.FieldState { error: true })
+    assert look.box.border == .Some(t.error) && look.text.color == .Some(t.error)
+    assert raikou.style.pin_recipe(t, .Sm, .None, raikou.style.FieldState {}).box.border == .Some(t.border)
+}
+
+test "a disabled one looks like a disabled field in both themes" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.pin_recipe(t, .Sm, .None, raikou.style.FieldState { disabled: true })
+        assert look.box.bg == .Some(t.disabled_bg) && look.text.color == .Some(t.disabled_text)
+    }
+}

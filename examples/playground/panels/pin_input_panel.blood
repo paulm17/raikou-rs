@@ -1,0 +1,82 @@
+namespace playground.pin_input_panel
+
+const KINDS: [(str, raikou.widgets.PinKind); 2] = [("Digits", .Digits), ("Any", .Any)]
+
+pub struct State {
+    pub code: str = ""
+    pub length: f32 = 4.0
+    pub kind: raikou.widgets.PinKind = .Digits
+    pub placeholder: str = "○"
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Md
+    pub error: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Code { code: str }
+    Length { value: f32 }
+    Kind { value: raikou.widgets.PinKind, id: ui.Id }
+    Placeholder { text: str }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Error { on: bool }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.pin_input("Code", s.code).length(s.length.to_u64()).kind(s.kind).placeholder(s.placeholder)
+            .size(s.size).radius(s.radius).error(s.error).disabled(s.disabled)
+            .build(mut v, "pin", t) { move code, _filled => .Code { code } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "length", t, "Length", s.length, raikou.playground.Range { min: 4.0, max: 8.0 }) { value => Msg.Length { value } }
+        raikou.playground.choice_control(mut v, "kind", t, "What can be typed", KINDS, s.kind) { value, id => Msg.Kind { value, id } }
+        raikou.widgets.text_input<Msg>("Placeholder", s.placeholder).build(mut v, "placeholder", t) { move text => .Placeholder { text } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Error", s.error).on_change { on => .Error { on } }.build(mut v, "error", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Code { code } => s.code = move code
+            .Length { value } => {
+                s.length = value
+                s.code = ""
+            }
+            .Kind { value, id } => {
+                s.kind = value
+                s.code = ""
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Placeholder { text } => s.placeholder = move text
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Error { on } => s.error = on
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.pin_input(\"Code\", s.code)")
+            .option(s.length != 4.0, "length", "${s.length.to_u64()}")
+            .variant(s.kind != .Digits, "kind", raikou.playground.name_of(KINDS, s.kind))
+            .option(s.placeholder != "○", "placeholder", raikou.playground.quoted(s.placeholder))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .option(s.error, "error", "true")
+            .option(s.disabled, "disabled", "true")
+            .line(".build(mut v, \"pin\", t) { move code, _filled => .Code { code } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { code: "12", length: 6.0, kind: .Any, placeholder: "-", size: .Lg, radius: .Xl, error: true, disabled: true } }
+}

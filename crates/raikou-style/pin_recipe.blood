@@ -1,0 +1,19 @@
+/// How the boxes of a PinInput look.
+namespace raikou.style
+
+@derive(Eq)
+pub struct PinLook {
+    /// Each box. The one that is typed in next has the keyboard's border and ring.
+    pub box: ui.Style
+    pub text: ui.Style
+    pub placeholder: ui.Style
+}
+
+pub fn pin_recipe(t: Theme, size: raikou.core.ControlSize, radius: Option<raikou.core.ControlSize>, state: FieldState) -> PinLook {
+    let look = field_recipe(t, .Default, size, radius, state)
+    PinLook {
+        text: ui.Style { color: look.input.color, font: look.input.font }
+        placeholder: look.placeholder
+        box: ui.Style { color: .None, caret_ink: .None, ..look.input }
+    }
+}
