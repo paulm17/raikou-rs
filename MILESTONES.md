@@ -201,7 +201,7 @@ Commit `M5: TextInput, StepInput, Slider and ScrollArea`
 
 **Issues: accessibility**
 - **Composed text in an empty field is probably invisible.** This affects languages such as Japanese, for the first word only, until it is accepted. Blood draws an empty field's spoken name as its placeholder, so we make that transparent and draw the real placeholder on top. This was read from Blood's code, not tried.
-- **A slider is announced as a button with a value.** Blood has a slider role only for Android.
+- **A slider is announced as a button with a value.** Blood lets a slider describe itself as one, but its Mac code never uses that.
 
 ## Checking a milestone
 
