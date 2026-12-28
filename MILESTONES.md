@@ -524,6 +524,7 @@ One commit for each step
 - Mark: words with a coloured fill. Highlight: marks the words you give it inside a longer text, on one line or wrapped.
 - Blockquote: a quote with a coloured line, an icon and its source. List: dots, numbers or icons, with lists inside lists.
 - Pill: a small label with an optional cross; MultiSelect now draws its choices with it, exactly as before. Chip: a rounded button that is on or off. ChipGroup: one or several of a set.
+- Indicator: a dot or a count over any edge or corner. Breadcrumbs: links in a line. Timeline: events joined by a line, with the ones reached in colour.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -531,6 +532,8 @@ One commit for each step
 - **A Blockquote with an icon** is moved in by half the icon's circle, because `ui` can't draw outside a box. In Mantine the circle hangs over the edge.
 - **A List item** is plain text in one style. It can't hold other components or bold words.
 - **A Pill in dark** is one shade lighter than Mantine's, which has the page's own colour there and can't be seen.
+- **An Indicator** can't pulse, because a window with something moving in it never goes idle. Its dot is cut off by a ScrollArea or anything else that clips.
+- **A Timeline** has its line on the left only, and always solid.
 
 ## Checking a milestone
 

@@ -1,0 +1,17 @@
+/// How an Indicator's dot looks.
+namespace raikou.style
+
+@derive(Eq)
+pub struct IndicatorLook {
+    pub fill: ui.Color
+    /// Around the dot, to set it apart from what is under it.
+    pub ring: ui.Color
+    pub ink: ui.Color
+    pub font: ui.Font
+}
+
+pub fn indicator_recipe(t: Theme, hue: Hue) -> IndicatorLook {
+    let tones = t.tones(hue)
+    let font = ui.Font { align: .Center, ..ui.Font.sized(raikou.core.ControlSize.Xs.font_size(), ui.FACE_REGULAR) }
+    IndicatorLook { fill: tones.filled, ring: t.bg, ink: tones.on_filled, font }
+}

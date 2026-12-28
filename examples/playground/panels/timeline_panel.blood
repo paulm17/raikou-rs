@@ -1,0 +1,80 @@
+namespace playground.timeline_panel
+
+@derive(Copy)
+pub struct State {
+    pub active: f32 = 2.0
+    pub hue: raikou.style.Hue = .Blue
+    pub bullet: f32 = 20.0
+    pub line: f32 = 4.0
+    pub square: bool = false
+    pub icons: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Active { value: f32 }
+    Color { value: raikou.style.Hue }
+    Bullet { value: f32 }
+    Line { value: f32 }
+    Square { on: bool }
+    Icons { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let commits = raikou.widgets.timeline_item("Commits")
+        if s.icons { commits = commits.icon("checkmark") }
+        let items: Vec<raikou.widgets.TimelineItem> = [
+            raikou.widgets.timeline_item("New branch")
+            move commits
+            raikou.widgets.timeline_item("Pull request")
+        ]
+        let active = s.active.to_u64()
+        let b = raikou.widgets.timeline(move items, if active == 0 { .None } else { .Some(active - 1) })
+            .color(s.hue).bullet(s.bullet).line(s.line)
+        if s.square { b = b.radius(.Xs) }
+        b.build(mut v, "timeline", t) { mut v, i => raikou.widgets.label("Note ${i + 1}").muted().build(mut v, "note", t) }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "active", t, "Reached", s.active, raikou.playground.Range { min: 0.0, max: 3.0, step: 1.0 }) { value => Msg.Active { value } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.number_control(mut v, "bullet", t, "Bullet", s.bullet, raikou.playground.Range { min: 12.0, max: 40.0, step: 2.0 }) { value => Msg.Bullet { value } }
+        raikou.playground.number_control(mut v, "line", t, "Line", s.line, raikou.playground.Range { min: 1.0, max: 6.0, step: 1.0 }) { value => Msg.Line { value } }
+        raikou.widgets.switch<Msg>("Square bullets", s.square).on_change { on => .Square { on } }.build(mut v, "square", t)
+        raikou.widgets.switch<Msg>("Icon", s.icons).on_change { on => .Icons { on } }.build(mut v, "icons", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Active { value } => s.active = value
+            .Color { value } => s.hue = value
+            .Bullet { value } => s.bullet = value
+            .Line { value } => s.line = value
+            .Square { on } => s.square = on
+            .Icons { on } => s.icons = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        let active = s.active.to_u64()
+        raikou.playground.code("let items: Vec<raikou.widgets.TimelineItem> = [")
+            .line("raikou.widgets.timeline_item(\"New branch\")")
+            .line(if s.icons { "raikou.widgets.timeline_item(\"Commits\").icon(\"checkmark\")" } else { "raikou.widgets.timeline_item(\"Commits\")" })
+            .line("raikou.widgets.timeline_item(\"Pull request\")")
+            .below("]").below("raikou.widgets.timeline(move items, ${if active == 0 { ".None" } else { ".Some(${active - 1})" }})")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .option(s.bullet != 20.0, "bullet", raikou.playground.number(s.bullet))
+            .option(s.line != 4.0, "line", raikou.playground.number(s.line))
+            .variant(s.square, "radius", "Xs")
+            .line(".build(mut v, \"timeline\", t) { mut v, i =>")
+            .line("    raikou.widgets.label(\"Note $${i + 1}\").muted().build(mut v, \"note\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { active: 1.0, hue: .Teal, bullet: 26.0, line: 2.0, square: true, icons: true } }
+}

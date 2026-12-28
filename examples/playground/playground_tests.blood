@@ -134,6 +134,8 @@ priv fn unseen(setting: str) -> bool {
     for name in ["ContextMenu:", "Drawer:", "HoverCard:", "Lightbox:", "Menu:", "Modal:", "NavigationProgress:", "Popover:", "Spotlight:", "Tooltip:", "MultiSelect: Searchable", "MultiSelect: Most that can be picked"] { if setting.starts_with(name) { return true } }
     // Drawn as lines on a canvas.
     if setting.starts_with("LoadingIndicator:") || setting.starts_with("LoadingOverlay:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
+    // A dot is painted over the edge of a box, and has none of its own.
+    if setting.starts_with("Indicator:") { return true }
     // The starting variant has no corners to round.
     if setting.starts_with("Accordion: Radius") { return true }
     // A placeholder shows only in an empty field, and these have something in them.

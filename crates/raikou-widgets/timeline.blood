@@ -1,0 +1,77 @@
+/// Timeline: things that happened in order, joined by a line, with the ones reached in colour.
+namespace raikou.widgets
+
+pub struct TimelineItem {
+    pub title: str
+    pub symbol: str = ""
+    pub hue: Option<raikou.style.Hue> = .None
+}
+
+pub fn timeline_item(title: str) -> TimelineItem { TimelineItem { title: title.clone() } }
+
+/// An SF Symbol in the bullet. Give the Timeline a `bullet` of about 24 with it.
+pub fn TimelineItem.icon(move b: TimelineItem, symbol: str) -> TimelineItem { TimelineItem { symbol: symbol.clone(), ..b } }
+
+/// The colour of this item once it is reached, and of the line under it.
+pub fn TimelineItem.color(move b: TimelineItem, hue: raikou.style.Hue) -> TimelineItem { TimelineItem { hue: .Some(hue), ..b } }
+
+pub struct Timeline {
+    pub items: Vec<TimelineItem>
+    /// Index of the last item reached. `.None` means none are.
+    pub active: Option<u64>
+    pub hue: raikou.style.Hue = .Primary
+    pub bullet: f32 = 20.0
+    pub line: f32 = 4.0
+    /// `.None` makes circles.
+    pub radius: Option<raikou.core.ControlSize> = .None
+}
+
+pub fn timeline(move items: Vec<TimelineItem>, active: Option<u64>) -> Timeline { Timeline { items: move items, active } }
+
+pub fn Timeline.color(move b: Timeline, hue: raikou.style.Hue) -> Timeline { Timeline { hue, ..b } }
+
+/// Width of the bullets, in points.
+pub fn Timeline.bullet(move b: Timeline, pt: f32) -> Timeline { Timeline { bullet: pt, ..b } }
+
+/// Width of the line, in points.
+pub fn Timeline.line(move b: Timeline, pt: f32) -> Timeline { Timeline { line: pt, ..b } }
+
+pub fn Timeline.radius(move b: Timeline, size: raikou.core.ControlSize) -> Timeline { Timeline { radius: .Some(size), ..b } }
+
+/// `body` is given an item's index, and draws what goes under its title.
+pub fn Timeline.build<M>(move b: Timeline, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>, u64| -> ()) {
+    let side = b.bullet
+    let root = v.open_col(key, ui.Box {})
+    for i in 0..b.items.len() {
+        let item = b.items[i]
+        let last = i + 1 == b.items.len()
+        let state = raikou.style.TimelineState {
+            reached: b.active is .Some(at) && i <= at, line_reached: b.active is .Some(at) && i < at, icon: !item.symbol.is_empty()
+        }
+        let look = raikou.style.timeline_recipe(t, item.hue ?? b.hue, side, b.line, b.radius, state)
+        let whole = v.open_stack("$i", ui.Box {})
+        if !last {
+            let under = v.open_row("under", ui.Box { h: .Fill, pad: ui.Insets { left: (side - b.line) / 2.0 } })
+            v.decorative()
+            v.rect("line", ui.Box { w: .Fixed(b.line), h: .Fill, style: v.style(look.line) })
+            v.end(move under)
+        }
+        // Mantine's space between the bullet and the words.
+        let gap = (side + b.line) * 1.5 - side
+        let row = v.open_row("row", ui.Box { gap, pad: ui.Insets { bottom: if last { 0.0 } else { raikou.core.ControlSize.Xl.spacing() } } })
+        let badge = v.open_stack("badge", ui.Box { w: .Fixed(side), h: .Fixed(side) })
+        if state.reached { v.text("state", "Done", v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) })) }
+        let bullet = v.open_row("bullet", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: v.style(look.bullet) })
+        v.decorative()
+        if state.icon { icon(item.symbol).points((side - b.line) * 0.6).ink(look.ink).build(mut v, "icon", t) }
+        v.end(move bullet)
+        v.end(move badge)
+        let words = v.open_col("words", ui.Box { gap: 5.0 })
+        if !item.title.is_empty() { v.text_box("title", item.title, .Fill, .Hug, v.style(look.title)) }
+        body(mut v, i)
+        v.end(move words)
+        v.end(move row)
+        v.end(move whole)
+    }
+    v.end(move root)
+}

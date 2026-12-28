@@ -559,6 +559,59 @@ test "the code shown for playground.box_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.breadcrumbs_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let trail: Vec<raikou.widgets.Crumb<Msg>> = [
+        raikou.widgets.crumb<Msg>("Home").on_click(.Open { page: 0 })
+        raikou.widgets.crumb<Msg>("Library").on_click(.Open { page: 1 })
+        raikou.widgets.crumb<Msg>("Breadcrumbs")
+    ]
+    raikou.widgets.breadcrumbs<Msg>(move trail)
+        .build(mut v, "trail", t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let trail: Vec<raikou.widgets.Crumb<Msg>> = [
+        raikou.widgets.crumb<Msg>("Home").on_click(.Open { page: 0 })
+        raikou.widgets.crumb<Msg>("Library").on_click(.Open { page: 1 })
+        raikou.widgets.crumb<Msg>("Breadcrumbs")
+    ]
+    raikou.widgets.breadcrumbs<Msg>(move trail)
+        .separator_icon("chevron.right")
+        .color(.Teal)
+        .size(.Sm)
+        .gap(.Lg)
+        .build(mut v, "trail", t)
+}
+
+
+test "the code shown for playground.breadcrumbs_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.button_panel
 
 priv struct Page {
@@ -1577,6 +1630,55 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 
 test "the code shown for playground.image_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.indicator_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg.clone(), mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.indicator()
+        .build(mut v, "indicator", t) { mut v =>
+            raikou.widgets.avatar("Ada Lovelace").size(.Lg).radius(.Sm).build(mut v, "avatar", t)
+        }
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.indicator()
+        .label("New")
+        .place(.BottomLeft)
+        .color(.Red)
+        .size(16.0)
+        .inset(4.0)
+        .ring()
+        .build(mut v, "indicator", t) { mut v =>
+            raikou.widgets.avatar("Ada Lovelace").size(.Lg).radius(.Sm).build(mut v, "avatar", t)
+        }
+}
+
+
+test "the code shown for playground.indicator_panel draws its preview" {
     assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
     let a = Page { s: State {}.changed(), shown: "preview" }
     let b = Page { s: State {}.changed(), shown: "changed" }
@@ -3184,6 +3286,63 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 
 test "the code shown for playground.theme_icon_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.timeline_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let items: Vec<raikou.widgets.TimelineItem> = [
+        raikou.widgets.timeline_item("New branch")
+        raikou.widgets.timeline_item("Commits")
+        raikou.widgets.timeline_item("Pull request")
+    ]
+    raikou.widgets.timeline(move items, .Some(1))
+        .build(mut v, "timeline", t) { mut v, i =>
+            raikou.widgets.label("Note ${i + 1}").muted().build(mut v, "note", t)
+        }
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let items: Vec<raikou.widgets.TimelineItem> = [
+        raikou.widgets.timeline_item("New branch")
+        raikou.widgets.timeline_item("Commits").icon("checkmark")
+        raikou.widgets.timeline_item("Pull request")
+    ]
+    raikou.widgets.timeline(move items, .Some(0))
+        .color(.Teal)
+        .bullet(26.0)
+        .line(2.0)
+        .radius(.Xs)
+        .build(mut v, "timeline", t) { mut v, i =>
+            raikou.widgets.label("Note ${i + 1}").muted().build(mut v, "note", t)
+        }
+}
+
+
+test "the code shown for playground.timeline_panel draws its preview" {
     assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
     let a = Page { s: State {}.changed(), shown: "preview" }
     let b = Page { s: State {}.changed(), shown: "changed" }

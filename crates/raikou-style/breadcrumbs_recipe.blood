@@ -1,0 +1,8 @@
+/// How the text of Breadcrumbs looks.
+namespace raikou.style
+
+/// The page the reader is on, which isn't a link, and the marks between pages.
+pub fn breadcrumbs_recipe(t: Theme, size: raikou.core.ControlSize) -> (ui.Style, ui.Style) {
+    let between = match t.scheme { .Light => Palette.gray().shade(7), .Dark => Palette.dark().shade(2) }
+    (text_style(t.text, size.font_size(), size.line_height(), ui.FACE_REGULAR), text_style(between, size.font_size(), size.line_height(), ui.FACE_REGULAR))
+}

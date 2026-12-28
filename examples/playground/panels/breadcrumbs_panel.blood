@@ -1,0 +1,67 @@
+namespace playground.breadcrumbs_panel
+
+@derive(Copy)
+pub struct State {
+    pub arrows: bool = false
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub gap: raikou.core.ControlSize = .Xs
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Open { page: u64 }
+    Arrows { on: bool }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Gap { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let trail: Vec<raikou.widgets.Crumb<Msg>> = [
+            raikou.widgets.crumb<Msg>("Home").on_click(.Open { page: 0 })
+            raikou.widgets.crumb<Msg>("Library").on_click(.Open { page: 1 })
+            raikou.widgets.crumb<Msg>("Breadcrumbs")
+        ]
+        let b = raikou.widgets.breadcrumbs<Msg>(move trail).color(s.hue).size(s.size).gap(s.gap)
+        if s.arrows { b = b.separator_icon("chevron.right") }
+        b.build(mut v, "trail", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Arrows between", s.arrows).on_change { on => .Arrows { on } }.build(mut v, "arrows", t)
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "gap", t, "Space between", s.gap) { value => Msg.Gap { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Open { .. } => {}
+            .Arrows { on } => s.arrows = on
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Gap { value } => s.gap = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let trail: Vec<raikou.widgets.Crumb<Msg>> = [")
+            .line("raikou.widgets.crumb<Msg>(\"Home\").on_click(.Open { page: 0 })")
+            .line("raikou.widgets.crumb<Msg>(\"Library\").on_click(.Open { page: 1 })")
+            .line("raikou.widgets.crumb<Msg>(\"Breadcrumbs\")")
+            .below("]").below("raikou.widgets.breadcrumbs<Msg>(move trail)")
+            .words(s.arrows, "separator_icon", "chevron.right")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(s.gap != .Xs, "gap", raikou.playground.size_name(s.gap))
+            .line(".build(mut v, \"trail\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { arrows: true, hue: .Teal, size: .Sm, gap: .Lg } }
+}

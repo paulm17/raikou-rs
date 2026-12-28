@@ -1,0 +1,107 @@
+/// Timeline, Indicator and Breadcrumbs.
+namespace raikou.widgets.timeline_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Go { page: u64 }, Press }
+
+@derive(Copy)
+priv struct App {
+    page: u64 = 9
+    presses: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 20.0, pad: ui.Insets.all(20.0) }) { mut v =>
+            let trail: Vec<raikou.widgets.Crumb<Msg>> = [
+                raikou.widgets.crumb<Msg>("Home").on_click(.Go { page: 0 }), raikou.widgets.crumb<Msg>("Library").on_click(.Go { page: 1 }), raikou.widgets.crumb<Msg>("Here")
+            ]
+            raikou.widgets.breadcrumbs<Msg>(move trail).build(mut v, "crumbs", t)
+            raikou.widgets.indicator().count(120).size(16.0).spoken("120 unread").build(mut v, "count", t) { mut v => raikou.widgets.button<Msg>("Inbox").on_click(.Press).build(mut v, "in", t) }
+            raikou.widgets.indicator().label("New").build(mut v, "label", t) { mut v => raikou.widgets.button<Msg>("Shop").build(mut v, "in", t) }
+            raikou.widgets.indicator().label("Gone").hidden(true).build(mut v, "hidden", t) { mut v => raikou.widgets.button<Msg>("Quiet").build(mut v, "in", t) }
+            let items: Vec<raikou.widgets.TimelineItem> = [raikou.widgets.timeline_item("First"), raikou.widgets.timeline_item("Second").icon("star"), raikou.widgets.timeline_item("Third")]
+            raikou.widgets.timeline(move items, .Some(1)).build(mut v, "line", t) { mut v, i => raikou.widgets.label("Note $i").build(mut v, "note", t) }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg { .Go { page } => s.page = page, .Press => s.presses += 1 }
+    }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 500.0, 700.0)
+    step(mut w, app)
+    step(mut w, app)
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "every page above opens, and the one shown is only text" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, id("crumbs").child("1"))
+    assert app.page == 1
+    click(mut w, mut app, id("crumbs").child("2"))
+    assert app.page == 1
+    assert w.rect_of(id("crumbs").child("mark0")).is_none() && w.rect_of(id("crumbs").child("mark2")).is_some()
+}
+
+test "an indicator doesn't change the size of what it is on, or block clicks" {
+    let app = App {}
+    let w = opened(app)
+    assert rect(w, id("count")) == rect(w, id("count").child("content").child("in"))
+    click(mut w, mut app, id("count"))
+    assert app.presses == 1
+}
+
+test "screen readers hear what a dot means, unless it is hidden" {
+    let w = opened(App {})
+    assert w.a11y.speak(id("count").child("whole")).contains("120 unread")
+    assert w.a11y.speak(id("label").child("whole")).contains("New")
+    assert w.rect_of(id("hidden").child("whole")).is_none()
+}
+
+test "large counts are cut short" {
+    assert raikou.widgets.indicator().count(99).label == "99"
+    assert raikou.widgets.indicator().count(100).label == "99+"
+    assert raikou.widgets.indicator().count(10, 9).label == "9+"
+}
+
+test "the line joins every bullet to the next, and stops at the last" {
+    let w = opened(App {})
+    let line = rect(w, id("line").child("0").child("under").child("line"))
+    let first = rect(w, id("line").child("0").child("row").child("badge"))
+    let next = rect(w, id("line").child("1").child("row").child("badge"))
+    assert line.y <= first.y && line.y + line.h >= next.y - 0.5
+    assert line.x + line.w / 2.0 == first.x + first.w / 2.0
+    assert w.rect_of(id("line").child("2").child("under")).is_none()
+}
+
+test "reached items say so" {
+    let w = opened(App {})
+    assert w.a11y.speak(id("line").child("1").child("row").child("badge").child("state")).contains("Done")
+    assert w.rect_of(id("line").child("2").child("row").child("badge").child("state")).is_none()
+}

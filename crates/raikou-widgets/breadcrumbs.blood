@@ -1,0 +1,59 @@
+/// Breadcrumbs: the pages above this one, as links in a line.
+namespace raikou.widgets
+
+pub struct Crumb<M> {
+    pub text: str
+    pub click: Option<M> = .None
+}
+
+/// Without `on_click` it is plain text, as the page the user is on should be.
+pub fn crumb<M>(text: str) -> Crumb<M> { Crumb { text: text.clone() } }
+
+pub fn Crumb.on_click<M>(move b: Crumb<M>, move msg: M) -> Crumb<M> { Crumb { click: .Some(move msg), ..b } }
+
+pub struct Breadcrumbs<M> {
+    pub crumbs: Vec<Crumb<M>>
+    pub separator: str = "/"
+    pub symbol: str = ""
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    pub gap: f32 = 10.0
+}
+
+pub fn breadcrumbs<M>(move crumbs: Vec<Crumb<M>>) -> Breadcrumbs<M> { Breadcrumbs { crumbs: move crumbs } }
+
+/// The text between crumbs. Starts as a slash.
+pub fn Breadcrumbs.separator<M>(move b: Breadcrumbs<M>, text: str) -> Breadcrumbs<M> { Breadcrumbs { separator: text.clone(), ..b } }
+
+/// An SF Symbol between crumbs, in place of text.
+pub fn Breadcrumbs.separator_icon<M>(move b: Breadcrumbs<M>, symbol: str) -> Breadcrumbs<M> { Breadcrumbs { symbol: symbol.clone(), ..b } }
+
+/// The colour of the links.
+pub fn Breadcrumbs.color<M>(move b: Breadcrumbs<M>, hue: raikou.style.Hue) -> Breadcrumbs<M> { Breadcrumbs { hue, ..b } }
+
+pub fn Breadcrumbs.size<M>(move b: Breadcrumbs<M>, size: raikou.core.ControlSize) -> Breadcrumbs<M> { Breadcrumbs { size, ..b } }
+
+/// Space on each side of a separator. Starts at `Xs`.
+pub fn Breadcrumbs.gap<M>(move b: Breadcrumbs<M>, size: raikou.core.ControlSize) -> Breadcrumbs<M> { Breadcrumbs { gap: size.spacing(), ..b } }
+
+pub fn Breadcrumbs.build<M: std.Clone>(move b: Breadcrumbs<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let (page, between) = raikou.style.breadcrumbs_recipe(t, b.size)
+    let page_st = v.style(page)
+    let between_st = v.style(between)
+    let ink = between.color ?? t.text_muted
+    let root = v.open_row(key, ui.Box { w: .Hug, h: .Hug, gap: b.gap, align: .Center })
+    for i in 0..b.crumbs.len() {
+        if i > 0 {
+            let mark = v.open_row("mark$i", ui.Box { w: .Hug, h: .Hug, align: .Center })
+            v.decorative()
+            if b.symbol.is_empty() { v.text("text", b.separator, between_st) }
+            else { icon(b.symbol).points(b.size.font_size() * 0.8).ink(ink).build(mut v, "icon", t) }
+            v.end(move mark)
+        }
+        match b.crumbs[i].click {
+            .Some(msg) => anchor<M>(b.crumbs[i].text).color(b.hue).size(b.size).on_click(msg.clone()).build(mut v, "$i", t)
+            .None => v.text("$i", b.crumbs[i].text, page_st)
+        }
+    }
+    v.end(move root)
+}

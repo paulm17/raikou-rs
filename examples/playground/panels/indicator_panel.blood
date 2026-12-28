@@ -1,0 +1,79 @@
+namespace playground.indicator_panel
+
+const PLACES: [(str, raikou.widgets.IndicatorPlace); 4] = [("TopLeft", .TopLeft), ("TopRight", .TopRight), ("BottomLeft", .BottomLeft), ("BottomRight", .BottomRight)]
+
+pub struct State {
+    pub label: str = ""
+    pub place: raikou.widgets.IndicatorPlace = .TopRight
+    pub hue: raikou.style.Hue = .Blue
+    pub size: f32 = 10.0
+    pub inset: f32 = 0.0
+    pub ring: bool = false
+    pub hidden: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Label { text: str }
+    Place { value: raikou.widgets.IndicatorPlace, id: ui.Id }
+    Color { value: raikou.style.Hue }
+    Size { value: f32 }
+    Inset { value: f32 }
+    Ring { on: bool }
+    Hidden { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.indicator().label(s.label).place(s.place).color(s.hue).size(s.size).inset(s.inset).hidden(s.hidden)
+        if s.ring { b = b.ring() }
+        b.build(mut v, "indicator", t) { mut v =>
+            raikou.widgets.avatar("Ada Lovelace").size(.Lg).radius(.Sm).build(mut v, "avatar", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.playground.choice_control(mut v, "place", t, "Place", PLACES, s.place) { value, id => Msg.Place { value, id } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.number_control(mut v, "size", t, "Size", s.size, raikou.playground.Range { min: 6.0, max: 30.0, step: 2.0 }) { value => Msg.Size { value } }
+        raikou.playground.number_control(mut v, "inset", t, "In from the edge", s.inset, raikou.playground.Range { min: 0.0, max: 10.0, step: 1.0 }) { value => Msg.Inset { value } }
+        raikou.widgets.switch<Msg>("Ring", s.ring).on_change { on => .Ring { on } }.build(mut v, "ring", t)
+        raikou.widgets.switch<Msg>("Hidden", s.hidden).on_change { on => .Hidden { on } }.build(mut v, "hidden", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Label { text } => s.label = text
+            .Place { value, id } => {
+                s.place = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Inset { value } => s.inset = value
+            .Ring { on } => s.ring = on
+            .Hidden { on } => s.hidden = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.indicator()")
+            .words(!s.label.is_empty(), "label", s.label)
+            .variant(s.place != .TopRight, "place", raikou.playground.name_of(PLACES, s.place))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .option(s.size != 10.0, "size", raikou.playground.number(s.size))
+            .option(s.inset != 0.0, "inset", raikou.playground.number(s.inset))
+            .option(s.ring, "ring", "")
+            .option(s.hidden, "hidden", "true")
+            .line(".build(mut v, \"indicator\", t) { mut v =>")
+            .line("    raikou.widgets.avatar(\"Ada Lovelace\").size(.Lg).radius(.Sm).build(mut v, \"avatar\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { label: "New", place: .BottomLeft, hue: .Red, size: 16.0, inset: 4.0, ring: true, hidden: false } }
+}

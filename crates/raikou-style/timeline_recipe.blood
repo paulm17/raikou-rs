@@ -1,0 +1,37 @@
+/// How a Timeline looks.
+namespace raikou.style
+
+@derive(Eq)
+pub struct TimelineLook {
+    pub bullet: ui.Style
+    pub line: ui.Style
+    pub title: ui.Style
+    /// Colour of an icon in the bullet.
+    pub ink: ui.Color
+}
+
+/// Whether the item, and the line under it, have been reached.
+@derive(Copy, Eq)
+pub struct TimelineState {
+    pub reached: bool = false
+    pub line_reached: bool = false
+    /// It has an icon, so the bullet is filled.
+    pub icon: bool = false
+}
+
+pub fn timeline_recipe(t: Theme, hue: Hue, bullet: f32, width: f32, radius: Option<raikou.core.ControlSize>, state: TimelineState) -> TimelineLook {
+    let tones = t.tones(hue)
+    let quiet = match t.scheme { .Light => Palette.gray().shade(3), .Dark => Palette.dark().shade(4) }
+    let edge = if state.reached { tones.filled } else { quiet }
+    let half = bullet / 2.0
+    TimelineLook {
+        bullet: ui.Style {
+            bg: .Some(if state.icon { edge } else if state.reached { ui.Color.from_rgb(0xffffff, 1.0) } else { t.bg })
+            border: .Some(edge), border_w: width
+            radius: match radius { .Some(r) => std.num.min<f32>(r.radius(), half), .None => half }
+        }
+        line: ui.Style { bg: .Some(if state.line_reached { tones.filled } else { quiet }) }
+        title: text_style(t.text, 16.0, 1.25, ui.FACE_MEDIUM)
+        ink: if state.reached { tones.on_filled } else { t.text }
+    }
+}

@@ -83,3 +83,35 @@ fn pill_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .on_change { option => .More { change: .Plan { option } } }.build(mut v, "plan chips", t)
     raikou.widgets.chip_group<Msg>(["Off", "Still off"], [0]).disabled(true).on_change { _option => .Clicked }.build(mut v, "off chips", t)
 }
+
+fn marker_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let places: [raikou.widgets.IndicatorPlace; 8] = [.TopLeft, .Top, .TopRight, .Left, .Right, .BottomLeft, .Bottom, .BottomRight]
+    raikou.widgets.group().gap(.Lg).build(mut v, "dots") { mut v =>
+        raikou.widgets.indicator().color(.Red).inset(5.0).ring().spoken("Online").build(mut v, "avatar", t) { mut v => raikou.widgets.avatar("Ada Lovelace").build(mut v, "in", t) }
+        raikou.widgets.indicator().count(3).size(16.0).build(mut v, "three", t) { mut v => raikou.widgets.button<Msg>("Inbox").variant(.Default).on_click(.Clicked).build(mut v, "in", t) }
+        raikou.widgets.indicator().count(250).size(16.0).color(.Red).place(.TopLeft).build(mut v, "many", t) { mut v => raikou.widgets.button<Msg>("Alerts").variant(.Default).on_click(.Clicked).build(mut v, "in", t) }
+    }
+    raikou.widgets.group().gap(.Lg).build(mut v, "places") { mut v =>
+        for i in 0..8 { raikou.widgets.indicator().color(.Teal).place(places[i]).build(mut v, "$i", t) { mut v => raikou.widgets.theme_icon("bell").variant(.Light).build(mut v, "in", t) } }
+    }
+}
+
+fn trail_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let trail: Vec<raikou.widgets.Crumb<Msg>> = [raikou.widgets.crumb<Msg>("Home").on_click(.Clicked), raikou.widgets.crumb<Msg>("Library").on_click(.Clicked), raikou.widgets.crumb<Msg>("Breadcrumbs")]
+    raikou.widgets.breadcrumbs<Msg>(move trail).build(mut v, "slashes", t)
+    let small: Vec<raikou.widgets.Crumb<Msg>> = [raikou.widgets.crumb<Msg>("Home").on_click(.Clicked), raikou.widgets.crumb<Msg>("Here")]
+    raikou.widgets.breadcrumbs<Msg>(move small).separator_icon("chevron.right").size(.Sm).color(.Teal).build(mut v, "arrows", t)
+}
+
+fn history_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let notes: [str; 4] = ["Made from main, two hours ago", "Pushed 23 commits", "Waiting for a review", "Then it ships"]
+    let plain: Vec<raikou.widgets.TimelineItem> = [raikou.widgets.timeline_item("New branch"), raikou.widgets.timeline_item("Commits"), raikou.widgets.timeline_item("Pull request"), raikou.widgets.timeline_item("Merge")]
+    let icons: Vec<raikou.widgets.TimelineItem> = [
+        raikou.widgets.timeline_item("New branch").icon("arrow.triangle.branch"), raikou.widgets.timeline_item("Commits").icon("checkmark").color(.Teal)
+        raikou.widgets.timeline_item("Pull request").icon("arrow.triangle.pull"), raikou.widgets.timeline_item("Merge").icon("bubble.left")
+    ]
+    raikou.widgets.simple_grid().cols(2).build(mut v, "timelines") { mut v =>
+        raikou.widgets.timeline(plain.clone(), .Some(1)).build(mut v, "plain", t) { mut v, i => raikou.widgets.label(notes[i]).size(.Sm).muted().build(mut v, "note", t) }
+        raikou.widgets.timeline(icons.clone(), .Some(2)).bullet(24.0).line(2.0).build(mut v, "icons", t) { mut v, i => raikou.widgets.label(notes[i]).size(.Sm).muted().build(mut v, "note", t) }
+    }
+}

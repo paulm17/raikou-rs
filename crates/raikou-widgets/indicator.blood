@@ -1,0 +1,93 @@
+/// Indicator: a dot or a count on the edge of something, such as unread messages on an Avatar.
+///
+/// The dot hangs over the edge. Anything around it that clips what is inside cuts it off, such as a
+/// ScrollArea, so leave a little room there.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum IndicatorPlace { TopLeft, Top, TopRight, Left, Right, BottomLeft, Bottom, BottomRight }
+
+pub struct Indicator {
+    pub label: str = ""
+    /// What a screen reader says after the content. Empty says the label.
+    pub spoken: str = ""
+    pub place: IndicatorPlace = .TopRight
+    /// Points in from the edge.
+    pub inset: f32 = 0.0
+    /// Height, and width without a label.
+    pub size: f32 = 10.0
+    pub hue: raikou.style.Hue = .Primary
+    /// `.None` is fully round.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub ring: bool = false
+    pub hidden: bool = false
+}
+
+pub fn indicator() -> Indicator { Indicator {} }
+
+/// Text in the dot, which grows to fit it. Set a `size` of 16 or more with it.
+pub fn Indicator.label(move b: Indicator, label: str) -> Indicator { Indicator { label: label.clone(), ..b } }
+
+/// A number in the dot. Above `most` it says, for example, "99+".
+pub fn Indicator.count(move b: Indicator, count: u64, most: u64 = 99) -> Indicator {
+    Indicator { label: if count > most { "$most+" } else { "$count" }, ..b }
+}
+
+/// Says what the dot means, such as "3 unread messages". Only screen readers show it.
+pub fn Indicator.spoken(move b: Indicator, words: str) -> Indicator { Indicator { spoken: words.clone(), ..b } }
+
+pub fn Indicator.place(move b: Indicator, place: IndicatorPlace) -> Indicator { Indicator { place, ..b } }
+
+/// Moves the dot in from the edge by this many points. Use it for content with round corners.
+pub fn Indicator.inset(move b: Indicator, pt: f32) -> Indicator { Indicator { inset: pt, ..b } }
+
+pub fn Indicator.size(move b: Indicator, pt: f32) -> Indicator { Indicator { size: pt, ..b } }
+
+pub fn Indicator.color(move b: Indicator, hue: raikou.style.Hue) -> Indicator { Indicator { hue, ..b } }
+
+pub fn Indicator.radius(move b: Indicator, size: raikou.core.ControlSize) -> Indicator { Indicator { radius: .Some(size), ..b } }
+
+/// A ring in the page's colour around the dot.
+pub fn Indicator.ring(move b: Indicator) -> Indicator { Indicator { ring: true, ..b } }
+
+/// Draws only the content.
+pub fn Indicator.hidden(move b: Indicator, hidden: bool) -> Indicator { Indicator { hidden, ..b } }
+
+/// `body` draws what the dot sits on.
+pub fn Indicator.build<M>(move b: Indicator, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let root = v.open_stack(key, ui.Box { w: .Hug, h: .Hug })
+    let content = v.open_row("content", ui.Box { w: .Hug, h: .Hug })
+    body(mut v)
+    v.end(move content)
+    if !b.hidden {
+        let words = if b.spoken.is_empty() { b.label } else { b.spoken }
+        if !words.is_empty() { whole_text(mut v, words) }
+        b.draw_dot(mut v, t)
+    }
+    v.end(move root)
+}
+
+priv fn Indicator.draw_dot<M>(b: Indicator, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let look = raikou.style.indicator_recipe(t, b.hue)
+    let edge = if b.ring { 2.0 } else { 0.0 }
+    let h = b.size + edge * 2.0
+    let w = if b.label.is_empty() { h } else { std.num.max<f32>(h, v.measure_text(b.label, look.font) + 10.0 + edge * 2.0) }
+    // -1 is the left or top edge, 0 the middle and 1 the right or bottom.
+    let (x, y): (f32, f32) = match b.place {
+        .TopLeft => (-1.0, -1.0), .Top => (0.0, -1.0), .TopRight => (1.0, -1.0)
+        .Left => (-1.0, 0.0), .Right => (1.0, 0.0)
+        .BottomLeft => (-1.0, 1.0), .Bottom => (0.0, 1.0), .BottomRight => (1.0, 1.0)
+    }
+    let at = ui.Rect { x: x * (w / 2.0 - b.inset), y: y * (h / 2.0 - b.inset), w, h }
+    let over = v.open_row("dot", ui.Box { h: .Fill })
+    v.decorative()
+    let radius = match b.radius { .Some(r) => std.num.min<f32>(r.radius(), h / 2.0), .None => h / 2.0 }
+    // `ui` can draw outside a box, but not place one there.
+    let _ = v.paint_rect(ui.PaintRect { at, fill: look.fill, radius, pin_x: pin(x), pin_y: pin(y), border_w: edge, border_color: look.ring })
+    if !b.label.is_empty() {
+        let _ = v.paint_text(b.label, ui.PaintText { at, color: look.ink, font: look.font, pin_x: pin(x), pin_y: pin(y), trim_cap: true })
+    }
+    v.end(move over)
+}
+
+priv fn pin(side: f32) -> ui.Pin { if side < 0.0 { .Start } else if side > 0.0 { .End } else { .Center } }
