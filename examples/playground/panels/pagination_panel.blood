@@ -1,0 +1,83 @@
+namespace playground.pagination_panel
+
+@derive(Copy)
+pub struct State {
+    pub total: f32 = 12.0
+    pub siblings: f32 = 1.0
+    pub boundaries: f32 = 1.0
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Md
+    pub arrows: bool = true
+    pub numbers: bool = true
+    pub disabled: bool = false
+    pub page: u64 = 6
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Total { value: f32 }
+    Siblings { value: f32 }
+    Boundaries { value: f32 }
+    Hue { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Arrows { on: bool }
+    Numbers { on: bool }
+    Disabled { on: bool }
+    Go { page: u64 }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.pagination(s.total.to_u64(), s.page)
+            .siblings(s.siblings.to_u64()).boundaries(s.boundaries.to_u64()).color(s.hue).size(s.size).radius(s.radius).arrows(s.arrows).numbers(s.numbers).disabled(s.disabled)
+            .build(mut v, "pages", t) { page => .Go { page } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "total", t, "Pages", s.total, raikou.playground.Range { min: 1.0, max: 30.0 }) { value => Msg.Total { value } }
+        raikou.playground.number_control(mut v, "siblings", t, "Siblings", s.siblings, raikou.playground.Range { min: 0.0, max: 3.0 }) { value => Msg.Siblings { value } }
+        raikou.playground.number_control(mut v, "boundaries", t, "Boundaries", s.boundaries, raikou.playground.Range { min: 0.0, max: 3.0 }) { value => Msg.Boundaries { value } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Arrows", s.arrows).on_change { on => .Arrows { on } }.build(mut v, "arrows", t)
+        raikou.widgets.switch<Msg>("Numbers", s.numbers).on_change { on => .Numbers { on } }.build(mut v, "numbers", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Total { value } => s.total = value
+            .Siblings { value } => s.siblings = value
+            .Boundaries { value } => s.boundaries = value
+            .Hue { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Arrows { on } => s.arrows = on
+            .Numbers { on } => s.numbers = on
+            .Disabled { on } => s.disabled = on
+            .Go { page } => s.page = page
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.pagination(${s.total.to_u64()}, s.page)")
+            .option(s.siblings != 1.0, "siblings", "${s.siblings.to_u64()}")
+            .option(s.boundaries != 1.0, "boundaries", "${s.boundaries.to_u64()}")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(!s.arrows, "arrows", "false")
+            .option(!s.numbers, "numbers", "false")
+            .option(s.disabled, "disabled", "true")
+            .line(".build(mut v, \"pages\", t) { page => .Go { page } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { total: 20.0, siblings: 2.0, boundaries: 2.0, hue: .Red, size: .Xl, radius: .Xl, arrows: false, numbers: false, disabled: true } }
+}

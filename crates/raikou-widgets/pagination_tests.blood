@@ -1,0 +1,103 @@
+namespace raikou.widgets.pagination_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Go { page: u64 } }
+
+@derive(Copy)
+priv struct App {
+    page: u64 = 5
+    disabled: bool = false
+    numbers: bool = true
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.pagination(10, s.page).disabled(s.disabled).numbers(s.numbers)
+                .build(mut v, "pages", raikou.style.Theme.light()) { page => .Go { page } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Go { page } => s.page = page } }
+}
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    w.invalidate()
+    let shell = ui.FakeShell {}
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 600.0, 200.0)
+    step(mut w, app)
+    w
+}
+
+priv fn button(key: str) -> ui.Id { ui.Id.root().child("root").child("pages").child(key) }
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, key: str) {
+    let .Some(r) = w.rect_of(button(key)) else { assert false; return }
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "page buttons and arrows go to their page" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "page6")
+    assert app.page == 6
+    click(mut w, mut app, "next")
+    assert app.page == 7
+    click(mut w, mut app, "previous")
+    click(mut w, mut app, "previous")
+    assert app.page == 5
+    click(mut w, mut app, "page10")
+    assert app.page == 10
+    // There is nothing after the last page.
+    click(mut w, mut app, "next")
+    assert app.page == 10
+}
+
+test "the keyboard reaches every button but the ones that do nothing" {
+    let app = App { page: 1 }
+    let w = opened(app)
+    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut w, app)
+    assert w.focused() == button("page1")
+    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut w, app)
+    w.input(mut app, .Key { key: .Enter, mods: ui.Mods {} })
+    step(mut w, app)
+    assert app.page == 2
+    assert w.focused() == button("page2")
+}
+
+test "a screen reader hears the page, the arrows and which page is current" {
+    let w = opened(App {})
+    assert w.a11y.speak(button("page5")) == "5, button, selected"
+    assert w.a11y.speak(button("page4")) == "4, button"
+    assert w.a11y.speak(button("next")) == "Next page, button"
+}
+
+test "a disabled one ignores clicks, and one without numbers keeps its arrows" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    click(mut w, mut app, "page6")
+    click(mut w, mut app, "next")
+    assert app.page == 5
+    let small = App { numbers: false }
+    let bare = opened(small)
+    assert bare.rect_of(button("page5")).is_none()
+    click(mut bare, mut small, "next")
+    assert small.page == 6
+}
+
+test "the arrows are square, and as large as the pages" {
+    let w = opened(App {})
+    for key in ["previous", "next", "page5"] {
+        let .Some(r) = w.rect_of(button(key)) else { assert false; return }
+        assert r.w == 32.0 && r.h == 32.0
+    }
+}

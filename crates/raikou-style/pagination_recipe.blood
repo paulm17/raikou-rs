@@ -1,0 +1,40 @@
+/// How the buttons of a Pagination look.
+namespace raikou.style
+
+@derive(Copy, Eq)
+pub struct PageState {
+    pub current: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub struct PageLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    pub ink: ui.Color
+}
+
+/// The current page is a filled button, and the others are Default ones. Mantine dims disabled ones.
+pub fn page_recipe(
+    t: Theme, hue: Hue, size: raikou.core.ControlSize, radius: Option<raikou.core.ControlSize>, state: PageState,
+) -> PageLook {
+    let look = button_recipe(t, if state.current { .Filled } else { .Default }, hue, size, radius, .Ready)
+    let bg = look.frame.bg
+    // The current page doesn't change under the pointer, because choosing it does nothing.
+    let still = state.current || state.disabled
+    PageLook {
+        frame: ui.Style {
+            hover_bg: if still { bg } else { look.frame.hover_bg }
+            pressed_bg: if still { bg } else { look.frame.pressed_bg }
+            opacity: if state.disabled { 0.4 } else { 1.0 }
+            ..look.frame
+        }
+        label: ui.Style { color: .Some(look.ink), font: ui.Font.sized(size.font_size(), ui.FACE_REGULAR), text_trim: .Cap }
+        ink: look.ink
+    }
+}
+
+/// Height of a page button, and its least width.
+pub fn page_button_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 22.0, .Sm => 26.0, .Md => 32.0, .Lg => 38.0, .Xl => 44.0 }
+}

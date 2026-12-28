@@ -1,0 +1,99 @@
+/// Pagination: buttons for the pages of a long list, with gaps where there are too many to show.
+///
+/// The app keeps the current page, counted from 1, and replaces it with the one it is sent.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Pagination {
+    pub total: u64
+    pub page: u64
+    pub siblings: u64 = 1
+    pub boundaries: u64 = 1
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub arrows: bool = true
+    pub numbers: bool = true
+    pub disabled: bool = false
+}
+
+/// `total` is the number of pages, and `page` the current one, counted from 1.
+pub fn pagination(total: u64, page: u64) -> Pagination { Pagination { total, page } }
+
+/// How many pages to show on each side of the current one.
+pub fn Pagination.siblings(b: Pagination, count: u64) -> Pagination { Pagination { siblings: count, ..b } }
+
+/// How many pages to show at each end.
+pub fn Pagination.boundaries(b: Pagination, count: u64) -> Pagination { Pagination { boundaries: count, ..b } }
+
+/// Colours the current page.
+pub fn Pagination.color(b: Pagination, hue: raikou.style.Hue) -> Pagination { Pagination { hue, ..b } }
+
+pub fn Pagination.size(b: Pagination, size: raikou.core.ControlSize) -> Pagination { Pagination { size, ..b } }
+
+pub fn Pagination.radius(b: Pagination, size: raikou.core.ControlSize) -> Pagination { Pagination { radius: .Some(size), ..b } }
+
+/// Whether there are buttons for the previous and next page.
+pub fn Pagination.arrows(b: Pagination, arrows: bool) -> Pagination { Pagination { arrows, ..b } }
+
+/// Whether there are buttons for the pages themselves. Without them, only previous and next are left.
+pub fn Pagination.numbers(b: Pagination, numbers: bool) -> Pagination { Pagination { numbers, ..b } }
+
+pub fn Pagination.disabled(b: Pagination, disabled: bool) -> Pagination { Pagination { disabled, ..b } }
+
+/// `on_change` is given the page to go to.
+pub fn Pagination.build<M>(b: Pagination, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |u64| -> M) {
+    let root = v.open_row(key, ui.Box { w: .Hug, gap: 8.0, align: .Center })
+    if b.arrows {
+        let end = b.page <= 1
+        page_button(b, mut v, "previous", t, .Arrow { symbol: "chevron.left", label: "Previous page" }, end, on_change(if end { 1 } else { b.page - 1 }))
+    }
+    if b.numbers {
+        let side = raikou.style.page_button_size(b.size)
+        let gap: u64 = 0
+        for place in raikou.core.page_range(b.total, b.page, b.siblings, b.boundaries) {
+            if place is .Some(n) { page_button(b, mut v, "page$n", t, .Number { n }, false, on_change(n)) }
+            else {
+                let dots = v.open_row("gap$gap", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center })
+                icon("ellipsis").points(side * 0.5).build(mut v, "dots", t)
+                v.end(move dots)
+                gap += 1
+            }
+        }
+    }
+    if b.arrows {
+        let end = b.page >= b.total
+        page_button(b, mut v, "next", t, .Arrow { symbol: "chevron.right", label: "Next page" }, end, on_change(if end { b.page } else { b.page + 1 }))
+    }
+    v.end(move root)
+}
+
+@derive(Eq)
+priv enum PageFace { Number { n: u64 }, Arrow { symbol: str, label: str } }
+
+priv fn page_button<M>(b: Pagination, mut v: ui.View<M>, key: str, t: raikou.style.Theme, face: PageFace, off: bool, move msg: M) {
+    let disabled = b.disabled || off
+    let current = face is .Number { n } && n == b.page
+    let look = raikou.style.page_recipe(t, b.hue, b.size, b.radius, raikou.style.PageState { current, disabled })
+    let side = raikou.style.page_button_size(b.size)
+    let frame = v.style(look.frame)
+    let root = v.open_row(key, ui.Box {
+        w: .Hug, min_w: side, h: .Fixed(side), align: .Center, justify: .Center, pad: ui.Insets.xy(side / 4.0, 0.0), style: frame
+    })
+    match face {
+        .Number { n } => v.text("label", "$n", v.style(look.label))
+        .Arrow { symbol, label } => {
+            // Too small to see, and behind the icon. It gives the button its spoken name.
+            let quiet = v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) })
+            // A fixed size, or the hidden words would widen the button.
+            let both = v.open_stack("face", ui.Box { w: .Fixed(side * 0.5), h: .Fixed(side * 0.5) })
+            v.text("label", label, quiet)
+            icon(symbol).points(side * 0.5).ink(look.ink).build(mut v, "icon", t)
+            v.end(move both)
+        }
+    }
+    v.end(move root)
+    v.on_click(move msg)
+    v.describe((if disabled { ui.DISABLED } else { 0 }) | (if current { ui.SELECTED } else { 0 }), "")
+}

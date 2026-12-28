@@ -124,6 +124,7 @@ priv fn structure(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.alert<Msg>("Message").title("Alert").icon("star").on_close(.Nothing).build(mut v, "alert", t)
     raikou.widgets.collapse(on).build(mut v, "collapse") { mut v => raikou.widgets.label("More").build(mut v, "in", t) }
     raikou.widgets.loading_overlay(false).build(mut v, "ready", t) { mut v => raikou.widgets.label("Ready").build(mut v, "in", t) }
+    raikou.widgets.pagination(9, 4).build(mut v, "pages", t) { _page => .Nothing }
     raikou.widgets.simple_grid().cols(2).build(mut v, "simple") { mut v => for i in 0..2 { raikou.widgets.label("Cell $i").build(mut v, "$i", t) } }
     raikou.widgets.grid([raikou.widgets.grid_cell(6)]).build(mut v, "grid") { mut v, _i => raikou.widgets.label("Half").build(mut v, "in", t) }
     raikou.widgets.scroll_area().height(.Fixed(20.0)).build(mut v, "scroll") { mut v => raikou.widgets.label("Row").build(mut v, "row", t) }

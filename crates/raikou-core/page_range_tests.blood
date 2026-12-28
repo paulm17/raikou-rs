@@ -1,0 +1,38 @@
+namespace raikou.core.page_range_tests
+
+/// The pages with spaces between, and dots for a gap.
+priv fn shown(total: u64, page: u64, siblings: u64 = 1, boundaries: u64 = 1) -> str {
+    let words: Vec<str> = []
+    for n in raikou.core.page_range(total, page, siblings, boundaries) {
+        words.push(match n { .Some(number) => "$number", .None => ".." })
+    }
+    std.text.join(words, " ")
+}
+
+test "few pages are all shown" {
+    assert shown(0, 1) == ""
+    assert shown(1, 1) == "1"
+    assert shown(7, 4) == "1 2 3 4 5 6 7"
+}
+
+test "many pages have gaps, as in Mantine" {
+    assert shown(10, 1) == "1 2 3 4 5 .. 10"
+    assert shown(10, 4) == "1 2 3 4 5 .. 10"
+    assert shown(10, 5) == "1 .. 4 5 6 .. 10"
+    assert shown(10, 6) == "1 .. 5 6 7 .. 10"
+    assert shown(10, 7) == "1 .. 6 7 8 9 10"
+    assert shown(10, 10) == "1 .. 6 7 8 9 10"
+    assert shown(20, 10, 2, 2) == "1 2 .. 8 9 10 11 12 .. 19 20"
+    assert shown(20, 10, 0, 0) == ".. 10 .."
+}
+
+test "the number of places never changes, and the current page is always shown" {
+    for siblings in 0..3 { for boundaries in 0..3 { for total in 1..30 {
+        let places = raikou.core.page_range(total, 1, siblings, boundaries).len()
+        for page in 1..total + 1 {
+            let range = raikou.core.page_range(total, page, siblings, boundaries)
+            assert range.len() == places
+            assert range.contains(.Some(page))
+        }
+    } } }
+}
