@@ -1,0 +1,60 @@
+/// What one page of a playground provides, and the card that shows it.
+namespace raikou.playground
+
+/// A component with settings to try. `M` is the panel's own message type.
+pub trait Panel<M> {
+    /// Draws exactly what `code` says, and nothing else.
+    fn preview(s: Self, mut v: ui.View<M>, t: raikou.style.Theme)
+    /// The settings, from top to bottom.
+    fn controls(s: Self, mut v: ui.View<M>, t: raikou.style.Theme)
+    /// Whatever opens over the window.
+    fn floats(s: Self, mut v: ui.View<M>, t: raikou.style.Theme)
+    fn on(mut s: Self, move msg: M, mut cmds: ui.Cmds<M>)
+    /// The Blood code that draws the preview with the current settings.
+    fn code(s: Self) -> str
+    /// Width the preview is given.
+    fn width(s: Self) -> raikou.core.Length
+    /// The same panel with every setting changed. Tests use it.
+    fn changed(s: Self) -> Self
+}
+
+const CONTROLS_W: f32 = 250.0
+const PREVIEW_H: f32 = 320.0
+
+/// Preview on the left, settings on the right. `wrap` turns the panel's messages into the app's.
+pub fn draw_panel<M, C, S: Panel<C>>(s: S, mut v: ui.View<M>, t: raikou.style.Theme, wrap: |move C| -> M) {
+    let line = v.style(ui.Style { bg: .Some(t.border_subtle) })
+    v.row("panel", ui.Box { min_h: PREVIEW_H }) { mut v =>
+        v.scope("own", { move msg => wrap(move msg) }) { mut v =>
+            v.col("area", ui.Box { h: .Fill, min_h: PREVIEW_H, align: .Center, justify: .Center, pad: ui.Insets.all(16.0) }) { mut v =>
+                v.col("preview", ui.Box { w: s.width().to_sizing(), align: .Start }) { mut v => s.preview(mut v, t) }
+            }
+            v.rect("line", ui.Box { w: .Fixed(1.0), h: .Fill, style: line })
+            v.col("controls", ui.Box { w: .Fixed(CONTROLS_W), h: .Fill, gap: 12.0, pad: ui.Insets.all(16.0) }) { mut v => s.controls(mut v, t) }
+        }
+    }
+}
+
+/// Draws what the panel has open. Call it last, directly inside `raikou.widgets.window_root`.
+pub fn draw_panel_floats<M, C, S: Panel<C>>(s: S, mut v: ui.View<M>, t: raikou.style.Theme, wrap: |move C| -> M) {
+    v.scope("panel floats", { move msg => wrap(move msg) }) { mut v => s.floats(mut v, t) }
+}
+
+/// Hands a message to its panel, and wraps whatever the panel sends in turn.
+///
+/// `ui.Cmds.scope` can't do this, because its block may not change the panel.
+pub fn tell_panel<M, C, S: Panel<C>>(mut s: S, move msg: C, mut cmds: ui.Cmds<M>, wrap: |move C| -> M) {
+    let own = ui.Cmds.new<C>()
+    s.on(move msg, mut own)
+    own.drain() { move effect =>
+        match move effect {
+            .Send { msg: sent } => cmds.send(wrap(move sent))
+            .After { delay_ns, msg: sent } => cmds.push(.After { delay_ns, msg: wrap(move sent) })
+            .Focus { key } => cmds.focus(key)
+            .Animate { key, prop, to, token } => cmds.animate(key, prop, to, token)
+            .Quit => cmds.quit()
+            .Fullscreen => cmds.fullscreen()
+            .Authority { change } => cmds.push(.Authority { change })
+        }
+    }
+}

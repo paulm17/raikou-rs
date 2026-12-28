@@ -1,0 +1,62 @@
+namespace playground.label_panel
+
+pub struct State {
+    pub text: str = "Raikou is a set of interface parts for Blood"
+    pub size: raikou.core.ControlSize = .Md
+    pub hue: Option<raikou.style.Hue> = .None
+    pub muted: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    SetText { text: str }
+    Size { value: raikou.core.ControlSize }
+    Color { value: Option<raikou.style.Hue> }
+    Muted { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.label(s.text)
+            .size(s.size)
+        if s.hue is .Some(hue) { b = b.color(hue) }
+        if s.muted { b = b.muted() }
+        b.build(mut v, "label", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Text", s.text).build(mut v, "text", t) { move text => .SetText { text } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.optional_color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.widgets.switch<Msg>("Muted", s.muted).on_change { on => .Muted { on } }.build(mut v, "muted", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .SetText { text } => s.text = text
+            .Size { value } => s.size = value
+            .Color { value } => {
+                s.hue = value
+                s.muted = false
+            }
+            .Muted { on } => {
+                s.muted = on
+                if on { s.hue = .None }
+            }
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.label(${raikou.playground.quoted(s.text)})")
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(s.hue.is_some(), "color", raikou.playground.hue_name(s.hue ?? .Blue))
+            .option(s.muted, "muted", "")
+            .line(".build(mut v, \"label\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { text: "Something else", size: .Lg, hue: .Some(.Teal) } }
+}

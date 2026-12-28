@@ -1,0 +1,15 @@
+/// Try every raikou component: change its settings and copy the code.
+Package {
+    name: "playground"
+    version: "0.1.0"
+    entry: "playground.main"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+        Dep { name: "raikou.core" }
+        Dep { name: "raikou.style" }
+        Dep { name: "raikou.system", allow_ffi: true }
+        Dep { name: "raikou.widgets" }
+        Dep { name: "raikou.playground" }
+    ]
+}

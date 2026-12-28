@@ -1,0 +1,170 @@
+namespace playground_tests
+
+priv struct App { state: playground.State = playground.State {} }
+
+impl ui.App<playground.Msg> for App {
+    fn draw(s: App, mut v: ui.View<playground.Msg>) { playground.draw(s.state, mut v) }
+    fn on(mut s: App, msg: playground.Msg, mut cmds: ui.Cmds<playground.Msg>) { playground.on(mut s.state, msg.clone(), mut cmds) }
+}
+
+priv fn step(mut w: ui.Scene<playground.Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<playground.Msg> {
+    let w = ui.Scene.open<playground.Msg>(2048, 1180.0, 1400.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    step(mut w, app)
+    w
+}
+
+priv fn press(mut w: ui.Scene<playground.Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    step(mut w, app)
+    step(mut w, app)
+}
+
+priv fn page(index: u64) -> App { App { state: playground.State { sidebar: raikou.playground.sidebar(index) } } }
+
+/// Where everything in the preview is, how it looks, and what is open.
+priv fn picture(w: ui.Scene<playground.Msg>) -> Vec<(ui.Id, ui.Rect, ui.Style)> {
+    let a = w.slab.shown
+    let area = ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own").child("area")
+    let .Some(from) = a.find(area) else { assert false; return [] }
+    let out: Vec<(ui.Id, ui.Rect, ui.Style)> = []
+    let controls = a.find(ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own").child("line")) ?? 0
+    for i in from..controls { out.push((a.id[i], a.laid[i], a.style[i])) }
+    out
+}
+
+test "every page opens, and shows its own code" {
+    let seen: Vec<str> = []
+    for i in 0..playground.PAGES.len() {
+        let app = page(i)
+        let w = opened(app)
+        assert w.slab.shown.id.len() > 30
+        let code = app.state.code()
+        assert code.contains("raikou.widgets.")
+        assert !seen.contains(code)
+        seen.push(code)
+    }
+    assert seen.len() == 28
+}
+
+/// Changes every setting of some pages with the keyboard alone. In four tests, so that they can run
+/// at the same time.
+priv fn try_settings(first_page: u64, end: u64) {
+    let own = ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own")
+    // Settings that changed nothing in the preview.
+    let same: Vec<str> = []
+    for i in first_page..end {
+        let tried: u64 = 0
+        let app = page(i)
+        let w = opened(app)
+        // Walk through every Tab stop once, and use the ones among the settings.
+        let first = ui.Id.none()
+        for _ in 0..90 {
+            press(mut w, mut app, .Tab)
+            let at = w.focused()
+            if first.is_none() { first = at } else if at == first { break }
+            if !inside(w, at, own.child("controls")) { continue }
+            // Choosing what is already chosen changes nothing.
+            if w.a11y.speak(at).contains(", selected") { continue }
+            let before_code = app.state.code()
+            let before = picture(w)
+            // One of these changes any kind of setting: a slider, a switch or swatch, a list, a field.
+            press(mut w, mut app, .Right)
+            if app.state.code() == before_code { press(mut w, mut app, .Left) }
+            if app.state.code() == before_code { press(mut w, mut app, .Space) }
+            if app.state.code() == before_code {
+                press(mut w, mut app, .Down)
+                press(mut w, mut app, .Enter)
+            }
+            if app.state.code() == before_code { w.input(mut app, .Commit { text: "x" }) }
+            step(mut w, app)
+            let setting = "${playground.PAGES[i].0}: ${w.a11y.speak(at)}"
+            if app.state.code() == before_code { dbg(setting.clone()) }
+            assert app.state.code() != before_code
+            if picture(w) == before && !unseen(setting) {
+                same.push(setting.clone())
+            }
+            // Back to the defaults, so that one setting can't hide the next.
+            app.state = page(i).state
+            step(mut w, app)
+            tried += 1
+        }
+        assert tried > 0
+    }
+    assert std.text.join(same, "; ") == ""
+}
+
+test "changing any setting changes the preview and the code: pages 1 to 7" { try_settings(0, 7) }
+
+test "changing any setting changes the preview and the code: pages 8 to 14" { try_settings(7, 14) }
+
+test "changing any setting changes the preview and the code: pages 15 to 21" { try_settings(14, 21) }
+
+test "changing any setting changes the preview and the code: pages 22 to 28" { try_settings(21, 28) }
+
+/// Settings whose effect a list of boxes and styles doesn't show.
+priv fn unseen(setting: str) -> bool {
+    // Seen only once it is open. The samples' tests open these.
+    for name in ["ContextMenu:", "Menu:", "Modal:", "Popover:", "Tooltip:"] { if setting.starts_with(name) { return true } }
+    // Drawn as lines on a canvas.
+    if setting.starts_with("LoadingIndicator:") || setting.contains("chevron rotation") || setting.contains("Indeterminate") { return true }
+    // The starting variant has no corners to round.
+    if setting.starts_with("Accordion: Radius") { return true }
+    // A placeholder shows only in an empty field, and this one has a number in it.
+    if setting.starts_with("StepInput: Placeholder") { return true }
+    // Already as round as they can be, so the next size looks the same.
+    for name in ["Badge: Radius", "ProgressBar: Radius", "Slider: Radius", "Switch: Radius"] { if setting.starts_with(name) { return true } }
+    false
+}
+
+test "a popover opens just below the button that was clicked" {
+    let app = page(13)
+    let w = opened(app)
+    let button = ui.Id.root().child("window").child("app").child("main").child("card").child("panel").child("own").child("area").child("preview").child("button")
+    let .Some(at) = w.slab.shown.find(button) else { assert false; return }
+    let r = w.slab.shown.presented[at]
+    w.input(mut app, .Move { x: r.x + 5.0, y: r.y + 5.0 })
+    w.input(mut app, .Down { x: r.x + 5.0, y: r.y + 5.0 })
+    step(mut w, app)
+    w.input(mut app, .Up { x: r.x + 5.0, y: r.y + 5.0 })
+    step(mut w, app)
+    assert app.state.popover.floats.is_open("about")
+    let panel = ui.Id.root().child("window").child("panel floats").child("popover about").child("spot").child("panel")
+    let .Some(ix) = w.slab.shown.find(panel) else { assert false; return }
+    let p = w.slab.shown.presented[ix]
+    assert p.y >= r.y + r.h
+    assert p.y < r.y + r.h + 20.0
+    assert (p.x + p.w / 2.0 - r.x - r.w / 2.0).abs() < 1.0
+}
+
+test "copying keeps the code for the clipboard, and shows a tick for a moment" {
+    let app = page(3)
+    playground.on(mut app.state, .Copy, mut ui.Cmds.new<playground.Msg>())
+    assert app.state.to_copy == app.state.code()
+    assert app.state.copied
+    playground.on(mut app.state, .CopyDone, mut ui.Cmds.new<playground.Msg>())
+    assert !app.state.copied
+}
+
+priv fn inside(w: ui.Scene<playground.Msg>, id: ui.Id, box: ui.Id) -> bool {
+    let a = w.slab.shown
+    let .Some(i) = a.find(id) else { return false }
+    let .Some(j) = a.find(box) else { return false }
+    let r = a.laid[i]
+    let b = a.laid[j]
+    r.x >= b.x && r.x + r.w <= b.x + b.w && r.y >= b.y && r.y + r.h <= b.y + b.h
+}
+
+test "the compiled samples are the code the panels show now" {
+    provide { std.sys.Host } {
+        let written = std.sys.Fs.read_text(playground.SAMPLES_FILE)?
+        assert written == playground.samples() // if not: blood run playground.write_samples.main
+    }
+}

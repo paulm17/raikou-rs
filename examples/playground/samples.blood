@@ -1,0 +1,39 @@
+/// Keeps `panel_samples_tests.blood` in step with the code the panels show.
+namespace playground
+
+pub const SAMPLES_FILE: str = "examples/playground/panel_samples_tests.blood"
+
+/// The whole of that file.
+pub fn samples() -> str {
+    let s = State {}
+    let out = "// Written by `blood run playground.write_samples.main`. Don't edit it by hand.\n"
+    out.push(raikou.playground.sample_tests("playground.accordion_panel", s.accordion, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.action_icon_panel", s.action_icon, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.badge_panel", s.badge, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.button_panel", s.button, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.checkbox_panel", s.checkbox, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.combobox_panel", s.combobox, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.context_menu_panel", s.context_menu, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.image_panel", s.image, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.label_panel", s.label, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.loading_indicator_panel", s.loading_indicator, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.menu_panel", s.menu, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.modal_panel", s.modal, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.paper_panel", s.paper, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.popover_panel", s.popover, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.progress_bar_panel", s.progress_bar, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.radio_panel", s.radio, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.scroll_area_panel", s.scroll_area, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.segmented_control_panel", s.segmented_control, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.select_panel", s.select, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.slider_panel", s.slider, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.step_input_panel", s.step_input, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.switch_panel", s.switch, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.table_panel", s.table, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.tabs_panel", s.tabs, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.text_input_panel", s.text_input, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.title_panel", s.title, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.tooltip_panel", s.tooltip, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.tree_panel", s.tree, raikou.playground.PanelKind {}))
+    out
+}

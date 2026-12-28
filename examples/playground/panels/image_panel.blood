@@ -1,0 +1,65 @@
+namespace playground.image_panel
+
+const FITS: [(str, raikou.core.Fit); 3] = [("Cover", .Cover), ("Contain", .Contain), ("Stretch", .Stretch)]
+
+@derive(Copy)
+pub struct State {
+    pub fit: raikou.core.Fit = .Cover
+    pub width: f32 = 240.0
+    pub height: f32 = 160.0
+    pub radius: raikou.core.ControlSize = .Md
+    /// The sample picture, once `main` has uploaded it.
+    pub picture: ui.ImageId = ui.ImageId.none()
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Fit { value: raikou.core.Fit, id: ui.Id }
+    Width { value: f32 }
+    Height { value: f32 }
+    Radius { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.image(s.picture, ui.Size { w: 480.0, h: 240.0 })
+            .fit(s.fit).width(s.width).height(s.height).radius(s.radius)
+        b.label("A white disc on a blend of blue and pink")
+            .build(mut v, "image")
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "fit", t, "Fit", FITS, s.fit) { value, id => Msg.Fit { value, id } }
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 80.0, max: 320.0, step: 10.0 }) { value => Msg.Width { value } }
+        raikou.playground.number_control(mut v, "height", t, "Height", s.height, raikou.playground.Range { min: 80.0, max: 280.0, step: 10.0 }) { value => Msg.Height { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Fit { value, id } => {
+                s.fit = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Width { value } => s.width = value
+            .Height { value } => s.height = value
+            .Radius { value } => s.radius = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.image(s.picture, ui.Size { w: 480.0, h: 240.0 })")
+            .variant(s.fit != .Cover, "fit", raikou.playground.name_of(FITS, s.fit))
+            .option(true, "width", raikou.playground.number(s.width))
+            .option(true, "height", raikou.playground.number(s.height))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .line(".label(\"A white disc on a blend of blue and pink\")")
+            .line(".build(mut v, \"image\")").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { fit: .Stretch, width: 120.0, height: 200.0, radius: .Xl } }
+}

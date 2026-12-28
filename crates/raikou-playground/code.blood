@@ -1,0 +1,131 @@
+/// Writes the Blood code a panel shows, and splits it into coloured pieces.
+namespace raikou.playground
+
+pub struct Code { text: str }
+
+/// Starts with the constructor, such as `raikou.widgets.button<Msg>("Save")`.
+pub fn code(start: str) -> Code { Code { text: start.clone() } }
+
+/// Adds `.name(value)` on a line of its own, if `shown`. Leave out settings that are the default.
+pub fn Code.option(move c: Code, shown: bool, name: str, value: str) -> Code {
+    if !shown { return c }
+    Code { text: "${c.text}\n    .$name($value)" }
+}
+
+/// Adds `.name(.Value)`.
+pub fn Code.variant(move c: Code, shown: bool, name: str, value: str) -> Code { c.option(shown, name, ".$value") }
+
+/// Adds `.name("words")`.
+pub fn Code.words(move c: Code, shown: bool, name: str, words: str) -> Code { c.option(shown, name, quoted(words)) }
+
+/// Adds `line` as it is, one step in.
+pub fn Code.line(move c: Code, line: str) -> Code { Code { text: "${c.text}\n    $line" } }
+
+/// Adds `line` as it is, level with the first.
+pub fn Code.below(move c: Code, line: str) -> Code { Code { text: "${c.text}\n$line" } }
+
+pub fn Code.done(move c: Code) -> str { c.text.clone() }
+
+/// `words` as a string in Blood code.
+pub fn quoted(words: str) -> str { "\"${words.replace("\\", "\\\\").replace("\"", "\\\"").replace("$$", "$$$$")}\"" }
+
+/// A whole number as an `f32` in Blood code.
+pub fn number(value: f32) -> str { "${value.round().to_i64()}.0" }
+
+@derive(Copy, Eq, Show)
+pub enum Ink { Plain, Keyword, Text, Value, Call, Comment }
+
+/// A piece of one line, from byte `start` up to `end`.
+@derive(Copy, Eq)
+pub struct Piece {
+    pub start: u64
+    pub end: u64
+    pub ink: Ink
+}
+
+const KEYWORDS: [str; 13] = ["let", "mut", "move", "for", "in", "if", "else", "match", "fn", "true", "false", "return", "pub"]
+
+/// Splits a line of Blood into coloured pieces. Spaces are left out.
+pub fn pieces(line: str) -> Vec<Piece> {
+    let out: Vec<Piece> = []
+    let i: u64 = 0
+    while i < line.len() {
+        let c = line.byte(i)
+        let start = i
+        if c == ' ' {
+            i += 1
+            continue
+        }
+        if line[i..line.len()].starts_with("//") {
+            out.push(Piece { start, end: line.len(), ink: .Comment })
+            return out
+        }
+        if c == '"' {
+            i += 1
+            while i < line.len() && line.byte(i) != '"' { i += if line.byte(i) == '\\' { 2 } else { 1 } }
+            i = if i < line.len() { i + 1 } else { line.len() }
+            out.push(Piece { start, end: i, ink: .Text })
+            continue
+        }
+        if !is_word(c) {
+            i += 1
+            while i < line.len() && !is_word(line.byte(i)) && line.byte(i) != ' ' && line.byte(i) != '"' && line.byte(i) != '.' { i += 1 }
+            out.push(Piece { start, end: i, ink: .Plain })
+            continue
+        }
+        while i < line.len() && is_word(line.byte(i)) { i += 1 }
+        let word = line[start..i]
+        let next: u8 = if i < line.len() { line.byte(i) } else { ' ' }
+        let ink: Ink = if (c >= '0' && c <= '9') || (c >= 'A' && c <= 'Z') { .Value } else if is_keyword(word) { .Keyword } else if next == '(' || next == '<' { .Call } else { .Plain }
+        out.push(Piece { start, end: i, ink })
+    }
+    out
+}
+
+/// Splits the pieces of a line into rows of at most `room` letters, never inside a piece. Rows after
+/// the first start `hang` letters in.
+fn wrap_pieces(line: str, found: Vec<Piece>, room: u64, hang: u64) -> Vec<Vec<Piece>> {
+    let rows: Vec<Vec<Piece>> = []
+    let row: Vec<Piece> = []
+    // Where in the line this row starts, and how far in it is drawn.
+    let from: u64 = 0
+    let inset: u64 = 0
+    for i in 0..found.len() {
+        let piece = found[i]
+        if !row.is_empty() && inset + piece.end - from > room {
+            // A dot goes with the name after it.
+            let next: Vec<Piece> = []
+            let last = row[row.len() - 1]
+            if row.len() > 1 && line[last.start..last.end] == "." {
+                row.truncate(row.len() - 1)
+                next.push(last)
+            }
+            from = if next.is_empty() { piece.start } else { last.start }
+            rows.push(std.mem.replace(mut row, move next))
+            inset = hang
+        }
+        row.push(piece)
+    }
+    rows.push(move row)
+    rows
+}
+
+priv fn is_keyword(word: str) -> bool {
+    for known in KEYWORDS { if known == word { return true } }
+    false
+}
+
+priv fn is_word(c: u8) -> bool { (c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '_' || c >= 128 }
+
+/// GitHub's colours, which Mantine's code blocks also use.
+fn Ink.color(ink: Ink, scheme: raikou.style.Scheme) -> ui.Color {
+    let (light, dark): (u32, u32) = match ink {
+        .Plain => (0x24292e, 0xe1e4e8)
+        .Keyword => (0xd73a49, 0xf97583)
+        .Text => (0x032f62, 0x9ecbff)
+        .Value => (0x005cc5, 0x79b8ff)
+        .Call => (0x6f42c1, 0xb392f0)
+        .Comment => (0x6a737d, 0x8b949e)
+    }
+    ui.Color.from_rgb(match scheme { .Light => light, .Dark => dark }, 1.0)
+}

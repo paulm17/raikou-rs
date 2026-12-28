@@ -1,0 +1,80 @@
+namespace playground.segmented_control_panel
+
+const VERTICALS: [(str, bool); 2] = [("Horizontal", false), ("Vertical", true)]
+
+@derive(Copy)
+pub struct State {
+    pub vertical: bool = false
+    pub full_width: bool = false
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Md
+    pub hue: Option<raikou.style.Hue> = .None
+    pub disabled: bool = false
+    pub picked: u64 = 0
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Picked { option: u64, id: ui.Id }
+    Vertical { value: bool, id: ui.Id }
+    FullWidth { on: bool }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Color { value: Option<raikou.style.Hue> }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.segmented_control("Library", ["Raikou", "Mantine", "Chakra"], s.picked)
+            .size(s.size).radius(s.radius).disabled(s.disabled)
+        if s.vertical { b = b.vertical() }
+        if s.full_width { b = b.width(.Fill) }
+        if s.hue is .Some(hue) { b = b.color(hue) }
+        b.build(mut v, "library", t) { option, id => .Picked { option, id } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "vertical", t, "Orientation", VERTICALS, s.vertical) { value, id => Msg.Vertical { value, id } }
+        raikou.widgets.switch<Msg>("Full width", s.full_width).on_change { on => .FullWidth { on } }.build(mut v, "full_width", t)
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.optional_color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Picked { option, id } => {
+                s.picked = option
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Vertical { value, id } => {
+                s.vertical = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .FullWidth { on } => s.full_width = on
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Color { value } => s.hue = value
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.segmented_control(\"Library\", [\"Raikou\", \"Mantine\", \"Chakra\"], s.picked)")
+            .option(s.vertical, "vertical", "")
+            .option(s.full_width, "width", ".Fill")
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .variant(s.hue.is_some(), "color", raikou.playground.hue_name(s.hue ?? .Blue))
+            .option(s.disabled, "disabled", "true")
+            .line(".build(mut v, \"library\", t) { option, id => .Picked { option, id } }").done()
+    }
+
+    fn width(s: State) -> raikou.core.Length { if s.full_width { .Fixed(400.0) } else { .Hug } }
+
+    fn changed(_s: State) -> State { State { vertical: true, full_width: true, size: .Lg, radius: .Xl, hue: .Some(.Teal), disabled: true } }
+}

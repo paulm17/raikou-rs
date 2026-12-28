@@ -1,0 +1,7 @@
+/// A small tool: run it from the repository's folder after changing what a panel's code says.
+/// If Blood refuses to run it because the old samples no longer compile, delete that file first.
+namespace playground.write_samples
+
+pub fn main() fails { std.sys.IoError } {
+    provide { std.sys.Host } { std.sys.write_text(playground.SAMPLES_FILE, playground.samples())? }
+}

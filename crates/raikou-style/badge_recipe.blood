@@ -55,7 +55,7 @@ pub fn badge_recipe(
             border: c.border
             gradient: c.gradient
             border_w: if c.border is .Some(_) { 1.0 } else { 0.0 }
-            radius: match radius { .Some(r) => r.radius(), .None => badge_height(size) / 2.0 }
+            radius: match radius { .Some(r) => std.num.min<f32>(r.radius(), badge_height(size) / 2.0), .None => badge_height(size) / 2.0 }
         }
         label: ui.Style {
             color: .Some(c.ink)

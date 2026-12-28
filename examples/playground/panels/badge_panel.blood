@@ -1,0 +1,64 @@
+namespace playground.badge_panel
+
+const VARIANTS: [(str, raikou.style.BadgeVariant); 7] = [("Filled", .Filled), ("Light", .Light), ("Outline", .Outline), ("Dot", .Dot), ("Transparent", .Transparent), ("Default", .Default), ("White", .White)]
+
+pub struct State {
+    pub variant: raikou.style.BadgeVariant = .Filled
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Xl
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("badge floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Variant { value: raikou.style.BadgeVariant }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.badge("Badge")
+            .variant(s.variant).color(s.hue).size(s.size).radius(s.radius)
+        b.build(mut v, "badge", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.list_control(mut v, "variant", t, s.floats, "Variant", VARIANTS, s.variant) { value => Msg.Variant { value } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Variant { value } => s.variant = value
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.badge(\"Badge\")")
+            .variant(s.variant != .Filled, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Xl, "radius", raikou.playground.size_name(s.radius))
+            .line(".build(mut v, \"badge\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { variant: .Dot, hue: .Teal, size: .Xl, radius: .Sm } }
+}

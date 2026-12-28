@@ -1,0 +1,110 @@
+/// Compares two drawings, to test that the code a panel shows draws the same as its preview.
+namespace raikou.playground
+
+/// Draws both, then presses Tab, Enter and Shift+F10 in both, so that whatever they open is
+/// compared as well. Returns the first difference, or nothing.
+pub fn difference<M: std.Clone, A: ui.App<M>>(move a: A, move b: A) -> str {
+    let one = ui.Scene.open<M>(1024, 900.0, 700.0)
+    let two = ui.Scene.open<M>(1024, 900.0, 700.0)
+    one.prefer(.Instant)
+    two.prefer(.Instant)
+    let keys: [(str, ui.KeyIn, bool); 4] = [("", .Escape, false), (" after Tab", .Tab, false), (" after Enter", .Enter, false), (" after Shift+F10", .F { n: 10 }, true)]
+    for i in 0..4 {
+        let (when, key, shift) = keys[i]
+        if i > 0 {
+            one.input(mut a, .Key { key, mods: ui.Mods { shift } })
+            two.input(mut b, .Key { key, mods: ui.Mods { shift } })
+        }
+        settle(mut one, a)
+        settle(mut two, b)
+        let found = first_difference(one, two)
+        if !found.is_empty() { return "$found$when" }
+    }
+    ""
+}
+
+priv fn settle<M: std.Clone, A: ui.App<M>>(mut w: ui.Scene<M>, app: A) {
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn first_difference<M>(one: ui.Scene<M>, two: ui.Scene<M>) -> str {
+    let a = one.slab.shown
+    let b = two.slab.shown
+    if a.id.len() < 2 { return "nothing was drawn" }
+    if a.id.len() != b.id.len() { return "${a.id.len()} parts against ${b.id.len()}" }
+    for i in 0..a.id.len() {
+        if a.id[i] != b.id[i] { return "part $i has another key" }
+        if a.laid[i] != b.laid[i] { return "part $i is somewhere else" }
+        if a.style[i] != b.style[i] { return "part $i looks different" }
+        if one.a11y.speak(a.id[i]) != two.a11y.speak(b.id[i]) { return "part $i is named differently" }
+    }
+    ""
+}
+
+const FRAME: [str; 19] = [
+    "",
+    "priv struct Page {",
+    "    s: State",
+    "    /// `preview`, `default` or `changed`.",
+    "    shown: str",
+    "}",
+    "",
+    "impl ui.App<Msg> for Page {",
+    "    fn draw(p: Page, mut v: ui.View<Msg>) {",
+    "        let t = raikou.style.Theme.light()",
+    "        raikou.widgets.window_root(mut v) { mut v =>",
+    "            if p.shown == \"preview\" {",
+    "                p.s.preview(mut v, t)",
+    "                p.s.floats(mut v, t)",
+    "            } else if p.shown == \"default\" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }",
+    "        }",
+    "    }",
+    "    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(MSG, mut cmds) }",
+    "}",
+]
+
+/// What `sample_tests` can't see for itself about a panel.
+@derive(Copy)
+pub struct PanelKind {
+    /// Its `State` has `floats`.
+    pub overlays: bool = false
+    /// Its `Msg` is `Copy`.
+    pub plain_messages: bool = false
+}
+
+/// Writes the tests for one panel: its code as functions for Blood to compile, and a comparison of
+/// each with the preview. `name` is the namespace that holds the panel's `State` and `Msg`.
+pub fn sample_tests<C, S: Panel<C>>(name: str, s: S, kind: PanelKind) -> str {
+    let out = "namespace $name\n"
+    for i in 0..FRAME.len() {
+        out.push(FRAME[i].replace("MSG", if kind.plain_messages { "msg" } else { "msg.clone()" }))
+        out.push("\n")
+    }
+    let changed = s.changed()
+    push_sample(mut out, "default", s.code(), kind.overlays)
+    push_sample(mut out, "changed", changed.code(), kind.overlays)
+    out.push("""
+
+
+test "the code shown for $name draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+""")
+    out.push("\n\n")
+    out
+}
+
+priv fn push_sample(mut out: str, name: str, code: str, overlays: bool) {
+    out.push("\npriv fn ${name}_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {\n")
+    let lines = code.lines()
+    for i in 0..lines.len() { out.push("    ${lines[i]}\n") }
+    if overlays { out.push("    s.floats.build(mut v, t)\n") }
+    out.push("}\n")
+}

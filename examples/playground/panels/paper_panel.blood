@@ -1,0 +1,61 @@
+namespace playground.paper_panel
+
+@derive(Copy)
+pub struct State {
+    pub shadow: raikou.core.ControlSize = .Xs
+    pub radius: raikou.core.ControlSize = .Md
+    pub pad: raikou.core.ControlSize = .Xl
+    pub border: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Shadow { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Pad { value: raikou.core.ControlSize }
+    Border { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.paper()
+            .shadow(s.shadow).radius(s.radius).pad(s.pad)
+        if s.border { b = b.border() }
+        b.build(mut v, "paper", t) { mut v =>
+            raikou.widgets.label("Paper is the simplest surface.").build(mut v, "words", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "shadow", t, "Shadow", s.shadow) { value => Msg.Shadow { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.size_control(mut v, "pad", t, "Padding", s.pad) { value => Msg.Pad { value } }
+        raikou.widgets.switch<Msg>("Border", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Shadow { value } => s.shadow = value
+            .Radius { value } => s.radius = value
+            .Pad { value } => s.pad = value
+            .Border { on } => s.border = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.paper()")
+            .variant(true, "shadow", raikou.playground.size_name(s.shadow))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .variant(true, "pad", raikou.playground.size_name(s.pad))
+            .option(s.border, "border", "")
+            .line(".build(mut v, \"paper\", t) { mut v =>")
+            .line("    raikou.widgets.label(\"Paper is the simplest surface.\").build(mut v, \"words\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
+
+    fn changed(_s: State) -> State { State { shadow: .Lg, radius: .Xl, pad: .Xs, border: true } }
+}

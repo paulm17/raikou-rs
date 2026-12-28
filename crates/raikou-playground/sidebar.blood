@@ -1,0 +1,90 @@
+/// The component tree and its search field.
+namespace raikou.playground
+
+/// The app keeps one. Read `page` for the component to show.
+pub struct Sidebar {
+    /// Index of the component that is showing.
+    pub page: u64 = 0
+    search: str = ""
+    /// The whole tree, and the tree of what was found. They are apart so that a search doesn't
+    /// change which folders were open before it.
+    all: raikou.widgets.TreeState = raikou.widgets.TreeState {}
+    found: raikou.widgets.TreeState = raikou.widgets.TreeState {}
+}
+
+@derive(Eq)
+pub enum SidebarChange {
+    Search { text: str }
+    Tree { state: raikou.widgets.TreeState }
+}
+
+/// Starts at a page, with its folder open.
+pub fn sidebar(page: u64) -> Sidebar {
+    let s = Sidebar { page }
+    s.reveal()
+    s
+}
+
+/// Each component is a folder followed by one row, so folder `i` is node `2 * i`.
+priv fn Sidebar.reveal(mut s: Sidebar) {
+    s.all.set_open(s.page * 2, true)
+    s.all.selected = .Some(s.page * 2 + 1)
+}
+
+/// Indices of the names that contain the searched words, whatever their case.
+pub fn Sidebar.matches(s: Sidebar, names: [str]) -> Vec<u64> {
+    let wanted = plain(s.search)
+    let out: Vec<u64> = []
+    for i in 0..names.len() { if plain(names[i]).contains(wanted) { out.push(i) } }
+    out
+}
+
+/// Small letters without spaces, so that "action icon" finds ActionIcon.
+priv fn plain(words: str) -> str { words.lower().replace(" ", "") }
+
+/// Call this with every `SidebarChange` the app is sent.
+pub fn Sidebar.apply(mut s: Sidebar, names: [str], move change: SidebarChange) {
+    match move change {
+        .Search { text } => {
+            s.search = text
+            let hits = s.matches(names)
+            s.found = raikou.widgets.TreeState {}
+            s.found.open_all(hits.len() * 2)
+            for i in 0..hits.len() { if hits[i] == s.page { s.found.selected = .Some(i * 2 + 1) } }
+            if s.search.is_empty() { s.reveal() }
+        }
+        .Tree { state } => {
+            let hits = s.matches(names)
+            if state.selected is .Some(node) && node % 2 == 1 && node / 2 < hits.len() { s.page = hits[node / 2] }
+            if s.search.is_empty() { s.all = state } else { s.found = state }
+        }
+    }
+}
+
+pub const SIDEBAR_W: f32 = 250.0
+
+/// Fills the height of the window. `send` wraps a change in the app's message.
+pub fn Sidebar.build<M>(s: Sidebar, mut v: ui.View<M>, key: str, t: raikou.style.Theme, names: [str], send: |move SidebarChange| -> M) {
+    let hits = s.matches(names)
+    let nodes: Vec<raikou.widgets.TreeNode> = Vec.with_capacity(hits.len() * 2)
+    for i in 0..hits.len() {
+        nodes.push(raikou.widgets.tree_node(names[hits[i]], 0).icon("square.grid.2x2").color(.Blue))
+        nodes.push(raikou.widgets.tree_node("Configurator", 1).icon("bookmark").color(.Teal))
+    }
+    let bg = match t.scheme { .Light => raikou.style.Palette.gray().shade(0), .Dark => raikou.style.Palette.dark().shade(8) }
+    let st = v.style(ui.Style { bg: .Some(bg) })
+    let line = v.style(ui.Style { bg: .Some(t.border_subtle) })
+    let height = v.vp().h - 36.0 - 12.0 * 3.0
+    v.row(key, ui.Box { w: .Fixed(SIDEBAR_W), h: .Fill, style: st }) { mut v =>
+        v.col("list", ui.Box { h: .Fill, gap: 12.0, pad: ui.Insets.all(12.0) }) { mut v =>
+            raikou.widgets.text_input<M>("Find components", s.search).hide_label().placeholder("Find components").left_icon("magnifyingglass")
+                .build(mut v, "search", t) { move text => send(.Search { text }) }
+            if hits.is_empty() { raikou.widgets.label("No components found").size(.Sm).muted().build(mut v, "none", t) }
+            else {
+                raikou.widgets.tree("Components").height(if height > 60.0 { height } else { 60.0 })
+                    .build(mut v, "tree", t, nodes, if s.search.is_empty() { s.all } else { s.found }) { move state => send(.Tree { state }) }
+            }
+        }
+        v.rect("line", ui.Box { w: .Fixed(1.0), h: .Fill, style: line })
+    }
+}

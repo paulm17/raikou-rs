@@ -1,0 +1,27 @@
+namespace playground
+
+/// Opens the playground. Returns `0` on a clean exit, `2` if no window could be opened.
+///
+/// It runs its own window loop, not `ui.app.run`, because the clipboard and the sample picture need the window.
+pub fn main() -> u8 {
+    provide { ui.WindowHost, raikou.system.Settings } {
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let motion = raikou.system.motion_pref()
+        let s = State { reduced_motion: motion != .Full }
+        let spec = ui.app.WindowSpec { motion, ..ui.app.WindowSpec.standard(1180.0, 800.0) }
+        while r.next(mut s, { _s, mut sh => sh.window_with(ui.app.MAIN, "Raikou playground", spec) }, { _w, s, mut v => draw(s, mut v) }, on) {
+            if !r.is_open(ui.app.MAIN) { return 2 }
+            if s.image.picture.is_none() {
+                let raw = ui.WindowHost.image(r.window_handle(ui.app.MAIN), 0, sample_picture(), PICTURE_W, PICTURE_H)
+                s.image.picture = ui.ImageId { raw: raw.to_u32() }
+                r.invalidate(ui.app.MAIN)
+            }
+            if !s.to_copy.is_empty() {
+                let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), s.to_copy)
+                s.to_copy = ""
+            }
+        }
+        0
+    }
+}

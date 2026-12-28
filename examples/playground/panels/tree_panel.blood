@@ -1,0 +1,81 @@
+namespace playground.tree_panel
+
+pub struct State {
+    pub icons: bool = true
+    pub colored: bool = true
+    pub row_height: f32 = 30.0
+    pub height: f32 = 240.0
+    pub files: raikou.widgets.TreeState = opened()
+}
+
+/// The first two folders start open.
+priv fn opened() -> raikou.widgets.TreeState {
+    let s = raikou.widgets.TreeState {}
+    s.open_all(2)
+    s
+}
+
+@derive(Eq)
+pub enum Msg {
+    Files { state: raikou.widgets.TreeState }
+    Icons { on: bool }
+    Colored { on: bool }
+    RowHeight { value: f32 }
+    Height { value: f32 }
+}
+
+const FILES: [(str, u64, str); 7] = [
+    ("crates", 0, "folder"), ("raikou-widgets", 1, "folder"), ("button.blood", 2, "doc"), ("tree.blood", 2, "doc"),
+    ("examples", 0, "folder"), ("gallery", 1, "folder"), ("README.md", 0, "doc"),
+]
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let files: Vec<raikou.widgets.TreeNode> = Vec.with_capacity(FILES.len())
+        for i in 0..FILES.len() {
+            let (name, depth, symbol) = FILES[i]
+            let node = raikou.widgets.tree_node(name, depth)
+            if s.icons { node = node.icon(symbol) }
+            if s.icons && s.colored { node = node.color(if symbol == "folder" { .Blue } else { .Teal }) }
+            files.push(move node)
+        }
+        raikou.widgets.tree("Files").height(s.height).row_height(s.row_height)
+            .build(mut v, "files", t, files, s.files) { move state => .Files { state } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Icons", s.icons).on_change { on => .Icons { on } }.build(mut v, "icons", t)
+        raikou.widgets.switch<Msg>("Colored icons", s.colored).disabled(!s.icons).on_change { on => .Colored { on } }.build(mut v, "colored", t)
+        raikou.playground.number_control(mut v, "row_height", t, "Row height", s.row_height, raikou.playground.Range { min: 24.0, max: 44.0, step: 2.0 }) { value => Msg.RowHeight { value } }
+        raikou.playground.number_control(mut v, "height", t, "Height", s.height, raikou.playground.Range { min: 120.0, max: 280.0, step: 10.0 }) { value => Msg.Height { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Files { state } => s.files = state
+            .Icons { on } => s.icons = on
+            .Colored { on } => s.colored = on
+            .RowHeight { value } => s.row_height = value
+            .Height { value } => s.height = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        let c = raikou.playground.code("let files: Vec<raikou.widgets.TreeNode> = [")
+        for i in 0..FILES.len() {
+            let (name, depth, symbol) = FILES[i]
+            let icon = if s.icons { ".icon(\"$symbol\")" } else { "" }
+            let color = if !s.icons || !s.colored { "" } else if symbol == "folder" { ".color(.Blue)" } else { ".color(.Teal)" }
+            c = c.line("raikou.widgets.tree_node(\"$name\", $depth)$icon$color")
+        }
+        c.below("]").below("raikou.widgets.tree(\"Files\")").option(true, "height", raikou.playground.number(s.height))
+            .option(s.row_height != 30.0, "row_height", raikou.playground.number(s.row_height))
+            .line(".build(mut v, \"files\", t, files, s.files) { move state => .Files { state } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
+
+    fn changed(_s: State) -> State { State { icons: true, colored: false, row_height: 40.0, height: 180.0 } }
+}

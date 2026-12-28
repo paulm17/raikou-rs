@@ -1,0 +1,83 @@
+/// The code under a preview, with buttons to fold and copy it.
+namespace raikou.playground
+
+pub struct CodePanel<M> {
+    code: str
+    width: f32
+    copied: bool = false
+    folded: bool = false
+    copy: M
+    fold: M
+}
+
+/// `width` is the space it gets, so that long lines wrap. `copy` is sent by the copy button, and `fold` by the one that hides all but the first lines.
+pub fn code_panel<M>(code: str, width: f32, move copy: M, move fold: M) -> CodePanel<M> { CodePanel { code: code.clone(), width, copy, fold } }
+
+/// Shows a tick on the copy button.
+pub fn CodePanel.copied<M>(move b: CodePanel<M>, copied: bool) -> CodePanel<M> { CodePanel { copied, ..b } }
+
+pub fn CodePanel.folded<M>(move b: CodePanel<M>, folded: bool) -> CodePanel<M> { CodePanel { folded, ..b } }
+
+const FOLDED_LINES: u64 = 3
+const TEXT_SIZE: f32 = 13.0
+const TEXT_PAD: f32 = 16.0
+const LINE_H: f32 = 22.0
+
+pub fn CodePanel.build<M: std.Clone>(move b: CodePanel<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let CodePanel { code, width, copied, folded, copy, fold } = move b
+    let (bg, tab) = match t.scheme {
+        .Light => (raikou.style.Palette.gray().shade(0), ui.Color.from_rgb(0xffffff, 1.0))
+        .Dark => (raikou.style.Palette.dark().shade(8), raikou.style.Palette.dark().shade(5))
+    }
+    let r = t.radius - 1.0
+    let st = v.style(ui.Style { bg: .Some(bg), radii: .Some(ui.CornerRadii { tl: 0.0, tr: 0.0, br: r, bl: r }) })
+    let tab_st = v.style(ui.Style { bg: .Some(tab), border: .Some(t.border), border_w: 1.0, radius: t.radius })
+    let name_st = v.style(ui.Style { color: .Some(t.text_bright), font: ui.Font.sized(12.0, ui.FACE_MONO) })
+    let lines = code.lines()
+    let room = ((width - TEXT_PAD * 2.0) / letter_width(mut v, ui.Font.sized(TEXT_SIZE, ui.FACE_MONO))).to_u64()
+    let count = if folded && lines.len() > FOLDED_LINES { FOLDED_LINES } else { lines.len() }
+    v.col(key, ui.Box { style: st }) { mut v =>
+        v.row("bar", ui.Box { align: .Center, gap: 4.0, pad: ui.Insets { left: 10.0, top: 12.0, right: 12.0, bottom: 0.0 } }) { mut v =>
+            v.row("file", ui.Box { w: .Hug, gap: 7.0, align: .Center, pad: ui.Insets.xy(9.0, 5.0), style: tab_st }) { mut v =>
+                raikou.widgets.icon("drop.fill").points(12.0).color(.Red).build(mut v, "icon", t)
+                v.text("name", "demo.blood", name_st)
+            }
+            v.spacer("space", .Fill, .Fixed { pt: 1.0 })
+            raikou.widgets.action_icon<M>(if folded { "chevron.down" } else { "chevron.up" }, if folded { "Show all code" } else { "Show less code" })
+                .variant(.Subtle).color(.Gray).on_click(move fold).build(mut v, "fold", t)
+            raikou.widgets.action_icon<M>(if copied { "checkmark" } else { "doc.on.doc" }, if copied { "Copied" } else { "Copy code" })
+                .variant(.Subtle).color(if copied { .Teal } else { .Gray }).on_click(move copy).build(mut v, "copy", t)
+        }
+        v.col("lines", ui.Box { pad: ui.Insets.xy(TEXT_PAD, 10.0) }) { mut v =>
+            for i in 0..count { code_line(mut v, "$i", lines[i], room, t) }
+        }
+    }
+}
+
+/// Every letter is equally wide, so each piece can be placed by counting letters.
+priv fn code_line<M>(mut v: ui.View<M>, key: str, line: str, room: u64, t: raikou.style.Theme) {
+    let font = ui.Font.sized(TEXT_SIZE, ui.FACE_MONO)
+    let letter = letter_width(mut v, font)
+    let found = pieces(line)
+    let hang = if found.is_empty() { 0 } else { found[0].start + 4 }
+    let rows = wrap_pieces(line, found, room, hang)
+    let root = v.open_col(key, ui.Box {})
+    for r in 0..rows.len() {
+        let row = v.open_row("$r", ui.Box { h: .Fixed(LINE_H), align: .Center })
+        v.decorative()
+        // Where in the line the next piece would start if there were no space before it.
+        let at = if r == 0 || rows[r].is_empty() { 0 } else { rows[r][0].start - hang }
+        for i in 0..rows[r].len() {
+            let piece = rows[r][i]
+            if piece.start > at { v.spacer("gap$i", .Fixed { pt: letter * (piece.start - at).to_f32() }, .Fixed { pt: 1.0 }) }
+            let st = v.style(ui.Style { color: .Some(piece.ink.color(t.scheme)), font })
+            v.text("$i", line[piece.start..piece.end], st)
+            at = piece.end
+        }
+        v.end(move row)
+    }
+    v.end(move root)
+    v.describe(0, line)
+}
+
+priv fn letter_width<M>(mut v: ui.View<M>, font: ui.Font) -> f32 { v.measure_text("mmmmmmmmmm", font) / 10.0 }

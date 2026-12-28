@@ -1,0 +1,89 @@
+namespace playground.popover_panel
+
+const SIDES: [(str, raikou.core.Side); 4] = [("Top", .Top), ("Bottom", .Bottom), ("Left", .Left), ("Right", .Right)]
+const ALIGNS: [(str, raikou.core.Align); 3] = [("Start", .Start), ("Center", .Center), ("End", .End)]
+
+pub struct State {
+    pub side: raikou.core.Side = .Bottom
+    pub align: raikou.core.Align = .Center
+    pub width: f32 = 260.0
+    pub radius: raikou.core.ControlSize = .Md
+    pub gap: raikou.core.ControlSize = .Xs
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("popover floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Side { value: raikou.core.Side }
+    Align { value: raikou.core.Align, id: ui.Id }
+    Width { value: f32 }
+    Radius { value: raikou.core.ControlSize }
+    Gap { value: raikou.core.ControlSize }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.button<Msg>("Open popover").build(mut v, "button", t)
+        raikou.widgets.trigger<Msg>().opens("about").attach(mut v, "button", s.floats)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.list_control(mut v, "side", t, s.floats, "Side", SIDES, s.side) { value => Msg.Side { value } }
+        raikou.playground.choice_control(mut v, "align", t, "Align", ALIGNS, s.align) { value, id => Msg.Align { value, id } }
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 160.0, max: 400.0, step: 10.0 }) { value => Msg.Width { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.popover("about")
+            .side(s.side).align(s.align).width(s.width).radius(s.radius).gap(s.gap)
+        b.build(mut v, t, s.floats) { mut v =>
+            raikou.widgets.label("This opens beside its button.").size(.Sm).build(mut v, "words", t)
+        }
+        s.floats.build(mut v, t)
+    }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Side { value } => s.side = value
+            .Align { value, id } => {
+                s.align = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Width { value } => s.width = value
+            .Radius { value } => s.radius = value
+            .Gap { value } => s.gap = value
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.button<Msg>(\"Open popover\").build(mut v, \"button\", t)")
+            .below("raikou.widgets.trigger<Msg>().opens(\"about\").attach(mut v, \"button\", s.floats)")
+            .below("// Directly inside window_root:")
+            .below("raikou.widgets.popover(\"about\")")
+            .variant(s.side != .Bottom, "side", raikou.playground.name_of(SIDES, s.side))
+            .variant(s.align != .Center, "align", raikou.playground.name_of(ALIGNS, s.align))
+            .option(s.width != 260.0, "width", raikou.playground.number(s.width))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .variant(s.gap != .Xs, "gap", raikou.playground.size_name(s.gap))
+            .line(".build(mut v, t, s.floats) { mut v =>")
+            .line("    raikou.widgets.label(\"This opens beside its button.\").size(.Sm).build(mut v, \"words\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State {
+        let next = State { side: .Right, align: .End, width: 320.0, radius: .Xl, gap: .Lg }
+        let cmds = ui.Cmds.new<Msg>()
+        next.floats.open("about", mut cmds)
+        next
+    }
+}

@@ -1,0 +1,55 @@
+/// Tests for the parts of the shell that don't need an app.
+namespace raikou.playground_tests
+
+const NAMES: [str; 4] = ["Accordion", "ActionIcon", "Button", "Tree"]
+
+test "searching shows the matching components, whatever the case or spaces" {
+    let s = raikou.playground.sidebar(2)
+    assert s.matches(NAMES).len() == 4
+    s.apply(NAMES, .Search { text: "action icon" })
+    assert s.matches(NAMES) == [1]
+    s.apply(NAMES, .Search { text: "ZZ" })
+    assert s.matches(NAMES).is_empty()
+}
+
+test "picking a search result opens it, and it stays open after the search" {
+    let s = raikou.playground.sidebar(2)
+    s.apply(NAMES, .Search { text: "tree" })
+    s.apply(NAMES, .Tree { state: raikou.widgets.TreeState { selected: .Some(1) } })
+    assert s.page == 3
+    s.apply(NAMES, .Search { text: "" })
+    assert s.page == 3
+    // A folder is not a page.
+    s.apply(NAMES, .Tree { state: raikou.widgets.TreeState { selected: .Some(0) } })
+    assert s.page == 3
+}
+
+test "code is built a line at a time, without the settings that aren't shown" {
+    let text = raikou.playground.code("make()").option(true, "wide", "").option(false, "tall", "").variant(true, "size", "Md")
+        .words(true, "label", "a \"b\" $$c").line(".build()").below("next()").done()
+    assert text == "make()\n    .wide()\n    .size(.Md)\n    .label(\"a \\\"b\\\" $$$$c\")\n    .build()\nnext()"
+}
+
+test "every letter of a line is in one piece, apart from the spaces" {
+    let line = "    raikou.widgets.button<Msg>(\"Say \\\"hi\\\"\").size(.Md) // done now"
+    let found = raikou.playground.pieces(line)
+    let joined = ""
+    for i in 0..found.len() { joined.push(line[found[i].start..found[i].end]) }
+    assert joined.replace(" ", "") == line.replace(" ", "")
+    assert found[found.len() - 1].ink == .Comment
+    assert found[4].ink == .Call
+}
+
+test "a long line is split between pieces" {
+    let line = "aaaa(bbbb, cccc, dddd)"
+    let rows = raikou.playground.wrap_pieces(line, raikou.playground.pieces(line), 12, 4)
+    assert rows.len() > 1
+    let count: u64 = 0
+    for i in 0..rows.len() {
+        count += rows[i].len()
+        let last = rows[i][rows[i].len() - 1]
+        let inset: u64 = if i == 0 { 0 } else { 4 }
+        assert last.end - rows[i][0].start + inset <= 12
+    }
+    assert count == raikou.playground.pieces(line).len()
+}

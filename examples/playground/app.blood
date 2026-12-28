@@ -1,0 +1,248 @@
+/// The playground app: one page for every component.
+namespace playground
+
+@derive(Copy, Eq)
+pub enum Page {
+    Accordion, ActionIcon, Badge, Button, Checkbox, Combobox, ContextMenu, Image, Label, LoadingIndicator
+    Menu, Modal, Paper, Popover, ProgressBar, Radio, ScrollArea, SegmentedControl, Select, Slider
+    StepInput, Switch, Table, Tabs, TextInput, Title, Tooltip, Tree
+}
+
+pub const PAGES: [(str, Page); 28] = [
+    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("Badge", .Badge), ("Button", .Button), ("Checkbox", .Checkbox),
+    ("Combobox", .Combobox), ("ContextMenu", .ContextMenu), ("Image", .Image), ("Label", .Label), ("LoadingIndicator", .LoadingIndicator),
+    ("Menu", .Menu), ("Modal", .Modal), ("Paper", .Paper), ("Popover", .Popover), ("ProgressBar", .ProgressBar),
+    ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("Slider", .Slider),
+    ("StepInput", .StepInput), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
+    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
+]
+
+@derive(Eq)
+pub enum Msg {
+    Sidebar { change: raikou.playground.SidebarChange }
+    SetDark { on: bool }
+    Copy
+    CopyDone
+    Fold
+    Accordion { msg: playground.accordion_panel.Msg }
+    ActionIcon { msg: playground.action_icon_panel.Msg }
+    Badge { msg: playground.badge_panel.Msg }
+    Button { msg: playground.button_panel.Msg }
+    Checkbox { msg: playground.checkbox_panel.Msg }
+    Combobox { msg: playground.combobox_panel.Msg }
+    ContextMenu { msg: playground.context_menu_panel.Msg }
+    Image { msg: playground.image_panel.Msg }
+    Label { msg: playground.label_panel.Msg }
+    LoadingIndicator { msg: playground.loading_indicator_panel.Msg }
+    Menu { msg: playground.menu_panel.Msg }
+    Modal { msg: playground.modal_panel.Msg }
+    Paper { msg: playground.paper_panel.Msg }
+    Popover { msg: playground.popover_panel.Msg }
+    ProgressBar { msg: playground.progress_bar_panel.Msg }
+    Radio { msg: playground.radio_panel.Msg }
+    ScrollArea { msg: playground.scroll_area_panel.Msg }
+    SegmentedControl { msg: playground.segmented_control_panel.Msg }
+    Select { msg: playground.select_panel.Msg }
+    Slider { msg: playground.slider_panel.Msg }
+    StepInput { msg: playground.step_input_panel.Msg }
+    Switch { msg: playground.switch_panel.Msg }
+    Table { msg: playground.table_panel.Msg }
+    Tabs { msg: playground.tabs_panel.Msg }
+    TextInput { msg: playground.text_input_panel.Msg }
+    Title { msg: playground.title_panel.Msg }
+    Tooltip { msg: playground.tooltip_panel.Msg }
+    Tree { msg: playground.tree_panel.Msg }
+}
+
+pub struct State {
+    pub sidebar: raikou.playground.Sidebar = raikou.playground.sidebar(0)
+    pub dark: bool = false
+    pub folded: bool = false
+    /// The code to put on the clipboard. `main` does that, because it needs the window.
+    pub to_copy: str = ""
+    pub copied: bool = false
+    pub reduced_motion: bool = false
+    pub accordion: playground.accordion_panel.State = playground.accordion_panel.State {}
+    pub action_icon: playground.action_icon_panel.State = playground.action_icon_panel.State {}
+    pub badge: playground.badge_panel.State = playground.badge_panel.State {}
+    pub button: playground.button_panel.State = playground.button_panel.State {}
+    pub checkbox: playground.checkbox_panel.State = playground.checkbox_panel.State {}
+    pub combobox: playground.combobox_panel.State = playground.combobox_panel.State {}
+    pub context_menu: playground.context_menu_panel.State = playground.context_menu_panel.State {}
+    pub image: playground.image_panel.State = playground.image_panel.State {}
+    pub label: playground.label_panel.State = playground.label_panel.State {}
+    pub loading_indicator: playground.loading_indicator_panel.State = playground.loading_indicator_panel.State {}
+    pub menu: playground.menu_panel.State = playground.menu_panel.State {}
+    pub modal: playground.modal_panel.State = playground.modal_panel.State {}
+    pub paper: playground.paper_panel.State = playground.paper_panel.State {}
+    pub popover: playground.popover_panel.State = playground.popover_panel.State {}
+    pub progress_bar: playground.progress_bar_panel.State = playground.progress_bar_panel.State {}
+    pub radio: playground.radio_panel.State = playground.radio_panel.State {}
+    pub scroll_area: playground.scroll_area_panel.State = playground.scroll_area_panel.State {}
+    pub segmented_control: playground.segmented_control_panel.State = playground.segmented_control_panel.State {}
+    pub select: playground.select_panel.State = playground.select_panel.State {}
+    pub slider: playground.slider_panel.State = playground.slider_panel.State {}
+    pub step_input: playground.step_input_panel.State = playground.step_input_panel.State {}
+    pub switch: playground.switch_panel.State = playground.switch_panel.State {}
+    pub table: playground.table_panel.State = playground.table_panel.State {}
+    pub tabs: playground.tabs_panel.State = playground.tabs_panel.State {}
+    pub text_input: playground.text_input_panel.State = playground.text_input_panel.State {}
+    pub title: playground.title_panel.State = playground.title_panel.State {}
+    pub tooltip: playground.tooltip_panel.State = playground.tooltip_panel.State {}
+    pub tree: playground.tree_panel.State = playground.tree_panel.State {}
+}
+
+pub fn State.page(s: State) -> Page { PAGES[s.sidebar.page].1 }
+
+pub fn names() -> Vec<str> {
+    let out: Vec<str> = Vec.with_capacity(PAGES.len())
+    for i in 0..PAGES.len() { out.push(PAGES[i].0.clone()) }
+    out
+}
+
+@derive(Copy, Eq)
+priv enum Part { Card, Floats }
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let plain = if s.dark { raikou.style.Theme.dark() } else { raikou.style.Theme.light() }
+    let t = raikou.style.Theme { reduced_motion: s.reduced_motion, ..plain }
+    // What the sidebar and the padding around the card leave.
+    let room = v.vp().w - raikou.playground.SIDEBAR_W - raikou.core.ControlSize.Xl.spacing() * 2.0 - 2.0
+    let page = v.style(ui.Style { bg: .Some(t.bg) })
+    let card = v.style(ui.Style { border: .Some(t.border_subtle), border_w: 1.0, radius: t.radius })
+    let line = v.style(ui.Style { bg: .Some(t.border_subtle) })
+    raikou.widgets.window_root(mut v) { mut v =>
+        v.row("app", ui.Box { h: .Fill, style: page }) { mut v =>
+            s.sidebar.build(mut v, "sidebar", t, names()) { move change => .Sidebar { change } }
+            raikou.widgets.scroll_area().height(.Fill).pad(.Xl).gap(.Lg).build(mut v, "main") { mut v =>
+                v.row("head", ui.Box { align: .Center }) { mut v =>
+                    raikou.widgets.title(PAGES[s.sidebar.page].0).level(.H2).build(mut v, "title", t)
+                    v.spacer("space", .Fill, .Fixed { pt: 1.0 })
+                    raikou.widgets.switch<Msg>("Dark", s.dark).on_change { on => .SetDark { on } }.build(mut v, "dark", t)
+                }
+                v.col("card", ui.Box { style: card, pad: ui.Insets.all(1.0) }) { mut v =>
+                    draw_page(s, mut v, t, .Card)
+                    v.rect("line", ui.Box { h: .Fixed(1.0), style: line })
+                    raikou.playground.code_panel<Msg>(s.code(), room, .Copy, .Fold).copied(s.copied).folded(s.folded).build(mut v, "code", t)
+                }
+            }
+        }
+        draw_page(s, mut v, t, .Floats)
+    }
+}
+
+priv fn show<C, S: raikou.playground.Panel<C>>(panel: S, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Part, wrap: |move C| -> Msg) {
+    match part {
+        .Card => raikou.playground.draw_panel(panel, mut v, t, wrap)
+        .Floats => raikou.playground.draw_panel_floats(panel, mut v, t, wrap)
+    }
+}
+
+priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Part) {
+    match s.page() {
+        .Accordion => show(s.accordion, mut v, t, part, { move msg => .Accordion { msg } })
+        .ActionIcon => show(s.action_icon, mut v, t, part, { move msg => .ActionIcon { msg } })
+        .Badge => show(s.badge, mut v, t, part, { move msg => .Badge { msg } })
+        .Button => show(s.button, mut v, t, part, { move msg => .Button { msg } })
+        .Checkbox => show(s.checkbox, mut v, t, part, { move msg => .Checkbox { msg } })
+        .Combobox => show(s.combobox, mut v, t, part, { move msg => .Combobox { msg } })
+        .ContextMenu => show(s.context_menu, mut v, t, part, { move msg => .ContextMenu { msg } })
+        .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
+        .Label => show(s.label, mut v, t, part, { move msg => .Label { msg } })
+        .LoadingIndicator => show(s.loading_indicator, mut v, t, part, { move msg => .LoadingIndicator { msg } })
+        .Menu => show(s.menu, mut v, t, part, { move msg => .Menu { msg } })
+        .Modal => show(s.modal, mut v, t, part, { move msg => .Modal { msg } })
+        .Paper => show(s.paper, mut v, t, part, { move msg => .Paper { msg } })
+        .Popover => show(s.popover, mut v, t, part, { move msg => .Popover { msg } })
+        .ProgressBar => show(s.progress_bar, mut v, t, part, { move msg => .ProgressBar { msg } })
+        .Radio => show(s.radio, mut v, t, part, { move msg => .Radio { msg } })
+        .ScrollArea => show(s.scroll_area, mut v, t, part, { move msg => .ScrollArea { msg } })
+        .SegmentedControl => show(s.segmented_control, mut v, t, part, { move msg => .SegmentedControl { msg } })
+        .Select => show(s.select, mut v, t, part, { move msg => .Select { msg } })
+        .Slider => show(s.slider, mut v, t, part, { move msg => .Slider { msg } })
+        .StepInput => show(s.step_input, mut v, t, part, { move msg => .StepInput { msg } })
+        .Switch => show(s.switch, mut v, t, part, { move msg => .Switch { msg } })
+        .Table => show(s.table, mut v, t, part, { move msg => .Table { msg } })
+        .Tabs => show(s.tabs, mut v, t, part, { move msg => .Tabs { msg } })
+        .TextInput => show(s.text_input, mut v, t, part, { move msg => .TextInput { msg } })
+        .Title => show(s.title, mut v, t, part, { move msg => .Title { msg } })
+        .Tooltip => show(s.tooltip, mut v, t, part, { move msg => .Tooltip { msg } })
+        .Tree => show(s.tree, mut v, t, part, { move msg => .Tree { msg } })
+    }
+}
+
+/// The code for what is showing.
+pub fn State.code(s: State) -> str {
+    match s.page() {
+        .Accordion => s.accordion.code()
+        .ActionIcon => s.action_icon.code()
+        .Badge => s.badge.code()
+        .Button => s.button.code()
+        .Checkbox => s.checkbox.code()
+        .Combobox => s.combobox.code()
+        .ContextMenu => s.context_menu.code()
+        .Image => s.image.code()
+        .Label => s.label.code()
+        .LoadingIndicator => s.loading_indicator.code()
+        .Menu => s.menu.code()
+        .Modal => s.modal.code()
+        .Paper => s.paper.code()
+        .Popover => s.popover.code()
+        .ProgressBar => s.progress_bar.code()
+        .Radio => s.radio.code()
+        .ScrollArea => s.scroll_area.code()
+        .SegmentedControl => s.segmented_control.code()
+        .Select => s.select.code()
+        .Slider => s.slider.code()
+        .StepInput => s.step_input.code()
+        .Switch => s.switch.code()
+        .Table => s.table.code()
+        .Tabs => s.tabs.code()
+        .TextInput => s.text_input.code()
+        .Title => s.title.code()
+        .Tooltip => s.tooltip.code()
+        .Tree => s.tree.code()
+    }
+}
+
+pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
+    match move event {
+        .Sidebar { change } => s.sidebar.apply(names(), change)
+        .SetDark { on } => s.dark = on
+        .Copy => {
+            s.to_copy = s.code()
+            s.copied = true
+            cmds.after(std.time.millis(1500), .CopyDone)
+        }
+        .CopyDone => s.copied = false
+        .Fold => s.folded = !s.folded
+        .Accordion { msg } => raikou.playground.tell_panel(mut s.accordion, msg, mut cmds, { move msg => .Accordion { msg } })
+        .ActionIcon { msg } => raikou.playground.tell_panel(mut s.action_icon, msg, mut cmds, { move msg => .ActionIcon { msg } })
+        .Badge { msg } => raikou.playground.tell_panel(mut s.badge, msg, mut cmds, { move msg => .Badge { msg } })
+        .Button { msg } => raikou.playground.tell_panel(mut s.button, msg, mut cmds, { move msg => .Button { msg } })
+        .Checkbox { msg } => raikou.playground.tell_panel(mut s.checkbox, msg, mut cmds, { move msg => .Checkbox { msg } })
+        .Combobox { msg } => raikou.playground.tell_panel(mut s.combobox, msg, mut cmds, { move msg => .Combobox { msg } })
+        .ContextMenu { msg } => raikou.playground.tell_panel(mut s.context_menu, msg, mut cmds, { move msg => .ContextMenu { msg } })
+        .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
+        .Label { msg } => raikou.playground.tell_panel(mut s.label, msg, mut cmds, { move msg => .Label { msg } })
+        .LoadingIndicator { msg } => raikou.playground.tell_panel(mut s.loading_indicator, msg, mut cmds, { move msg => .LoadingIndicator { msg } })
+        .Menu { msg } => raikou.playground.tell_panel(mut s.menu, msg, mut cmds, { move msg => .Menu { msg } })
+        .Modal { msg } => raikou.playground.tell_panel(mut s.modal, msg, mut cmds, { move msg => .Modal { msg } })
+        .Paper { msg } => raikou.playground.tell_panel(mut s.paper, msg, mut cmds, { move msg => .Paper { msg } })
+        .Popover { msg } => raikou.playground.tell_panel(mut s.popover, msg, mut cmds, { move msg => .Popover { msg } })
+        .ProgressBar { msg } => raikou.playground.tell_panel(mut s.progress_bar, msg, mut cmds, { move msg => .ProgressBar { msg } })
+        .Radio { msg } => raikou.playground.tell_panel(mut s.radio, msg, mut cmds, { move msg => .Radio { msg } })
+        .ScrollArea { msg } => raikou.playground.tell_panel(mut s.scroll_area, msg, mut cmds, { move msg => .ScrollArea { msg } })
+        .SegmentedControl { msg } => raikou.playground.tell_panel(mut s.segmented_control, msg, mut cmds, { move msg => .SegmentedControl { msg } })
+        .Select { msg } => raikou.playground.tell_panel(mut s.select, msg, mut cmds, { move msg => .Select { msg } })
+        .Slider { msg } => raikou.playground.tell_panel(mut s.slider, msg, mut cmds, { move msg => .Slider { msg } })
+        .StepInput { msg } => raikou.playground.tell_panel(mut s.step_input, msg, mut cmds, { move msg => .StepInput { msg } })
+        .Switch { msg } => raikou.playground.tell_panel(mut s.switch, msg, mut cmds, { move msg => .Switch { msg } })
+        .Table { msg } => raikou.playground.tell_panel(mut s.table, msg, mut cmds, { move msg => .Table { msg } })
+        .Tabs { msg } => raikou.playground.tell_panel(mut s.tabs, msg, mut cmds, { move msg => .Tabs { msg } })
+        .TextInput { msg } => raikou.playground.tell_panel(mut s.text_input, msg, mut cmds, { move msg => .TextInput { msg } })
+        .Title { msg } => raikou.playground.tell_panel(mut s.title, msg, mut cmds, { move msg => .Title { msg } })
+        .Tooltip { msg } => raikou.playground.tell_panel(mut s.tooltip, msg, mut cmds, { move msg => .Tooltip { msg } })
+        .Tree { msg } => raikou.playground.tell_panel(mut s.tree, msg, mut cmds, { move msg => .Tree { msg } })
+    }
+}

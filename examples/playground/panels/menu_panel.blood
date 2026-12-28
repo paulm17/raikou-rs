@@ -1,0 +1,105 @@
+namespace playground.menu_panel
+
+pub struct State {
+    pub icons: bool = true
+    pub shortcuts: bool = false
+    pub submenu: bool = false
+    pub danger: bool = true
+    pub archived: bool = false
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("menu floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Picked
+    Icons { on: bool }
+    Shortcuts { on: bool }
+    Submenu { on: bool }
+    Danger { on: bool }
+    Archived { on: bool }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+/// What the button opens.
+priv fn State.items(s: State) -> Vec<raikou.widgets.MenuItem<Msg>> {
+    let rename = raikou.widgets.menu_item<Msg>("Rename").on_click(.Picked)
+    let copy = raikou.widgets.menu_item<Msg>("Duplicate").on_click(.Picked)
+    let share = raikou.widgets.menu_item<Msg>("Share")
+    let archive = raikou.widgets.menu_item<Msg>("Archive").on_click(.Picked)
+    let delete = raikou.widgets.menu_item<Msg>("Delete").on_click(.Picked)
+    if s.icons {
+        rename = rename.icon("pencil")
+        copy = copy.icon("doc.on.doc")
+        archive = archive.icon("archivebox")
+        delete = delete.icon("trash")
+    }
+    if s.shortcuts {
+        rename = rename.shortcut("⌘R")
+        copy = copy.shortcut("⌘D")
+    }
+    if s.submenu { share = share.submenu([raikou.widgets.menu_item<Msg>("Mail").on_click(.Picked), raikou.widgets.menu_item<Msg>("Messages").on_click(.Picked)]) }
+    else { share = share.on_click(.Picked) }
+    if s.archived { archive = archive.disabled(true) }
+    if s.danger { delete = delete.danger() }
+    [move rename, move copy, move share, move archive, raikou.widgets.menu_divider<Msg>(), move delete]
+}
+
+/// The code for one item.
+priv fn State.item(s: State, name: str, symbol: str, more: str) -> str {
+    let icon = if s.icons && !symbol.is_empty() { ".icon(\"$symbol\")" } else { "" }
+    "    raikou.widgets.menu_item<Msg>(\"$name\")$icon$more"
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.button<Msg>("Open menu").build(mut v, "button", t)
+        raikou.widgets.trigger<Msg>().menu(s.items()).attach(mut v, "button", s.floats)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Icons", s.icons).on_change { on => .Icons { on } }.build(mut v, "icons", t)
+        raikou.widgets.switch<Msg>("Shortcuts", s.shortcuts).on_change { on => .Shortcuts { on } }.build(mut v, "shortcuts", t)
+        raikou.widgets.switch<Msg>("Submenu", s.submenu).on_change { on => .Submenu { on } }.build(mut v, "submenu", t)
+        raikou.widgets.switch<Msg>("Disable Archive", s.archived).on_change { on => .Archived { on } }.build(mut v, "archived", t)
+        raikou.widgets.switch<Msg>("Delete in red", s.danger).on_change { on => .Danger { on } }.build(mut v, "danger", t)
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Picked => {}
+            .Icons { on } => s.icons = on
+            .Shortcuts { on } => s.shortcuts = on
+            .Submenu { on } => s.submenu = on
+            .Danger { on } => s.danger = on
+            .Archived { on } => s.archived = on
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        let click = ".on_click(.Picked)"
+        let c = raikou.playground.code("raikou.widgets.button<Msg>(\"Open menu\").build(mut v, \"button\", t)")
+            .below("raikou.widgets.trigger<Msg>()").line(".menu([")
+            .line(s.item("Rename", "pencil", "${if s.shortcuts { ".shortcut(\"⌘R\")" } else { "" }}$click"))
+            .line(s.item("Duplicate", "doc.on.doc", "${if s.shortcuts { ".shortcut(\"⌘D\")" } else { "" }}$click"))
+        if s.submenu {
+            c = c.line("    raikou.widgets.menu_item<Msg>(\"Share\").submenu([")
+                .line("        raikou.widgets.menu_item<Msg>(\"Mail\").on_click(.Picked), raikou.widgets.menu_item<Msg>(\"Messages\").on_click(.Picked)")
+                .line("    ])")
+        } else { c = c.line(s.item("Share", "", click)) }
+        c.line(s.item("Archive", "archivebox", "${if s.archived { ".disabled(true)" } else { "" }}$click"))
+            .line("    raikou.widgets.menu_divider<Msg>()")
+            .line(s.item("Delete", "trash", "${if s.danger { ".danger()" } else { "" }}$click"))
+            .line("])").line(".attach(mut v, \"button\", s.floats)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { icons: false, shortcuts: true, submenu: true, danger: false, archived: true } }
+}

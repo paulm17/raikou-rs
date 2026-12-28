@@ -1,0 +1,88 @@
+namespace playground.tabs_panel
+
+const VARIANTS: [(str, raikou.style.TabsVariant); 3] = [("Default", .Default), ("Outline", .Outline), ("Pills", .Pills)]
+const VERTICALS: [(str, bool); 2] = [("Horizontal", false), ("Vertical", true)]
+
+@derive(Copy)
+pub struct State {
+    pub hue: raikou.style.Hue = .Blue
+    pub variant: raikou.style.TabsVariant = .Default
+    pub radius: raikou.core.ControlSize = .Md
+    pub vertical: bool = false
+    pub grow: bool = false
+    pub active: u64 = 0
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Show { active: u64, id: ui.Id }
+    Color { value: raikou.style.Hue }
+    Variant { value: raikou.style.TabsVariant, id: ui.Id }
+    Radius { value: raikou.core.ControlSize }
+    Vertical { value: bool, id: ui.Id }
+    Grow { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let items: Vec<raikou.widgets.Tab> = [
+            raikou.widgets.tab("Gallery").icon("photo")
+            raikou.widgets.tab("Messages").icon("bubble.left")
+            raikou.widgets.tab("Settings").icon("gearshape")
+        ]
+        let b = raikou.widgets.tabs(move items, s.active)
+            .color(s.hue).variant(s.variant).radius(s.radius)
+        if s.vertical { b = b.vertical() }
+        if s.grow { b = b.grow() }
+        b.build(mut v, "tabs", t) { active, id => .Show { active, id } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.choice_control(mut v, "vertical", t, "Orientation", VERTICALS, s.vertical) { value, id => Msg.Vertical { value, id } }
+        raikou.widgets.switch<Msg>("Grow", s.grow).on_change { on => .Grow { on } }.build(mut v, "grow", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Show { active, id } => {
+                s.active = active
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Color { value } => s.hue = value
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Radius { value } => s.radius = value
+            .Vertical { value, id } => {
+                s.vertical = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Grow { on } => s.grow = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let items: Vec<raikou.widgets.Tab> = [")
+            .below("    raikou.widgets.tab(\"Gallery\").icon(\"photo\")")
+            .below("    raikou.widgets.tab(\"Messages\").icon(\"bubble.left\")")
+            .below("    raikou.widgets.tab(\"Settings\").icon(\"gearshape\")")
+            .below("]")
+            .below("raikou.widgets.tabs(move items, s.active)")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.variant != .Default, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .option(s.vertical, "vertical", "")
+            .option(s.grow, "grow", "")
+            .line(".build(mut v, \"tabs\", t) { active, id => .Show { active, id } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { hue: .Teal, variant: .Pills, radius: .Xl, vertical: true, grow: true } }
+}

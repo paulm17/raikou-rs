@@ -1,0 +1,19 @@
+/// InputLabel: the label above a control that draws none of its own, such as a Slider.
+namespace raikou.widgets
+
+pub struct InputLabel {
+    pub text: str
+    pub size: raikou.core.ControlSize = .Sm
+}
+
+/// Give the control the same label, since a screen reader skips this one.
+pub fn input_label(text: str) -> InputLabel { InputLabel { text: text.clone() } }
+
+/// Sets the text size, to match the control's.
+pub fn InputLabel.size(move b: InputLabel, size: raikou.core.ControlSize) -> InputLabel { InputLabel { size, ..b } }
+
+pub fn InputLabel.build<M>(move b: InputLabel, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let st = v.style(raikou.style.field_recipe(t, .Default, b.size, .None, raikou.style.FieldState {}).label)
+    v.text(key, b.text, st)
+    v.decorative()
+}

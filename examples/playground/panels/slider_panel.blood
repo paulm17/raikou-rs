@@ -1,0 +1,65 @@
+namespace playground.slider_panel
+
+@derive(Copy)
+pub struct State {
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Xl
+    pub marks: bool = false
+    pub disabled: bool = false
+    pub value: f32 = 40.0
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Moved { value: f32 }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Marks { on: bool }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.slider<Msg>("Volume", s.value)
+            .color(s.hue).size(s.size).radius(s.radius).disabled(s.disabled)
+        if s.marks { b = b.marks([0.0, 25.0, 50.0, 75.0, 100.0]) }
+        b.build(mut v, "volume", t) { value => .Moved { value } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Marks", s.marks).on_change { on => .Marks { on } }.build(mut v, "marks", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Moved { value } => s.value = value
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Marks { on } => s.marks = on
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.slider<Msg>(\"Volume\", s.value)")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .variant(s.radius != .Xl, "radius", raikou.playground.size_name(s.radius))
+            .option(s.marks, "marks", "[0.0, 25.0, 50.0, 75.0, 100.0]")
+            .option(s.disabled, "disabled", "true")
+            .line(".build(mut v, \"volume\", t) { value => .Moved { value } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(400.0) }
+
+    fn changed(_s: State) -> State { State { hue: .Teal, size: .Lg, radius: .Xs, marks: true, disabled: true } }
+}

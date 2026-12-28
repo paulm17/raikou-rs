@@ -1,0 +1,61 @@
+namespace playground.progress_bar_panel
+
+@derive(Copy)
+pub struct State {
+    pub hue: raikou.style.Hue = .Blue
+    pub radius: raikou.core.ControlSize = .Md
+    pub size: raikou.core.ControlSize = .Md
+    pub value: f32 = 50.0
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Color { value: raikou.style.Hue }
+    Radius { value: raikou.core.ControlSize }
+    Size { value: raikou.core.ControlSize }
+    Value { value: f32 }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.progress_bar(s.value / 100.0)
+            .color(s.hue).radius(s.radius).size(s.size)
+        b.build(mut v, "progress", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.number_control(mut v, "value", t, "Value", s.value, raikou.playground.Range { min: 0.0, max: 100.0, step: 10.0 }) { value => Msg.Value { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Color { value } => s.hue = value
+            .Radius { value } => s.radius = value
+            .Size { value } => s.size = value
+            .Value { value } => s.value = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.progress_bar(${fraction(s.value)})")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .line(".build(mut v, \"progress\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(400.0) }
+
+    fn changed(_s: State) -> State { State { hue: .Teal, radius: .Xl, size: .Lg, value: 80.0 } }
+}
+
+/// A percentage as a number from 0 to 1.
+priv fn fraction(percent: f32) -> str {
+    let tenths = (percent / 10.0).round().to_u64()
+    if tenths == 10 { "1.0" } else { "0.$tenths" }
+}

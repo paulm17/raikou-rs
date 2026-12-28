@@ -8,6 +8,8 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| Code in the playground can be copied but not selected | Playground | M9 |
+| Slider marks have no labels | Slider | M9-pre |
 | Accordion panels open at once: `ui` can't say how tall a panel will be before drawing it | Accordion | M8 |
 | VoiceOver calls radio buttons, pictures and progress bars groups, and sliders buttons | Radio, Icon, Image, ProgressBar, LoadingIndicator, Slider | M8 |
 | Some small text has less contrast than accessibility guidelines ask for, as in Mantine | Filled buttons, muted and error text | M8 |
@@ -342,6 +344,32 @@ Commit `M9-pre: Pieces the playground needs`
 - One option can't be disabled by itself, only the whole control.
 - Every option is a stop for the Tab key, as with Tabs.
 - Slider marks have no labels under them.
+
+## M9: Playground
+
+Commit `M9: Playground`
+
+Run it with `blood run playground.main`.
+
+**Added**
+- `crates/raikou-playground`, a shell any app can use: a component tree with search, a card with a preview and its settings, and a code panel with colours, folding and copying.
+- `examples/playground`, with a page for each of 28 components: the 21 of the old playground without TextArea, then Paper, Title, ActionIcon, Badge, Tooltip, Modal and SegmentedControl.
+- A light and dark switch.
+- InputLabel, for controls that draw no label of their own, and `messages` on Select. Both came from building the shell.
+
+**Checked**
+- Each page's code is compiled with the default settings and with nearly all of them changed at once. Both must draw exactly what the preview draws, also after opening whatever it opens.
+- Every setting on every page was changed with the keyboard alone. The code changed each time, and so did the preview.
+- All 28 pages rendered and looked over, half in light and half in dark.
+- Check, lint and the layer check clean.
+
+**Issues**
+- **Copying to the real clipboard hasn't been tried.** The tests stop at the text handed to Blood.
+- The settings test can't see lines drawn on a canvas, or that a corner is already as round as it can be. The exceptions are listed in `playground_tests.blood`.
+- Selecting code with the mouse isn't possible, because `ui` text can't be selected. Use the copy button.
+- The card doesn't stack on a narrow window as Mantine's does.
+- After changing what a page's code says, run `blood run playground.write_samples.main`. A test fails until you do.
+- Pages have only a configurator. More demos per component can be added later.
 
 ## Checking a milestone
 

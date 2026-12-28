@@ -1,0 +1,24 @@
+namespace playground
+
+pub const PICTURE_W: u64 = 480
+pub const PICTURE_H: u64 = 240
+
+/// The Image page's picture as RGBA bytes: a colour blend with a white disc in the middle.
+pub fn sample_picture() -> Vec<u8> {
+    let out: Vec<u8> = Vec.with_capacity(PICTURE_W * PICTURE_H * 4)
+    for y in 0..PICTURE_H {
+        for x in 0..PICTURE_W {
+            let dx = x.to_f32() - 239.5
+            let dy = y.to_f32() - 119.5
+            if dx * dx + dy * dy < 6400.0 {
+                for _ in 0..4 { out.push(255) }
+            } else {
+                out.push((34 + x * 2 / 5).to_u8())
+                out.push(120)
+                out.push((230 - y * 2 / 5).to_u8())
+                out.push(255)
+            }
+        }
+    }
+    out
+}

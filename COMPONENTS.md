@@ -122,4 +122,4 @@ raikou.widgets.window_root(mut v) { mut v =>
 - **Recipe:** the right theme colours for each variant and state.
 - **Widget:** messages from the mouse and the keyboard, nothing sent when disabled, the size, and what a screen reader is told (`w.a11y.node(id)`).
 
-Then add it to `examples/gallery/gallery.blood` and look at it in both themes.
+Then add it to `examples/gallery/gallery.blood` and look at it in both themes. Give it a page in `examples/playground/panels` too, listed in `app.blood` and `samples.blood`.

@@ -1,0 +1,100 @@
+namespace playground.checkbox_panel
+
+const LABEL_LEFTS: [(str, bool); 2] = [("Right", false), ("Left", true)]
+const VARIANTS: [(str, raikou.style.ChoiceVariant); 3] = [("Filled", .Filled), ("Outline", .Outline), ("Light", .Light)]
+
+pub struct State {
+    pub label_left: bool = false
+    pub label: str = "I agree to sell my privacy"
+    pub description: str = ""
+    pub error: str = ""
+    pub hue: raikou.style.Hue = .Blue
+    pub variant: raikou.style.ChoiceVariant = .Filled
+    pub radius: raikou.core.ControlSize = .Md
+    pub size: raikou.core.ControlSize = .Sm
+    pub disabled: bool = false
+    pub indeterminate: bool = false
+    pub checked: bool = true
+}
+
+@derive(Eq)
+pub enum Msg {
+    Toggled { checked: bool }
+    LabelLeft { value: bool, id: ui.Id }
+    Label { text: str }
+    Description { text: str }
+    Error { text: str }
+    Color { value: raikou.style.Hue }
+    Variant { value: raikou.style.ChoiceVariant, id: ui.Id }
+    Radius { value: raikou.core.ControlSize }
+    Size { value: raikou.core.ControlSize }
+    Disabled { on: bool }
+    Indeterminate { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.checkbox<Msg>(s.label, s.checked)
+            .description(s.description).error(s.error).color(s.hue).variant(s.variant).radius(s.radius)
+            .size(s.size).disabled(s.disabled).indeterminate(s.indeterminate)
+        if s.label_left { b = b.label_left() }
+        b.on_change { checked => .Toggled { checked } }
+            .build(mut v, "checkbox", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "label_left", t, "Label position", LABEL_LEFTS, s.label_left) { value, id => Msg.LabelLeft { value, id } }
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.widgets.text_input<Msg>("Description", s.description).build(mut v, "description", t) { move text => .Description { text } }
+        raikou.widgets.text_input<Msg>("Error", s.error).build(mut v, "error", t) { move text => .Error { text } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.switch<Msg>("Indeterminate", s.indeterminate).on_change { on => .Indeterminate { on } }.build(mut v, "indeterminate", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Toggled { checked } => s.checked = checked
+            .LabelLeft { value, id } => {
+                s.label_left = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Label { text } => s.label = text
+            .Description { text } => s.description = text
+            .Error { text } => s.error = text
+            .Color { value } => s.hue = value
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Radius { value } => s.radius = value
+            .Size { value } => s.size = value
+            .Disabled { on } => s.disabled = on
+            .Indeterminate { on } => s.indeterminate = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.checkbox<Msg>(${raikou.playground.quoted(s.label)}, s.checked)")
+            .option(s.label_left, "label_left", "")
+            .words(!s.description.is_empty(), "description", s.description)
+            .words(!s.error.is_empty(), "error", s.error)
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.variant != .Filled, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .option(s.disabled, "disabled", "true")
+            .option(s.indeterminate, "indeterminate", "true")
+            .line(".on_change { checked => .Toggled { checked } }")
+            .line(".build(mut v, \"checkbox\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { label_left: true, label: "Something else", description: "Something else", error: "Something else", hue: .Teal, variant: .Outline, radius: .Xl, size: .Lg, disabled: true, indeterminate: true } }
+}

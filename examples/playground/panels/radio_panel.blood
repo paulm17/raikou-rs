@@ -1,0 +1,90 @@
+namespace playground.radio_panel
+
+const LABEL_LEFTS: [(str, bool); 2] = [("Right", false), ("Left", true)]
+const VARIANTS: [(str, raikou.style.ChoiceVariant); 3] = [("Filled", .Filled), ("Outline", .Outline), ("Light", .Light)]
+
+pub struct State {
+    pub label_left: bool = false
+    pub label: str = "Send me the news"
+    pub description: str = ""
+    pub error: str = ""
+    pub size: raikou.core.ControlSize = .Sm
+    pub hue: raikou.style.Hue = .Blue
+    pub variant: raikou.style.ChoiceVariant = .Filled
+    pub disabled: bool = false
+    pub checked: bool = true
+}
+
+@derive(Eq)
+pub enum Msg {
+    Toggled { checked: bool }
+    LabelLeft { value: bool, id: ui.Id }
+    Label { text: str }
+    Description { text: str }
+    Error { text: str }
+    Size { value: raikou.core.ControlSize }
+    Color { value: raikou.style.Hue }
+    Variant { value: raikou.style.ChoiceVariant, id: ui.Id }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.radio<Msg>(s.label, s.checked)
+            .description(s.description).error(s.error).size(s.size).color(s.hue).variant(s.variant)
+            .disabled(s.disabled)
+        if s.label_left { b = b.label_left() }
+        b.on_select(.Toggled { checked: !s.checked })
+            .build(mut v, "radio", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "label_left", t, "Label position", LABEL_LEFTS, s.label_left) { value, id => Msg.LabelLeft { value, id } }
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.widgets.text_input<Msg>("Description", s.description).build(mut v, "description", t) { move text => .Description { text } }
+        raikou.widgets.text_input<Msg>("Error", s.error).build(mut v, "error", t) { move text => .Error { text } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Toggled { checked } => s.checked = checked
+            .LabelLeft { value, id } => {
+                s.label_left = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Label { text } => s.label = text
+            .Description { text } => s.description = text
+            .Error { text } => s.error = text
+            .Size { value } => s.size = value
+            .Color { value } => s.hue = value
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.radio<Msg>(${raikou.playground.quoted(s.label)}, s.checked)")
+            .option(s.label_left, "label_left", "")
+            .words(!s.description.is_empty(), "description", s.description)
+            .words(!s.error.is_empty(), "error", s.error)
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.variant != .Filled, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .option(s.disabled, "disabled", "true")
+            .line(".on_select(.Toggled { checked: !s.checked })")
+            .line(".build(mut v, \"radio\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { label_left: true, label: "Something else", description: "Something else", error: "Something else", size: .Lg, hue: .Teal, variant: .Outline, disabled: true } }
+}

@@ -1,0 +1,115 @@
+/// Settings a panel can offer besides the plain widgets.
+namespace raikou.playground
+
+const SIZES: [(str, raikou.core.ControlSize); 5] = [("Xs", .Xs), ("Sm", .Sm), ("Md", .Md), ("Lg", .Lg), ("Xl", .Xl)]
+
+const HUES: [(str, raikou.style.Hue); 14] = [
+    ("Dark", .Dark), ("Gray", .Gray), ("Red", .Red), ("Pink", .Pink), ("Grape", .Grape), ("Violet", .Violet), ("Indigo", .Indigo),
+    ("Blue", .Blue), ("Cyan", .Cyan), ("Teal", .Teal), ("Green", .Green), ("Lime", .Lime), ("Yellow", .Yellow), ("Orange", .Orange),
+]
+
+/// The name that goes with `current`, as in `[("Left", .Left), ("Right", .Right)]`.
+pub fn name_of<V: std.Eq>(options: [(str, V)], current: V) -> str {
+    for i in 0..options.len() { if options[i].1 == current { return options[i].0.clone() } }
+    ""
+}
+
+pub fn size_name(size: raikou.core.ControlSize) -> str { name_of(SIZES, size) }
+
+pub fn hue_name(hue: raikou.style.Hue) -> str { name_of(HUES, hue) }
+
+/// Starts a control with its label above it.
+priv fn open_control<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, label: str) -> ui.Group {
+    let root = v.open_col(key, ui.Box { gap: 5.0 })
+    raikou.widgets.input_label(label).build(mut v, "label", t)
+    root
+}
+
+/// A slider with a stop for each of the five sizes.
+pub fn size_control<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, label: str, size: raikou.core.ControlSize, send: |raikou.core.ControlSize| -> M) {
+    let at: u64 = 0
+    for i in 0..5 { if SIZES[i].1 == size { at = i } }
+    let root = open_control(mut v, key, t, label)
+    raikou.widgets.slider<M>(label, at.to_f32()).range(0.0, 4.0).marks([0.0, 1.0, 2.0, 3.0, 4.0]).spoken(SIZES[at].0)
+        .build(mut v, "slider", t) { value => send(SIZES[value.round().to_u64()].1) }
+    v.end(move root)
+}
+
+/// A slider for a number.
+pub fn number_control<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, label: str, value: f32, range: Range, send: |f32| -> M) {
+    let root = open_control(mut v, key, t, label)
+    raikou.widgets.slider<M>(label, value).range(range.min, range.max).step(range.step).build(mut v, "slider", t) { next => send(next) }
+    v.end(move root)
+}
+
+@derive(Copy)
+pub struct Range {
+    pub min: f32
+    pub max: f32
+    pub step: f32 = 1.0
+}
+
+/// Swatches for the palette's colours.
+pub fn color_control<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, hue: raikou.style.Hue, send: |raikou.style.Hue| -> M) {
+    let clicks: Vec<M> = Vec.with_capacity(HUES.len())
+    for i in 0..HUES.len() { clicks.push(send(HUES[i].1)) }
+    swatches(mut v, key, t, .Some(hue), move clicks)
+}
+
+/// The same for a setting that can be left out. Clicking the chosen swatch again clears it.
+pub fn optional_color_control<M>(
+    mut v: ui.View<M>, key: str, t: raikou.style.Theme, hue: Option<raikou.style.Hue>, send: |Option<raikou.style.Hue>| -> M,
+) {
+    let clicks: Vec<M> = Vec.with_capacity(HUES.len())
+    for i in 0..HUES.len() { clicks.push(send(if hue == .Some(HUES[i].1) { .None } else { .Some(HUES[i].1) })) }
+    swatches(mut v, key, t, hue, move clicks)
+}
+
+priv fn swatches<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, hue: Option<raikou.style.Hue>, move clicks: Vec<M>) {
+    let root = open_control(mut v, key, t, "Color")
+    let i: u64 = 0
+    let row = v.open_row("first", ui.Box { gap: 3.0 })
+    for msg in move clicks {
+        if i == 7 {
+            v.end(move row)
+            row = v.open_row("second", ui.Box { gap: 3.0 })
+        }
+        let (name, value) = HUES[i]
+        let chosen = hue == .Some(value)
+        raikou.widgets.action_icon<M>(if chosen { "checkmark" } else { "" }, name).color(value).radius(.Sm).on_click(move msg).build(mut v, name, t)
+        v.describe(ui.SELECTABLE | (if chosen { ui.SELECTED } else { 0 }), "")
+        i += 1
+    }
+    v.end(move row)
+    v.end(move root)
+}
+
+/// Two or three options side by side. `send` is also given an id for `raikou.widgets.move_focus`.
+pub fn choice_control<M, V: std.Eq + std.Copy>(
+    mut v: ui.View<M>, key: str, t: raikou.style.Theme, label: str, options: [(str, V)], current: V, send: |V, ui.Id| -> M,
+) {
+    let (names, at) = split_options(options, current)
+    let root = open_control(mut v, key, t, label)
+    raikou.widgets.segmented_control(label, names, at).width(.Fill).size(.Xs).build(mut v, "options", t) { index, id => send(options[index].1, id) }
+    v.end(move root)
+}
+
+/// A dropdown, for longer lists. `o` is the panel's own overlays.
+pub fn list_control<M: std.Clone + raikou.widgets.OverlayMsg, V: std.Eq + std.Copy>(
+    mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: raikou.widgets.Overlays<M>, label: str, options: [(str, V)], current: V, send: |V| -> M,
+) {
+    let (names, at) = split_options(options, current)
+    let clicks: Vec<M> = Vec.with_capacity(options.len())
+    for i in 0..options.len() { clicks.push(send(options[i].1.clone())) }
+    raikou.widgets.select<M>(label, names, .Some(at)).messages(move clicks).build(mut v, key, t, o)
+}
+
+priv fn split_options<V: std.Eq>(options: [(str, V)], current: V) -> (Vec<str>, u64) {
+    let names: Vec<str> = []
+    let at: u64 = 0
+    for i in 0..options.len() {
+        names.push(options[i].0.clone())
+        if options[i].1 == current { at = i }
+    }
+    (names, at)
+}

@@ -94,6 +94,9 @@ pub fn Select.on_change<M>(move b: Select<M>, message: |u64| -> M) -> Select<M> 
     Select { clicks: move clicks, ..b }
 }
 
+/// The same as `on_change`, with the message for each option already made.
+pub fn Select.messages<M>(move b: Select<M>, move clicks: Vec<M>) -> Select<M> { Select { clicks, ..b } }
+
 pub fn Select.build<M: std.Clone + OverlayMsg>(move b: Select<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>) {
     let Select { label, options, selected, searchable, clicks, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width } = move b
     let chosen: str = match selected { .Some(i) if i < options.len() => options[i].clone(), _ => "" }
