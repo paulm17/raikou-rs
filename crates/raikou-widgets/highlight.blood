@@ -68,6 +68,11 @@ pub fn Highlight.build<M>(move b: Highlight, mut v: ui.View<M>, key: str, t: rai
     v.end(move root)
 }
 
+/// How many lines the text makes in its width.
+fn Highlight.count_lines<M>(b: Highlight, mut v: ui.View<M>, t: raikou.style.Theme) -> u64 {
+    b.lines(mut v, raikou.style.label_recipe(t, b.tone, b.size, raikou.style.TextShape {}).font).len()
+}
+
 priv fn Highlight.lines<M>(b: Highlight, mut v: ui.View<M>, font: ui.Font) -> Vec<raikou.core.Span> {
     if b.width <= 0.0 { return [raikou.core.Span { start: 0, end: b.text.len() }] }
     let words = raikou.core.split_words(b.text)

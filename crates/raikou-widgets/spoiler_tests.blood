@@ -1,0 +1,91 @@
+/// Spoiler and Burger.
+namespace raikou.widgets.spoiler_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Toggle, Menu }
+
+@derive(Copy)
+priv struct App {
+    open: bool = false
+    menu: bool = false
+}
+
+priv const LONG: str = "One two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty"
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 8.0 }) { mut v =>
+            raikou.widgets.burger<Msg>("Menu", s.menu).on_click(.Menu).build(mut v, "burger", t)
+            raikou.widgets.spoiler<Msg>(s.open).height(60.0).on_toggle(.Toggle).build_text(mut v, "long", t, LONG, 200.0)
+            raikou.widgets.spoiler<Msg>(s.open).height(60.0).on_toggle(.Toggle).build_text(mut v, "short", t, "One two", 200.0)
+            raikou.widgets.spoiler<Msg>(s.open).height(40.0).on_toggle(.Toggle).build(mut v, "other", t) { mut v => v.spacer("tall", .Fill, .Fixed { pt: 90.0 }) }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg { .Toggle => s.open = !s.open, .Menu => s.menu = !s.menu }
+    }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 900.0)
+    step(mut w, app)
+    step(mut w, app)
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+test "long text is cut after a whole line until it is opened" {
+    let app = App {}
+    let w = opened(app)
+    // Two lines of 24.8 fit in 60.
+    assert (rect(w, id("long").child("window")).h - 49.6).abs() < 1.0
+    let whole = rect(w, id("long")).h
+    click(mut w, mut app, id("long").child("link"))
+    assert app.open && w.rect_of(id("long").child("window")).is_none()
+    assert rect(w, id("long")).h > whole
+    assert w.a11y.speak(id("long").child("link")).contains("Show less")
+}
+
+test "text that fits has no link" {
+    let w = opened(App {})
+    assert w.rect_of(id("short").child("link")).is_none()
+}
+
+test "other content is cut at the height given, and keeps its own once open" {
+    let app = App {}
+    let w = opened(app)
+    assert rect(w, id("other").child("window")).h == 40.0
+    click(mut w, mut app, id("other").child("link"))
+    assert rect(w, id("other").child("window")).h == 90.0
+}
+
+test "a burger says whether it is open" {
+    let app = App {}
+    let w = opened(app)
+    let closed = w.a11y.speak(id("burger"))
+    click(mut w, mut app, id("burger"))
+    let open = w.a11y.speak(id("burger"))
+    assert app.menu && closed.contains("Menu") && open.contains("Menu") && open != closed
+}

@@ -1,0 +1,60 @@
+/// Burger: a button with three lines that turn into a cross while what it opens is open.
+namespace raikou.widgets
+
+pub struct Burger<M> {
+    /// What a screen reader says, such as "Menu".
+    pub label: str
+    pub opened: bool
+    /// `.None` is the text colour.
+    pub hue: Option<raikou.style.Hue> = .None
+    pub size: raikou.core.ControlSize = .Md
+    /// Thickness of a line. 0 goes with the size.
+    pub line: f32 = 0.0
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn burger<M>(label: str, opened: bool) -> Burger<M> { Burger { label: label.clone(), opened } }
+
+pub fn Burger.color<M>(move b: Burger<M>, hue: raikou.style.Hue) -> Burger<M> { Burger { hue: .Some(hue), ..b } }
+
+pub fn Burger.size<M>(move b: Burger<M>, size: raikou.core.ControlSize) -> Burger<M> { Burger { size, ..b } }
+
+/// Thickness of the lines in points.
+pub fn Burger.line<M>(move b: Burger<M>, pt: f32) -> Burger<M> { Burger { line: pt, ..b } }
+
+pub fn Burger.disabled<M>(move b: Burger<M>, disabled: bool) -> Burger<M> { Burger { disabled, ..b } }
+
+pub fn Burger.on_click<M>(move b: Burger<M>, move msg: M) -> Burger<M> { Burger { click: .Some(move msg), ..b } }
+
+pub fn Burger.build<M>(move b: Burger<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let Burger { label, opened, hue, size, line, disabled, click } = move b
+    let long = raikou.style.burger_size(size)
+    let ink = if disabled { t.disabled_text } else { raikou.style.burger_ink(t, hue) }
+    let side: ui.Sizing = .Fixed { pt: long + 10.0 }
+    let root = v.open_stack(key, ui.Box { w: side, h: side, style: v.style(ui.Style { radius: t.radius }) })
+    // Too small to see. It gives the button its spoken name.
+    v.text("label", label, v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) }))
+    let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
+    v.decorative()
+    draw_burger(mut v, opened, long, if line > 0.0 { line } else { long / 12.0 }, ink)
+    v.end(move face)
+    v.end(move root)
+    if move click is .Some(msg) { v.on_click(move msg) }
+    v.describe((if opened { ui.EXPANDED } else { 0 }) | (if disabled { ui.DISABLED } else { 0 }), "")
+}
+
+/// The outer lines move to the middle and turn a quarter of the way over, and the middle one fades.
+priv fn draw_burger<M>(mut v: ui.View<M>, opened: bool, long: f32, thick: f32, ink: ui.Color) {
+    let along = v.spring("cross", if opened { 1.0 } else { 0.0 }, motion.SWIFT)
+    let middle = long / 2.0
+    let apart = long / 3.0 * (1.0 - along)
+    let (sin, cos) = ((along * PI / 4.0).sin() * middle, (along * PI / 4.0).cos() * middle)
+    let st = ui.canvas.StrokeStyle { width: thick, ink }
+    let faded = ui.canvas.StrokeStyle { ink: ink.with_alpha(ink.a * ui.clamp01(1.0 - along)), ..st }
+    v.canvas("lines", ui.Size { w: long, h: long }) { mut c, _t =>
+        c.line(ui.canvas.Pt.new(middle - cos, middle - apart - sin), ui.canvas.Pt.new(middle + cos, middle - apart + sin), st)
+        c.line(ui.canvas.Pt.new(0.0, middle), ui.canvas.Pt.new(long, middle), faded)
+        c.line(ui.canvas.Pt.new(middle - cos, middle + apart + sin), ui.canvas.Pt.new(middle + cos, middle + apart - sin), st)
+    }
+}

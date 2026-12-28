@@ -1,0 +1,61 @@
+/// Spoiler: hides what doesn't fit a height, with a link that shows the rest.
+///
+/// `build_text` measures its text and leaves the link out when everything fits. `ui` doesn't say how
+/// tall other content is, so with `build` the link is always there: draw short content without a Spoiler.
+namespace raikou.widgets
+
+pub struct Spoiler<M> {
+    pub open: bool
+    /// Height in points while closed.
+    pub height: f32 = 100.0
+    pub show_label: str = "Show more"
+    pub hide_label: str = "Show less"
+    pub size: raikou.core.ControlSize = .Md
+    pub click: Option<M> = .None
+}
+
+pub fn spoiler<M>(open: bool) -> Spoiler<M> { Spoiler { open } }
+
+/// Height in points while closed. Starts at 100. Text is cut after its last whole line.
+pub fn Spoiler.height<M>(move b: Spoiler<M>, pt: f32) -> Spoiler<M> { Spoiler { height: pt, ..b } }
+
+/// The link while closed, and while open. Starts as "Show more" and "Show less".
+pub fn Spoiler.labels<M>(move b: Spoiler<M>, show: str, hide: str) -> Spoiler<M> { Spoiler { show_label: show.clone(), hide_label: hide.clone(), ..b } }
+
+/// Size of the text and the link.
+pub fn Spoiler.size<M>(move b: Spoiler<M>, size: raikou.core.ControlSize) -> Spoiler<M> { Spoiler { size, ..b } }
+
+pub fn Spoiler.on_toggle<M>(move b: Spoiler<M>, move msg: M) -> Spoiler<M> { Spoiler { click: .Some(move msg), ..b } }
+
+/// Hides part of `text`, which wraps to `width` points.
+pub fn Spoiler.build_text<M>(move b: Spoiler<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, text: str, width: f32) {
+    let words = highlight(text, []).size(b.size).width(width)
+    let line = b.size.font_size() * b.size.line_height()
+    let lines = words.count_lines(mut v, t)
+    let fits = std.num.max<f32>((b.height / line).floor(), 1.0)
+    let long = lines.to_f32() > fits
+    let root = v.open_col(key, ui.Box { w: .Fixed(width) })
+    if long && !b.open {
+        let window = v.open_col("window", ui.Box { h: .Fixed(fits * line), style: v.style(ui.Style { clip_children: true }) })
+        words.build(mut v, "text", t)
+        v.end(move window)
+    } else { words.build(mut v, "text", t) }
+    if long { b.draw_link(mut v, t) }
+    v.end(move root)
+}
+
+/// Hides part of what `body` draws.
+pub fn Spoiler.build<M>(move b: Spoiler<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let root = v.open_col(key, ui.Box {})
+    let window = v.open_col("window", ui.Box { h: .Hug, max_h: if b.open { 1000000.0 } else { b.height }, style: v.style(ui.Style { clip_children: true }) })
+    body(mut v)
+    v.end(move window)
+    b.draw_link(mut v, t)
+    v.end(move root)
+}
+
+priv fn Spoiler.draw_link<M>(move b: Spoiler<M>, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let Spoiler { open, show_label, hide_label, size, click, .. } = move b
+    Anchor<M> { text: if open { hide_label } else { show_label }, size, click: move click }.build(mut v, "link", t)
+    v.describe(if open { ui.EXPANDED } else { 0 }, "")
+}

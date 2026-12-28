@@ -529,6 +529,7 @@ One commit for each step
 - CopyButton: asks the app to copy something, then shows a tick for a second. Words and an icon, or an icon alone.
 - Rating: stars or other symbols, whole or half, that show what a click would pick. It can also only show a value.
 - RingProgress: one or more coloured parts of a ring, with anything in the middle.
+- Burger: three lines that turn into a cross. Spoiler: hides text past a height, with a link that is there only when it is needed.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -541,6 +542,7 @@ One commit for each step
 - **A CopyButton can't copy by itself.** `ui` lets only the window loop write to the clipboard, so the app adds one line there. Its comment shows the line.
 - **A Rating** can't be split into parts other than halves.
 - **RingProgress sections** have no tooltips and no gaps between them, and a change of value isn't animated.
+- **A Spoiler** opens at once, without moving. It needs the width of its text in points; around anything other than text its link is always there.
 
 ## Checking a milestone
 

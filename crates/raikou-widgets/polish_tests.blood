@@ -71,6 +71,7 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
             raikou.widgets.nav_link<Msg>("Settings").left_icon("gear").right_text("2").active(true).open(true).on_click(.Nothing).build_with(mut v, "nav link", t) { mut v =>
                 raikou.widgets.nav_link<Msg>("Inside it").description("More").on_click(.Nothing).build(mut v, "in", t)
             }
+            raikou.widgets.nav_link<Msg>("Closed").open(false).on_click(.Nothing).build(mut v, "closed link", t)
             raikou.widgets.timeline([raikou.widgets.timeline_item("Made"), raikou.widgets.timeline_item("Sent").icon("star")], .Some(0))
                 .build(mut v, "timeline", t) { mut v, _i => raikou.widgets.label("Today").build(mut v, "in", t) }
         }
@@ -139,6 +140,8 @@ priv fn choices(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.copy_button<Msg>(on).icon_only().on_copy(.Nothing).build(mut v, "copy icon", t)
         raikou.widgets.rating<Msg>("Score", if on { 4.0 } else { 2.5 }).halves().on_change { _value => .Nothing }.on_hover(.None) { _value => .Nothing }.build(mut v, "rating", t)
         raikou.widgets.rating<Msg>("Average", 3.0).build(mut v, "average", t)
+        raikou.widgets.burger<Msg>("Menu", on).on_click(.Nothing).build(mut v, "burger", t)
+        raikou.widgets.spoiler<Msg>(on).height(30.0).on_toggle(.Nothing).build_text(mut v, "spoiler", t, "Text that is much too long for one line", 90.0)
         raikou.widgets.pill<Msg>("Pill").on_remove(.Nothing).build(mut v, "pill", t)
         raikou.widgets.progress_bar(if on { 0.9 } else { 0.2 }).width(.Fixed(100.0)).label("Upload").build(mut v, "progress", t)
     }

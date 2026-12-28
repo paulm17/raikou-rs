@@ -1,0 +1,8 @@
+namespace raikou.style.burger_recipe_tests
+
+test "the lines are the strongest text colour unless given another" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        assert raikou.style.burger_ink(t, .None) == t.text_bright
+        assert raikou.style.burger_ink(t, .Some(.Red)) == t.tones(.Red).filled
+    }
+}

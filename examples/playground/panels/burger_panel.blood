@@ -1,0 +1,63 @@
+namespace playground.burger_panel
+
+@derive(Copy)
+pub struct State {
+    pub opened: bool = false
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub line: f32 = 2.0
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Toggle
+    Opened { on: bool }
+    Color { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Line { value: f32 }
+    Disabled { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.burger<Msg>("Menu", s.opened).color(s.hue).size(s.size).line(s.line).disabled(s.disabled)
+            .on_click(.Toggle)
+            .build(mut v, "burger", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Open", s.opened).on_change { on => .Opened { on } }.build(mut v, "opened", t)
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.number_control(mut v, "line", t, "Line", s.line, raikou.playground.Range { min: 1.0, max: 6.0, step: 1.0 }) { value => Msg.Line { value } }
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Toggle => {}
+            .Opened { on } => s.opened = on
+            .Color { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Line { value } => s.line = value
+            .Disabled { on } => s.disabled = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.burger<Msg>(\"Menu\", ${s.opened})")
+            .option(true, "color", ".${raikou.playground.hue_name(s.hue)}")
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .option(s.line != 2.0, "line", raikou.playground.number(s.line))
+            .option(s.disabled, "disabled", "true")
+            .line(".on_click(.Toggle)")
+            .line(".build(mut v, \"burger\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { opened: true, hue: .Teal, size: .Lg, line: 4.0, disabled: true } }
+}

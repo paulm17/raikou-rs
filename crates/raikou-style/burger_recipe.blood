@@ -1,0 +1,12 @@
+/// How a Burger looks.
+namespace raikou.style
+
+/// The colour of the lines. `.None` is black in light and white in dark.
+pub fn burger_ink(t: Theme, hue: Option<Hue>) -> ui.Color {
+    if hue is .Some(chosen) { t.tones(chosen).filled } else { t.text_bright }
+}
+
+/// Length of the lines. The button is 10 points larger.
+pub fn burger_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 12.0, .Sm => 18.0, .Md => 24.0, .Lg => 34.0, .Xl => 42.0 }
+}

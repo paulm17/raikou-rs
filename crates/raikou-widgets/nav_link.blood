@@ -78,7 +78,8 @@ pub fn NavLink.build_with<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t:
     v.end(move row)
     if move click is .Some(msg) { v.on_click(move msg) }
     let flags = (if active { ui.SELECTABLE | ui.SELECTED } else { 0 }) | (if open == .Some(true) { ui.EXPANDED } else { 0 }) | (if disabled { ui.DISABLED } else { 0 })
-    v.describe(flags, if open == .Some(false) { "closed" } else { "" })
+    // Words here would replace the name that the text gives it.
+    v.describe(flags, "")
     if open == .Some(true) {
         let inside = v.open_col("inside", ui.Box { pad: ui.Insets { left: indent.spacing() }, style: v.style(appearing()) })
         body(mut v)

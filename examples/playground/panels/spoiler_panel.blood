@@ -1,0 +1,59 @@
+namespace playground.spoiler_panel
+
+const TEXT: str = "The Analytical Engine has no pretensions whatever to originate anything. It can do whatever we know how to order it to perform. It can follow analysis; but it has no power of anticipating any analytical relations or truths."
+
+@derive(Copy)
+pub struct State {
+    pub open: bool = false
+    pub height: f32 = 60.0
+    pub width: f32 = 300.0
+    pub size: raikou.core.ControlSize = .Md
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Toggle
+    Open { on: bool }
+    Height { value: f32 }
+    Width { value: f32 }
+    Size { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.spoiler<Msg>(s.open).height(s.height).size(s.size)
+            .on_toggle(.Toggle)
+            .build_text(mut v, "spoiler", t, TEXT, s.width)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Open", s.open).on_change { on => .Open { on } }.build(mut v, "open", t)
+        raikou.playground.number_control(mut v, "height", t, "Height", s.height, raikou.playground.Range { min: 30.0, max: 150.0, step: 30.0 }) { value => Msg.Height { value } }
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 200.0, max: 400.0, step: 20.0 }) { value => Msg.Width { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Toggle => {}
+            .Open { on } => s.open = on
+            .Height { value } => s.height = value
+            .Width { value } => s.width = value
+            .Size { value } => s.size = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.spoiler<Msg>(${s.open})")
+            .option(true, "height", raikou.playground.number(s.height))
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .line(".on_toggle(.Toggle)")
+            .line(".build_text(mut v, \"spoiler\", t, ${raikou.playground.quoted(TEXT)}, ${raikou.playground.number(s.width)})").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { open: true, height: 90.0, width: 240.0, size: .Sm } }
+}

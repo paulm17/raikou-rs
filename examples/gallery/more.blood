@@ -56,10 +56,12 @@ pub struct More {
     pub copy: raikou.widgets.CopyState = raikou.widgets.CopyState {}
     pub stars: f32 = 2.5
     pub stars_over: Option<f32> = .None
+    pub menu_open: bool = false
+    pub story_open: bool = false
 }
 
 @derive(Copy, Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -72,6 +74,8 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         .CopyDone => s.copy.done()
         .Rate { value } => s.stars = value
         .PointAtStar { value } => s.stars_over = value
+        .FoldMenu => s.menu_open = !s.menu_open
+        .FoldStory => s.story_open = !s.story_open
     }
 }
 
@@ -167,5 +171,19 @@ fn ring_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
             raikou.widgets.icon("checkmark").points(22.0).color(.Teal).build(mut v, "in", t)
         }
         raikou.widgets.ring_progress("Three parts", [raikou.widgets.ring_section(30.0, .Red), raikou.widgets.ring_section(20.0, .Yellow), raikou.widgets.ring_section(20.0, .Lime)]).size(80.0).thickness(8.0).round_ends().build(mut v, "parts", t)
+    }
+}
+
+const STORY: str = "The Analytical Engine has no pretensions whatever to originate anything. It can do whatever we know how to order it to perform. It can follow analysis; but it has no power of anticipating any analytical relations or truths. Its province is to assist us in making available what we are already acquainted with."
+
+fn fold_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    raikou.widgets.group().gap(.Xs).build(mut v, "burgers") { mut v =>
+        for i in 0..5 { raikou.widgets.burger<Msg>("Menu", s.menu_open).size(sizes[i]).on_click(.More { change: .FoldMenu }).build(mut v, "$i", t) }
+        raikou.widgets.burger<Msg>("Menu", !s.menu_open).color(.Red).on_click(.More { change: .FoldMenu }).build(mut v, "other way", t)
+    }
+    raikou.widgets.spoiler<Msg>(s.story_open).height(60.0).size(.Sm).on_toggle(.More { change: .FoldStory }).build_text(mut v, "story", t, STORY, 420.0)
+    raikou.widgets.spoiler<Msg>(s.story_open).height(48.0).size(.Sm).labels("Show all", "Hide").on_toggle(.More { change: .FoldStory }).build(mut v, "badges", t) { mut v =>
+        for i in 0..4 { raikou.widgets.badge("Badge ${i + 1}").build(mut v, "$i", t) }
     }
 }

@@ -83,10 +83,13 @@ test "links work from the keyboard, and a disabled one does nothing" {
     assert app.page == 0
 }
 
-test "screen readers hear the words, and what is active or closed" {
+test "screen readers hear the words, and what is active or open" {
     let w = opened(App {})
     let home = w.a11y.speak(link("home"))
     assert home.contains("Home") && home.contains("Start here") && home.contains("selected")
-    assert w.a11y.speak(link("settings")).contains("closed")
+    assert w.a11y.speak(link("settings")).contains("Settings")
+    let shown = opened(App { open: true })
+    let settings = shown.a11y.speak(link("settings"))
+    assert settings.contains("Settings") && settings != w.a11y.speak(link("settings"))
     assert w.a11y.speak(link("locked")).contains("3")
 }

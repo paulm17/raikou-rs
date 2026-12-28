@@ -141,6 +141,7 @@ priv fn unseen(setting: str) -> bool {
     // Drawn as lines on a canvas that stays the same size.
     for name in ["RingProgress: First", "RingProgress: Second", "RingProgress: Thickness", "RingProgress: Round"] { if setting.starts_with(name) { return true } }
     if setting.starts_with("RingProgress:") && setting.contains(", selected") { return true }
+    if setting.starts_with("Burger: Open") || setting.starts_with("Burger: Line") || (setting.starts_with("Burger:") && setting.contains(", selected")) { return true }
     // Another symbol in the same place.
     if setting.starts_with("Rating: Hearts") { return true }
     // The starting variant has no corners to round.
