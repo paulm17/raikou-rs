@@ -38,7 +38,13 @@ pub enum Msg {
     Pick { option: u64 }
     PickSegment { option: u64, id: ui.Id }
     Progress { step: f32 }
+    /// Something started or finished loading, or a timer of the bar along the top ran out.
+    StartLoading
+    FinishLoading
+    Nav { tick: raikou.widgets.NavTick }
 }
+
+impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
 
 @derive(Eq)
 pub enum FormChange {
@@ -103,6 +109,7 @@ pub struct State {
     pub wifi: bool = true
     pub picked: Option<u64> = .Some(0)
     pub progress: f32 = 0.4
+    pub nav: raikou.widgets.NavProgress = raikou.widgets.NavProgress {}
     /// The user asked their system for less motion.
     pub reduced_motion: bool = false
 }
@@ -123,6 +130,7 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
         }
         floats(s, mut v, raikou.style.Theme.light(), s.light)
         floats(s, mut v, raikou.style.Theme.dark(), s.dark)
+        raikou.widgets.navigation_progress(s.nav).build(mut v, "nav", raikou.style.Theme.light())
     }
 }
 
@@ -196,6 +204,9 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             raikou.widgets.move_focus(id, mut cmds)
         }
         .Progress { step } => s.progress = ui.clamp01(s.progress + step)
+        .StartLoading => s.nav.start(mut cmds)
+        .FinishLoading => s.nav.complete(mut cmds)
+        .Nav { tick } => s.nav.tick(tick, mut cmds)
     }
 }
 
@@ -605,6 +616,8 @@ priv fn progress_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.group().gap(.Xs).build(mut v, "steps") { mut v =>
             raikou.widgets.button<Msg>("Less").size(.Xs).variant(.Default).on_click(.Progress { step: -0.2 }).build(mut v, "less", t)
             raikou.widgets.button<Msg>("More").size(.Xs).variant(.Default).on_click(.Progress { step: 0.2 }).build(mut v, "more", t)
+            raikou.widgets.button<Msg>("Load a page").size(.Xs).on_click(.StartLoading).build(mut v, "start", t)
+            raikou.widgets.button<Msg>("Finish").size(.Xs).variant(.Default).on_click(.FinishLoading).build(mut v, "finish", t)
         }
         raikou.widgets.progress_bar(0.25).size(.Xs).color(.Red).build(mut v, "xs", t)
         raikou.widgets.progress_bar(0.7).size(.Xl).radius(.Xl).color(.Teal).build(mut v, "xl", t)

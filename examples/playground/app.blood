@@ -8,23 +8,24 @@ pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Autocomplete, Avatar, Badge
     Box, Button, Card, Checkbox, CloseButton, Collapse, Combobox, Container, ContextMenu
     DateInput, Drawer, Flex, Grid, Group, HoverCard, Image, Label, LoadingIndicator
-    LoadingOverlay, Menu, Modal, MultiSelect, Notification, Pagination, Paper, Popover, ProgressBar
-    Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider, StepInput, Stepper
-    Switch, Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree, UnstyledButton
+    LoadingOverlay, Menu, Modal, MultiSelect, NavigationProgress, Notification, Pagination, Paper, Popover
+    ProgressBar, Radio, ScrollArea, SegmentedControl, Select, SimpleGrid, Skeleton, Slider, StepInput
+    Stepper, Switch, Table, Tabs, TextInput, ThemeIcon, Title, Tooltip, Tree
+    UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 54] = [
+pub const PAGES: [(str, Page); 55] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Box", .Box),
     ("Button", .Button), ("Card", .Card), ("Checkbox", .Checkbox), ("CloseButton", .CloseButton), ("Collapse", .Collapse),
     ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu), ("DateInput", .DateInput), ("Drawer", .Drawer),
     ("Flex", .Flex), ("Grid", .Grid), ("Group", .Group), ("HoverCard", .HoverCard), ("Image", .Image),
     ("Label", .Label), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Menu", .Menu), ("Modal", .Modal),
-    ("MultiSelect", .MultiSelect), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper), ("Popover", .Popover),
-    ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select),
-    ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("StepInput", .StepInput), ("Stepper", .Stepper),
-    ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon),
-    ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
+    ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper),
+    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl),
+    ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton), ("Slider", .Slider), ("StepInput", .StepInput),
+    ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TextInput", .TextInput),
+    ("ThemeIcon", .ThemeIcon), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -65,6 +66,7 @@ pub enum Msg {
     Menu { msg: playground.menu_panel.Msg }
     Modal { msg: playground.modal_panel.Msg }
     MultiSelect { msg: playground.multi_select_panel.Msg }
+    NavigationProgress { msg: playground.navigation_progress_panel.Msg }
     Notification { msg: playground.notification_panel.Msg }
     Pagination { msg: playground.pagination_panel.Msg }
     Paper { msg: playground.paper_panel.Msg }
@@ -129,6 +131,7 @@ pub struct State {
     pub menu: playground.menu_panel.State = playground.menu_panel.State {}
     pub modal: playground.modal_panel.State = playground.modal_panel.State {}
     pub multi_select: playground.multi_select_panel.State = playground.multi_select_panel.State {}
+    pub navigation_progress: playground.navigation_progress_panel.State = playground.navigation_progress_panel.State {}
     pub notification: playground.notification_panel.State = playground.notification_panel.State {}
     pub pagination: playground.pagination_panel.State = playground.pagination_panel.State {}
     pub paper: playground.paper_panel.State = playground.paper_panel.State {}
@@ -236,6 +239,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Menu => show(s.menu, mut v, t, part, { move msg => .Menu { msg } })
         .Modal => show(s.modal, mut v, t, part, { move msg => .Modal { msg } })
         .MultiSelect => show(s.multi_select, mut v, t, part, { move msg => .MultiSelect { msg } })
+        .NavigationProgress => show(s.navigation_progress, mut v, t, part, { move msg => .NavigationProgress { msg } })
         .Notification => show(s.notification, mut v, t, part, { move msg => .Notification { msg } })
         .Pagination => show(s.pagination, mut v, t, part, { move msg => .Pagination { msg } })
         .Paper => show(s.paper, mut v, t, part, { move msg => .Paper { msg } })
@@ -296,6 +300,7 @@ pub fn State.code(s: State) -> str {
         .Menu => s.menu.code()
         .Modal => s.modal.code()
         .MultiSelect => s.multi_select.code()
+        .NavigationProgress => s.navigation_progress.code()
         .Notification => s.notification.code()
         .Pagination => s.pagination.code()
         .Paper => s.paper.code()
@@ -364,6 +369,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Menu { msg } => raikou.playground.tell_panel(mut s.menu, msg, mut cmds, { move msg => .Menu { msg } })
         .Modal { msg } => raikou.playground.tell_panel(mut s.modal, msg, mut cmds, { move msg => .Modal { msg } })
         .MultiSelect { msg } => raikou.playground.tell_panel(mut s.multi_select, msg, mut cmds, { move msg => .MultiSelect { msg } })
+        .NavigationProgress { msg } => raikou.playground.tell_panel(mut s.navigation_progress, msg, mut cmds, { move msg => .NavigationProgress { msg } })
         .Notification { msg } => raikou.playground.tell_panel(mut s.notification, msg, mut cmds, { move msg => .Notification { msg } })
         .Pagination { msg } => raikou.playground.tell_panel(mut s.pagination, msg, mut cmds, { move msg => .Pagination { msg } })
         .Paper { msg } => raikou.playground.tell_panel(mut s.paper, msg, mut cmds, { move msg => .Paper { msg } })

@@ -1,0 +1,161 @@
+namespace raikou.widgets.navigation_progress_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Nav { tick: raikou.widgets.NavTick }, Start, Complete, Up, Clicked }
+
+impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
+
+priv struct App { nav: raikou.widgets.NavProgress = raikou.widgets.NavProgress {}, clicks: u64 = 0 }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill }) { mut v =>
+                raikou.widgets.button<Msg>("Under").on_click(.Clicked).build(mut v, "under", t)
+                let sent: [Msg; 3] = [.Start, .Complete, .Up]
+                for i in 0..3 { raikou.widgets.button<Msg>("Send $i").on_click(sent[i]).build(mut v, "send$i", t) }
+            }
+            raikou.widgets.navigation_progress(s.nav).build(mut v, "nav", t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Nav { tick } => s.nav.tick(tick, mut cmds)
+            .Start => s.nav.start(mut cmds)
+            .Complete => s.nav.complete(mut cmds)
+            .Up => s.nav.increment(mut cmds)
+            .Clicked => s.clicks += 1
+        }
+    }
+}
+
+priv const MS: u64 = 1_000_000
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(64, 400.0, 200.0)
+    w.prefer(.Instant)
+    w.now_ns = 1000 * MS
+    step(mut w, app)
+    w
+}
+
+priv fn send(mut w: ui.Scene<Msg>, mut app: App, msg: Msg) {
+    let i: u64 = match msg { .Start => 0, .Complete => 1, _ => 2 }
+    w.input(mut app, .Activate { id: ui.Id.root().child("window").child("page").child("send$i") })
+    step(mut w, app)
+}
+
+priv fn wait(mut w: ui.Scene<Msg>, mut app: App, ms: u64) {
+    w.input(mut app, .Tick { now_ns: w.now_ns + ms * MS })
+    step(mut w, app)
+}
+
+priv fn bar() -> ui.Id { ui.Id.root().child("window").child("nav").child("bar") }
+
+test "it starts, moves by itself, and slows down" {
+    let app = App {}
+    let w = opened(app)
+    assert w.rect_of(bar()).is_none()
+    send(mut w, mut app, .Start)
+    assert app.nav.value == 10.0
+    let .Some(r) = w.rect_of(bar().child("fill")) else { assert false; return }
+    assert r == ui.Rect { x: 0.0, y: 0.0, w: 40.0, h: 3.0 }
+    assert w.a11y.speak(bar()) == "Loading, image, 10%"
+    wait(mut w, mut app, 499)
+    assert app.nav.value == 10.0
+    wait(mut w, mut app, 1)
+    assert app.nav.value == 20.0
+    for _ in 0..80 { wait(mut w, mut app, 500) }
+    assert app.nav.value == 99.0
+    assert app.nav.shown
+}
+
+test "finishing fills it, hides it, and forgets the old timer" {
+    let app = App {}
+    let w = opened(app)
+    send(mut w, mut app, .Start)
+    send(mut w, mut app, .Complete)
+    assert app.nav.value == 100.0 && app.nav.shown
+    wait(mut w, mut app, 50)
+    assert !app.nav.shown && app.nav.value == 100.0
+    wait(mut w, mut app, 500)
+    assert app.nav.value == 0.0
+    wait(mut w, mut app, 5000)
+    assert app.nav.value == 0.0 && !app.nav.shown
+}
+
+test "starting again while it hides keeps it going" {
+    let app = App {}
+    let w = opened(app)
+    send(mut w, mut app, .Complete)
+    app.nav.reset()
+    send(mut w, mut app, .Start)
+    wait(mut w, mut app, 100)
+    assert app.nav.shown && app.nav.value == 10.0
+}
+
+test "stop, set, increment, decrement and reset" {
+    let app = App {}
+    let w = opened(app)
+    send(mut w, mut app, .Start)
+    app.nav.stop()
+    wait(mut w, mut app, 2000)
+    assert app.nav.value == 10.0 && app.nav.shown
+    app.nav.set(250.0)
+    assert app.nav.value == 100.0
+    app.nav.set(98.0)
+    app.nav.decrement()
+    assert app.nav.value == 97.0
+    send(mut w, mut app, .Up)
+    assert app.nav.value == 98.0
+    send(mut w, mut app, .Up)
+    send(mut w, mut app, .Up)
+    assert app.nav.value == 100.0
+    wait(mut w, mut app, 50)
+    assert !app.nav.shown
+    app.nav.set(1.0)
+    app.nav.decrement()
+    app.nav.decrement()
+    assert app.nav.value == 0.0
+    app.nav.reset()
+    assert !app.nav.shown
+}
+
+test "a click goes through to the page under it" {
+    let app = App {}
+    app.nav.set(100.0)
+    let w = opened(app)
+    w.input(mut app, .Move { x: 10.0, y: 1.0 })
+    w.input(mut app, .Down { x: 10.0, y: 1.0 })
+    step(mut w, app)
+    w.input(mut app, .Up { x: 10.0, y: 1.0 })
+    assert app.clicks == 1
+}
+
+test "a stopped or finished bar lets the window rest" {
+    for finish in [false, true] {
+        let app = App {}
+        let w = opened(app)
+        w.prefer(.Full)
+        send(mut w, mut app, .Start)
+        if finish { send(mut w, mut app, .Complete) } else { app.nav.stop() }
+        let shell = ui.FakeShell {}
+        for _ in 0..80 {
+            w.input(mut app, .Tick { now_ns: w.now_ns + 16 * MS })
+            let _ = w.step(app, mut shell, ui.OutlineText {})
+        }
+        let before = shell.presented
+        for _ in 0..60 {
+            w.input(mut app, .Tick { now_ns: w.now_ns + 16 * MS })
+            let _ = w.step(app, mut shell, ui.OutlineText {})
+        }
+        assert shell.presented == before
+    }
+}

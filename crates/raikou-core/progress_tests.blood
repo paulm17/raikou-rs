@@ -1,0 +1,17 @@
+namespace raikou.core.progress_tests
+
+test "a bar slows down and never gets to the end by itself" {
+    let value: f32 = 0.0
+    let last: f32 = 100.0
+    for _ in 0..60 {
+        let next = raikou.core.next_progress(value)
+        assert next - value <= last
+        last = next - value
+        value = next
+    }
+    assert value == 99.0
+    assert raikou.core.next_progress(0.0) == 10.0
+    assert raikou.core.next_progress(30.0) == 34.0
+    assert raikou.core.next_progress(98.5) == 99.0
+    assert raikou.core.next_progress(100.0) == 100.0
+}

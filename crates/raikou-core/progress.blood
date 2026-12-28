@@ -1,0 +1,8 @@
+/// How a bar moves while nobody knows how long something will take.
+namespace raikou.core
+
+/// The next stop after `value`, from 0 to 100. The steps get smaller, and it stops at 99.
+pub fn next_progress(value: f32) -> f32 {
+    let step: f32 = if value <= 20.0 { 10.0 } else if value <= 50.0 { 4.0 } else if value <= 80.0 { 2.0 } else { 1.0 }
+    if value >= 99.0 { value } else { std.num.min(value + step, 99.0) }
+}

@@ -32,6 +32,7 @@ impl ui.App<Msg> for App {
             raikou.widgets.hover_card("card").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
             raikou.widgets.modal("modal").title("Sure?").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
             raikou.widgets.drawer("drawer").title("Settings").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
+            raikou.widgets.navigation_progress(raikou.widgets.NavProgress { value: if s.on { 80.0 } else { 20.0 }, shown: true }).build(mut v, "nav", t)
             s.over.build(mut v, t)
         }
     }

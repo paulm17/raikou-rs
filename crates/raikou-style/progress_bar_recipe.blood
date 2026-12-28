@@ -25,3 +25,8 @@ pub fn progress_bar_recipe(
 pub fn progress_bar_height(size: raikou.core.ControlSize) -> f32 {
     match size { .Xs => 3.0, .Sm => 5.0, .Md => 8.0, .Lg => 12.0, .Xl => 16.0 }
 }
+
+/// A bar along the top of the window: square, with nothing behind it.
+pub fn navigation_progress_recipe(t: Theme, hue: Hue) -> ProgressBarLook {
+    ProgressBarLook { track: ui.Style { clip_children: true }, fill: ui.Style { bg: .Some(t.tones(hue).filled) } }
+}

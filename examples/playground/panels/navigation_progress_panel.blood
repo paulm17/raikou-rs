@@ -1,0 +1,71 @@
+namespace playground.navigation_progress_panel
+
+@derive(Copy)
+pub struct State {
+    pub hue: raikou.style.Hue = .Blue
+    pub height: f32 = 3.0
+    pub nav: raikou.widgets.NavProgress = raikou.widgets.NavProgress {}
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Hue { value: raikou.style.Hue }
+    Height { value: f32 }
+    Start
+    Stop
+    Complete
+    Nav { tick: raikou.widgets.NavTick }
+}
+
+impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(_s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.group().gap(.Xs).build(mut v, "buttons") { mut v =>
+            raikou.widgets.button<Msg>("Start").on_click(.Start).build(mut v, "start", t)
+            raikou.widgets.button<Msg>("Stop").variant(.Default).on_click(.Stop).build(mut v, "stop", t)
+            raikou.widgets.button<Msg>("Complete").variant(.Default).on_click(.Complete).build(mut v, "complete", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.number_control(mut v, "height", t, "Height", s.height, raikou.playground.Range { min: 1.0, max: 12.0 }) { value => Msg.Height { value } }
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.navigation_progress(s.nav).color(s.hue).height(s.height).build(mut v, "nav", t)
+    }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Hue { value } => s.hue = value
+            .Height { value } => s.height = value
+            .Start => s.nav.start(mut cmds)
+            .Stop => s.nav.stop()
+            .Complete => s.nav.complete(mut cmds)
+            .Nav { tick } => s.nav.tick(tick, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.group().gap(.Xs).build(mut v, \"buttons\") { mut v =>")
+            .line("raikou.widgets.button<Msg>(\"Start\").on_click(.Start).build(mut v, \"start\", t)")
+            .line("raikou.widgets.button<Msg>(\"Stop\").variant(.Default).on_click(.Stop).build(mut v, \"stop\", t)")
+            .line("raikou.widgets.button<Msg>(\"Complete\").variant(.Default).on_click(.Complete).build(mut v, \"complete\", t)")
+            .below("}")
+            .below("// Directly inside window_root. Each button calls the NavProgress method of its name:")
+            .below("raikou.widgets.navigation_progress(s.nav)")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .option(s.height != 3.0, "height", raikou.playground.number(s.height))
+            .line(".build(mut v, \"nav\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State {
+        let next = State { hue: .Red, height: 6.0 }
+        next.nav.set(60.0)
+        next
+    }
+}

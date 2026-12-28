@@ -1,0 +1,159 @@
+/// NavigationProgress: a thin bar along the top of the window while something loads, such as the
+/// next page. Nobody knows how long that takes, so it moves by itself and slows down near the end.
+///
+/// The app keeps a `NavProgress`, and hands back each `NavTick` it is sent:
+///
+/// ```blood
+/// impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
+///
+/// .Open => s.nav.start(mut cmds)
+/// .Loaded => s.nav.complete(mut cmds)
+/// .Nav { tick } => s.nav.tick(tick, mut cmds)
+/// ```
+namespace raikou.widgets
+
+/// Implemented by the app's message type.
+pub trait NavMsg { fn from_nav(tick: NavTick) -> Self }
+
+/// How far the bar is, and whether it is moving by itself.
+@derive(Copy, Eq)
+pub struct NavProgress {
+    /// From 0 to 100.
+    pub value: f32 = 0.0
+    pub shown: bool = false
+    /// How much `increment` and `decrement` change it.
+    pub step: f32 = 1.0
+    /// Milliseconds between two steps of the moving bar.
+    pub interval: u64 = 500
+    /// Counts what the app has asked for. `ui` can't cancel a timer, so a tick from before the last
+    /// request is ignored instead.
+    turn: u64 = 0
+}
+
+/// A timer of a `NavProgress`. Pass it to `NavProgress.tick`.
+@derive(Copy, Eq)
+pub struct NavTick {
+    turn: u64
+    next: NavStage
+}
+
+@derive(Copy, Eq)
+enum NavStage { Advance, Hide, Reset }
+
+/// How long a finished bar stays, so that it is seen to be full.
+priv const LINGER: u64 = 50
+
+/// Shows the bar and keeps it moving, without ever filling it.
+pub fn NavProgress.start<M: NavMsg>(mut s: NavProgress, mut cmds: ui.Cmds<M>) {
+    s.turn += 1
+    if s.advance() is .Some(timer) { cmds.after(timer.wait(), M.from_nav(timer.tick)) }
+}
+
+/// Leaves the bar where it is.
+pub fn NavProgress.stop(mut s: NavProgress) { s.turn += 1 }
+
+/// Fills the bar, then hides it.
+pub fn NavProgress.complete<M: NavMsg>(mut s: NavProgress, mut cmds: ui.Cmds<M>) {
+    let timer = s.fill()
+    cmds.after(timer.wait(), M.from_nav(timer.tick))
+}
+
+/// Hides the bar at once and goes back to the start.
+pub fn NavProgress.reset(mut s: NavProgress) {
+    s.turn += 1
+    s.value = 0.0
+    s.shown = false
+}
+
+/// Shows the bar at `value`, from 0 to 100. A moving bar goes on from there.
+pub fn NavProgress.set(mut s: NavProgress, value: f32) {
+    s.value = std.num.clamp(value, 0.0, 100.0)
+    s.shown = true
+}
+
+/// One `step` further. Reaching the end hides the bar, as `complete` does.
+pub fn NavProgress.increment<M: NavMsg>(mut s: NavProgress, mut cmds: ui.Cmds<M>) {
+    if s.up() is .Some(timer) { cmds.after(timer.wait(), M.from_nav(timer.tick)) }
+}
+
+/// One `step` back.
+pub fn NavProgress.decrement(mut s: NavProgress) { s.value = std.num.max(s.value - s.step, 0.0) }
+
+/// Call this with every `NavTick` the app is sent.
+pub fn NavProgress.tick<M: NavMsg>(mut s: NavProgress, tick: NavTick, mut cmds: ui.Cmds<M>) {
+    if s.next(tick) is .Some(timer) { cmds.after(timer.wait(), M.from_nav(timer.tick)) }
+}
+
+/// A tick to send, and when.
+@derive(Copy)
+struct NavTimer { tick: NavTick, ms: u64 }
+
+priv fn NavTimer.wait(t: NavTimer) -> std.time.Duration { std.time.millis(t.ms.to_i64()) }
+
+priv fn NavProgress.timer(s: NavProgress, next: NavStage, ms: u64) -> NavTimer { NavTimer { tick: NavTick { turn: s.turn, next }, ms } }
+
+priv fn NavProgress.fill(mut s: NavProgress) -> NavTimer {
+    s.turn += 1
+    s.value = 100.0
+    s.shown = true
+    s.timer(.Hide, LINGER)
+}
+
+priv fn NavProgress.up(mut s: NavProgress) -> Option<NavTimer> {
+    if s.value + s.step >= 100.0 { return .Some(s.fill()) }
+    s.set(s.value + s.step)
+    .None
+}
+
+priv fn NavProgress.next(mut s: NavProgress, tick: NavTick) -> Option<NavTimer> {
+    if tick.turn != s.turn { return .None }
+    match tick.next {
+        .Advance => s.advance()
+        .Hide => {
+            s.shown = false
+            // The bar fades out full, and only then goes back to the start.
+            .Some(s.timer(.Reset, s.interval))
+        }
+        .Reset => {
+            s.value = 0.0
+            .None
+        }
+    }
+}
+
+/// Moves one stop on. The timer rests once the bar has come as far as it can.
+priv fn NavProgress.advance(mut s: NavProgress) -> Option<NavTimer> {
+    s.shown = true
+    s.value = raikou.core.next_progress(s.value)
+    if raikou.core.next_progress(s.value) > s.value { .Some(s.timer(.Advance, s.interval)) } else { .None }
+}
+
+@derive(Copy)
+pub struct NavigationProgress {
+    pub state: NavProgress
+    pub hue: raikou.style.Hue = .Primary
+    pub height: f32 = 3.0
+}
+
+pub fn navigation_progress(state: NavProgress) -> NavigationProgress { NavigationProgress { state } }
+
+pub fn NavigationProgress.color(move b: NavigationProgress, hue: raikou.style.Hue) -> NavigationProgress { NavigationProgress { hue, ..b } }
+
+/// Height in points.
+pub fn NavigationProgress.height(move b: NavigationProgress, pt: f32) -> NavigationProgress { NavigationProgress { height: pt, ..b } }
+
+/// Call it directly inside `window_root`, after the page. It lies over the page and never gets in
+/// the way of a click.
+pub fn NavigationProgress.build<M>(move b: NavigationProgress, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let target = b.state.value / 100.0
+    // Asked for while hidden too, so that the bar grows from the start when it appears.
+    let shown = v.spring(key, target, motion.SWIFT)
+    if !b.state.shown { return }
+    let st = v.style(ui.Style { overlay: true, blocks_input: false, ..fading() })
+    let layer = v.open_col(key, ui.Box { h: .Fill, style: st })
+    draw_bar(mut v, "bar", raikou.style.navigation_progress_recipe(t, b.hue), .Fill, b.height, shown)
+    let percent = (target * 100.0 + 0.5).to_u64()
+    v.describe_image("Loading")
+    v.describe(0, "$percent%")
+    v.end(move layer)
+}
