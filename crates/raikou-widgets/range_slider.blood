@@ -38,6 +38,7 @@ pub struct RangeSlider {
     pub width: raikou.core.Length = .Fill
     pub disabled: bool = false
     pub marks: Vec<f32> = []
+    pub only_marks: bool = false
 }
 
 pub fn range_slider(label: str, value: RangeValue) -> RangeSlider { RangeSlider { label: label.clone(), value } }
@@ -65,15 +66,58 @@ pub fn RangeSlider.width(move b: RangeSlider, width: raikou.core.Length) -> Rang
 
 pub fn RangeSlider.disabled(move b: RangeSlider, disabled: bool) -> RangeSlider { RangeSlider { disabled, ..b } }
 
-/// Draws a dot at each of these values. The thumbs still stop at every `step`.
+/// Draws a dot at each of these values. The thumbs still stop at every `step`, unless `only_marks` is on.
 pub fn RangeSlider.marks(move b: RangeSlider, marks: [f32]) -> RangeSlider {
     let owned: Vec<f32> = []
     for i in 0..marks.len() { owned.push(marks[i]) }
     RangeSlider { marks: move owned, ..b }
 }
 
+/// The thumbs stop only at the marks, never both at one, and `step` and `gap` don't apply. It takes
+/// two marks or more.
+pub fn RangeSlider.only_marks(move b: RangeSlider, on: bool) -> RangeSlider { RangeSlider { only_marks: on, ..b } }
+
+/// Where the thumbs can stop, from low to high. Empty if that isn't limited to the marks.
+priv fn RangeSlider.stops(b: RangeSlider) -> Vec<f32> {
+    let out: Vec<f32> = []
+    if !b.only_marks { return out }
+    let last = b.min - 1.0
+    for _ in 0..b.marks.len() {
+        let least: Option<f32> = .None
+        for i in 0..b.marks.len() {
+            let mark = b.marks[i]
+            if mark > last && mark >= b.min && mark <= b.max && mark < (least ?? b.max + 1.0) { least = .Some(mark) }
+        }
+        let .Some(mark) = least else { break }
+        out.push(mark)
+        last = mark
+    }
+    if out.len() < 2 { [] } else { out }
+}
+
+/// Where one thumb goes from `at` after some steps, or after one mark.
+priv fn RangeSlider.stepped(b: RangeSlider, at: f32, steps: i64) -> f32 {
+    let stops = b.stops()
+    if stops.is_empty() { return ui.kit.slider_step_by(at, steps, ui.kit.SliderSpec { min: b.min, max: b.max, step: b.step }) }
+    let to = at
+    for i in 0..stops.len() {
+        if steps > 0 && stops[i] > at { return stops[i] }
+        if steps < 0 && stops[i] < at { to = stops[i] }
+    }
+    to
+}
+
 /// The value after one thumb goes to `next`, pushing the other if it comes too close.
 fn RangeSlider.moved(b: RangeSlider, upper: bool, next: f32) -> RangeValue {
+    let stops = b.stops()
+    if !stops.is_empty() {
+        // The other thumb needs a mark of its own, so this one can't have the first or the last.
+        let (low, high) = if upper { (1u64, stops.len() - 1) } else { (0u64, stops.len() - 2) }
+        let at = low
+        for i in low..high + 1 { if (stops[i] - next).abs() < (stops[at] - next).abs() { at = i } }
+        return if upper { RangeValue { from: std.num.min<f32>(b.value.from, stops[at - 1]), to: stops[at], upper } }
+        else { RangeValue { from: stops[at], to: std.num.max<f32>(b.value.to, stops[at + 1]), upper } }
+    }
     let gap = std.num.clamp(b.gap, 0.0, b.max - b.min)
     if upper {
         let to = std.num.clamp(next, b.min + gap, b.max)
@@ -86,7 +130,7 @@ fn RangeSlider.moved(b: RangeSlider, upper: bool, next: f32) -> RangeValue {
 
 /// `on_change` is given the new value and an id for `move_focus`, and returns what to send.
 pub fn RangeSlider.build<M>(move b: RangeSlider, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |RangeValue, ui.Id| -> M) {
-    let spec = ui.kit.SliderSpec { min: b.min, max: b.max, step: b.step }
+    let spec = ui.kit.SliderSpec { min: b.min, max: b.max, step: if b.stops().is_empty() { b.step } else { 0.0 } }
     let look = raikou.style.slider_recipe(t, b.hue, b.size, b.radius, b.disabled)
     let thumb = raikou.style.slider_thumb_size(b.size)
     let low = ui.kit.slider_ratio(b.value.from, spec)
@@ -103,7 +147,7 @@ pub fn RangeSlider.build<M>(move b: RangeSlider, mut v: ui.View<M>, key: str, t:
         v.spacer("before", .Fill, .Fill)
         // Under the drag area, so the mouse never reaches it. It is for the keyboard and screen readers.
         let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
-        v.button_box("action", "${b.label}, ${if upper { b.to_label } else { b.from_label }}", .Fill, .Fill, st, on_change(b.moved(upper, ui.kit.slider_step_by(at, 1, spec)), ids[i]))
+        v.button_box("action", "${b.label}, ${if upper { b.to_label } else { b.from_label }}", .Fill, .Fill, st, on_change(b.moved(upper, b.stepped(at, 1)), ids[i]))
         let words: str = ""
         std.text.push_f64_trimmed(mut words, at.to_f64(), 3)
         v.describe(if b.disabled { ui.DISABLED } else { 0 }, words)
@@ -114,7 +158,7 @@ pub fn RangeSlider.build<M>(move b: RangeSlider, mut v: ui.View<M>, key: str, t:
             ]
             for j in 0..6 {
                 let (press, steps) = keys[j]
-                v.on_key(press, ui.Mods {}, on_change(b.moved(upper, ui.kit.slider_step_by(at, steps, spec)), ids[i]))
+                v.on_key(press, ui.Mods {}, on_change(b.moved(upper, b.stepped(at, steps)), ids[i]))
             }
             v.on_key(.Home, ui.Mods {}, on_change(b.moved(upper, b.min), ids[i]))
             v.on_key(.End, ui.Mods {}, on_change(b.moved(upper, b.max), ids[i]))

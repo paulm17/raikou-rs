@@ -7,13 +7,14 @@ priv enum Msg { Moved { value: raikou.widgets.RangeValue, id: ui.Id } }
 priv struct App {
     value: raikou.widgets.RangeValue = raikou.widgets.range_value(20.0, 60.0)
     disabled: bool = false
+    only_marks: bool = false
 }
 
 impl ui.App<Msg> for App {
     fn draw(s: App, mut v: ui.View<Msg>) {
         v.col("root", ui.Box {}) { mut v =>
             // The thumb is 16 wide, so a point is one step.
-            raikou.widgets.range_slider("Price", s.value).width(.Fixed(116.0)).disabled(s.disabled).build(mut v, "price", raikou.style.Theme.light()) { value, id => .Moved { value, id } }
+            raikou.widgets.range_slider("Price", s.value).width(.Fixed(116.0)).disabled(s.disabled).marks([50.0, 0.0, 25.0, 100.0]).only_marks(s.only_marks).build(mut v, "price", raikou.style.Theme.light()) { value, id => .Moved { value, id } }
         }
     }
     fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
@@ -116,4 +117,38 @@ test "a disabled one ignores the mouse" {
     let w = opened(app)
     drag(mut w, mut app, [20.0, 40.0])
     assert app.value.from == 20.0
+}
+
+test "limited to the marks, a thumb stops at the nearest one while it is dragged" {
+    let app = App { only_marks: true, value: raikou.widgets.range_value(0.0, 100.0) }
+    let w = opened(app)
+    drag(mut w, mut app, [2.0, 20.0])
+    assert app.value.from == 25.0 && app.value.to == 100.0
+    drag(mut w, mut app, [98.0, 60.0])
+    assert app.value.from == 25.0 && app.value.to == 50.0
+    // Both can't be at one mark, so the other goes to the next.
+    drag(mut w, mut app, [50.0, 20.0])
+    assert app.value.from == 0.0 && app.value.to == 25.0
+    drag(mut w, mut app, [25.0, 1.0])
+    assert app.value.from == 0.0 && app.value.to == 25.0
+}
+
+test "limited to the marks, the keys go from one to the next" {
+    let app = App { only_marks: true, value: raikou.widgets.range_value(10.0, 100.0) }
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Right)
+    assert app.value.from == 25.0
+    press(mut w, mut app, .Right)
+    assert app.value.from == 50.0
+    press(mut w, mut app, .Right)
+    assert app.value.from == 50.0 && app.value.to == 100.0
+    press(mut w, mut app, .Left)
+    press(mut w, mut app, .Home)
+    assert app.value.from == 0.0
+}
+
+test "one mark isn't enough to limit it" {
+    let b = raikou.widgets.range_slider("Price", raikou.widgets.range_value(20.0, 60.0)).marks([50.0]).only_marks(true)
+    assert b.moved(true, 73.0).to == 73.0
 }

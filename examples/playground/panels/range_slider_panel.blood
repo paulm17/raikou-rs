@@ -6,6 +6,7 @@ pub struct State {
     pub size: raikou.core.ControlSize = .Md
     pub radius: raikou.core.ControlSize = .Xl
     pub marks: bool = false
+    pub only_marks: bool = false
     pub disabled: bool = false
     pub gap: f32 = 10.0
     pub value: raikou.widgets.RangeValue = raikou.widgets.range_value(20.0, 60.0)
@@ -19,6 +20,7 @@ pub enum Msg {
     Size { value: raikou.core.ControlSize }
     Radius { value: raikou.core.ControlSize }
     Marks { on: bool }
+    OnlyMarks { on: bool }
     Disabled { on: bool }
 }
 
@@ -27,6 +29,7 @@ impl raikou.playground.Panel<Msg> for State {
         let b = raikou.widgets.range_slider("Price", s.value)
             .gap(s.gap).color(s.hue).size(s.size).radius(s.radius).disabled(s.disabled)
         if s.marks { b = b.marks([0.0, 25.0, 50.0, 75.0, 100.0]) }
+        if s.only_marks { b = b.only_marks(true) }
         b.build(mut v, "price", t) { value, id => .Moved { value, id } }
     }
 
@@ -36,6 +39,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Marks", s.marks).on_change { on => .Marks { on } }.build(mut v, "marks", t)
+        raikou.widgets.switch<Msg>("Stops only at the marks", s.only_marks).on_change { on => .OnlyMarks { on } }.build(mut v, "only marks", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
     }
 
@@ -51,7 +55,15 @@ impl raikou.playground.Panel<Msg> for State {
             .Color { value } => s.hue = value
             .Size { value } => s.size = value
             .Radius { value } => s.radius = value
-            .Marks { on } => s.marks = on
+            // Dots that don't stop the thumbs look like a mistake, so they start out doing so.
+            .Marks { on } => {
+                s.marks = on
+                s.only_marks = on
+            }
+            .OnlyMarks { on } => {
+                s.only_marks = on
+                if on { s.marks = true }
+            }
             .Disabled { on } => s.disabled = on
         }
     }
@@ -63,11 +75,12 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
             .variant(s.radius != .Xl, "radius", raikou.playground.size_name(s.radius))
             .option(s.marks, "marks", "[0.0, 25.0, 50.0, 75.0, 100.0]")
+            .option(s.only_marks, "only_marks", "true")
             .option(s.disabled, "disabled", "true")
             .line(".build(mut v, \"price\", t) { value, id => .Moved { value, id } }").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(400.0) }
 
-    fn changed(_s: State) -> State { State { gap: 20.0, hue: .Teal, size: .Lg, radius: .Xs, marks: true, disabled: true } }
+    fn changed(_s: State) -> State { State { gap: 20.0, hue: .Teal, size: .Lg, radius: .Xs, marks: true, only_marks: true, disabled: true } }
 }

@@ -142,7 +142,7 @@ priv fn unseen(setting: str) -> bool {
     // Drawn as lines on a canvas that stays the same size.
     for name in ["RingProgress: First", "RingProgress: Second", "RingProgress: Thickness", "RingProgress: Round"] { if setting.starts_with(name) { return true } }
     if setting.starts_with("RingProgress:") && setting.contains(", selected") { return true }
-    if setting.starts_with("Burger: Open") || setting.starts_with("Burger: Line") || (setting.starts_with("Burger:") && setting.contains(", selected")) { return true }
+    if setting.starts_with("Burger: Line") || (setting.starts_with("Burger:") && setting.contains(", selected")) { return true }
     // Another symbol in the same place.
     if setting.starts_with("Rating: Hearts") { return true }
     // The starting variant has no corners to round.
@@ -161,6 +161,36 @@ test "nothing but the title bar is under the window's buttons" {
     let r = w.slab.shown.presented[at]
     assert r.y == raikou.style.TITLE_BAR_H
     assert r.y + r.h == 1400.0
+}
+
+/// The middle of something in the preview.
+priv fn click_preview(mut w: ui.Scene<playground.Msg>, mut app: App, keys: [str]) {
+    let id = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("area").child("preview")
+    for i in 0..keys.len() { id = id.child(keys[i]) }
+    let .Some(r) = w.rect_of(id) else { assert false; return }
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    for ev in [ui.Input.Move { x, y }, .Down { x, y }, .Up { x, y }] {
+        w.input(mut app, ev)
+        step(mut w, app)
+    }
+}
+
+test "a preview that opens and closes does so when it is clicked" {
+    let app = named("Spoiler")
+    let w = opened(app)
+    for open in [true, false] {
+        click_preview(mut w, mut app, ["spoiler", "link"])
+        assert app.state.spoiler.open == open
+    }
+    app = named("Burger")
+    w = opened(app)
+    click_preview(mut w, mut app, ["burger"])
+    assert app.state.burger.opened
+    app = named("NavLink")
+    w = opened(app)
+    let before = app.state.nav_link.open
+    click_preview(mut w, mut app, ["settings", "link"])
+    assert app.state.nav_link.open != before
 }
 
 test "a popover opens just below the button that was clicked" {

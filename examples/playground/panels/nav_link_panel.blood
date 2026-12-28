@@ -18,7 +18,7 @@ pub struct State {
 @derive(Copy, Eq)
 pub enum Msg {
     Clicked
-    Open { on: bool }
+    Toggle
     Active { on: bool }
     Description { on: bool }
     Count { on: bool }
@@ -36,14 +36,13 @@ impl raikou.playground.Panel<Msg> for State {
         if s.description { b = b.description("Everything else") }
         if s.count { b = b.right_text("3") }
         if s.radius is .Some(size) { b = b.radius(size) }
-        b.open(s.open).on_click(.Clicked)
+        b.open(s.open).on_click(.Toggle)
             .build_with(mut v, "settings", t) { mut v =>
                 raikou.widgets.nav_link<Msg>("Security").on_click(.Clicked).build(mut v, "security", t)
             }
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        raikou.widgets.switch<Msg>("Open", s.open).on_change { on => .Open { on } }.build(mut v, "open", t)
         raikou.widgets.switch<Msg>("Active", s.active).on_change { on => .Active { on } }.build(mut v, "active", t)
         raikou.widgets.switch<Msg>("Description", s.description).on_change { on => .Description { on } }.build(mut v, "description", t)
         raikou.widgets.switch<Msg>("Text on the right", s.count).on_change { on => .Count { on } }.build(mut v, "count", t)
@@ -59,7 +58,7 @@ impl raikou.playground.Panel<Msg> for State {
     fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         match msg {
             .Clicked => {}
-            .Open { on } => s.open = on
+            .Toggle => s.open = !s.open
             .Active { on } => s.active = on
             .Description { on } => s.description = on
             .Count { on } => s.count = on
@@ -85,8 +84,8 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.radius.is_some(), "radius", "Md")
             .variant(s.indent != .Lg, "indent", raikou.playground.size_name(s.indent))
             .option(s.disabled, "disabled", "true")
-            .option(true, "open", "${s.open}")
-            .line(".on_click(.Clicked)")
+            .option(true, "open", "s.open")
+            .line(".on_click(.Toggle)")
             .line(".build_with(mut v, \"settings\", t) { mut v =>")
             .line("    raikou.widgets.nav_link<Msg>(\"Security\").on_click(.Clicked).build(mut v, \"security\", t)")
             .line("}").done()

@@ -535,7 +535,7 @@ One commit for each step
 - Rating: stars or other symbols, whole or half, that show what a click would pick. It can also only show a value.
 - RingProgress: one or more coloured parts of a ring, with anything in the middle.
 - Burger: three lines that turn into a cross. Spoiler: hides text past a height, with a link that is there only when it is needed.
-- RangeSlider: a lowest and a highest value on one track. A thumb that comes too close pushes the other along. Slider draws exactly as before.
+- RangeSlider: a lowest and a highest value on one track. A thumb that comes too close pushes the other along. It can stop only at its marks. Slider draws exactly as before.
 - TagsInput: Enter or a comma adds a tag; a cross or Backspace takes one out. It has a most, no duplicates, and can suggest tags.
 - PinInput: a box for each character of a code, 1 to 12 digits or letters. One field underneath, so pasting works and it is one Tab stop. Tells the app when the code has just been filled in.
 - MaskInput: keeps what is typed to a pattern, such as `(999) 999-9999`. Typing, deleting and pasting in the middle keep the caret where it belongs, and Undo works. Tells the app when it has just been completed.

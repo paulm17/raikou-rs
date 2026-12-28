@@ -212,7 +212,7 @@ fn fold_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 fn range_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.range_slider("Price", s.price).thumb_labels("from", "to").build(mut v, "price", t) { value, id => .More { change: .Price { value, id } } }
-    raikou.widgets.range_slider("Price in steps", s.price).step(5.0).marks([0.0, 25.0, 50.0, 75.0, 100.0]).color(.Teal).size(.Lg)
+    raikou.widgets.range_slider("Price at the marks", s.price).marks([0.0, 25.0, 50.0, 75.0, 100.0]).only_marks(true).color(.Teal).size(.Lg)
         .build(mut v, "stepped price", t) { value, id => .More { change: .Price { value, id } } }
     raikou.widgets.range_slider("Off", s.price).disabled(true).build(mut v, "off price", t) { value, id => .More { change: .Price { value, id } } }
 }

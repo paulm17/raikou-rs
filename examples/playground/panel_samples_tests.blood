@@ -634,14 +634,14 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.burger<Msg>("Menu", false)
+    raikou.widgets.burger<Msg>("Menu", s.opened)
         .color(.Blue)
         .on_click(.Toggle)
         .build(mut v, "burger", t)
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.burger<Msg>("Menu", true)
+    raikou.widgets.burger<Msg>("Menu", s.opened)
         .color(.Teal)
         .size(.Lg)
         .line(4.0)
@@ -2507,8 +2507,8 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.nav_link<Msg>("Settings")
         .left_icon("gearshape")
         .active(true)
-        .open(true)
-        .on_click(.Clicked)
+        .open(s.open)
+        .on_click(.Toggle)
         .build_with(mut v, "settings", t) { mut v =>
             raikou.widgets.nav_link<Msg>("Security").on_click(.Clicked).build(mut v, "security", t)
         }
@@ -2525,8 +2525,8 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .radius(.Md)
         .indent(.Xl)
         .disabled(true)
-        .open(true)
-        .on_click(.Clicked)
+        .open(s.open)
+        .on_click(.Toggle)
         .build_with(mut v, "settings", t) { mut v =>
             raikou.widgets.nav_link<Msg>("Security").on_click(.Clicked).build(mut v, "security", t)
         }
@@ -2953,6 +2953,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .size(.Lg)
         .radius(.Xs)
         .marks([0.0, 25.0, 50.0, 75.0, 100.0])
+        .only_marks(true)
         .disabled(true)
         .build(mut v, "price", t) { value, id => .Moved { value, id } }
 }
@@ -3379,14 +3380,14 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.spoiler<Msg>(false)
+    raikou.widgets.spoiler<Msg>(s.open)
         .height(60.0)
         .on_toggle(.Toggle)
         .build_text(mut v, "spoiler", t, "The Analytical Engine has no pretensions whatever to originate anything. It can do whatever we know how to order it to perform. It can follow analysis; but it has no power of anticipating any analytical relations or truths.", 300.0)
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.spoiler<Msg>(true)
+    raikou.widgets.spoiler<Msg>(s.open)
         .height(90.0)
         .size(.Sm)
         .on_toggle(.Toggle)

@@ -12,7 +12,6 @@ pub struct State {
 @derive(Copy, Eq)
 pub enum Msg {
     Toggle
-    Opened { on: bool }
     Color { value: raikou.style.Hue }
     Size { value: raikou.core.ControlSize }
     Line { value: f32 }
@@ -27,7 +26,6 @@ impl raikou.playground.Panel<Msg> for State {
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        raikou.widgets.switch<Msg>("Open", s.opened).on_change { on => .Opened { on } }.build(mut v, "opened", t)
         raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.number_control(mut v, "line", t, "Line", s.line, raikou.playground.Range { min: 1.0, max: 6.0, step: 1.0 }) { value => Msg.Line { value } }
@@ -38,8 +36,7 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
         match msg {
-            .Toggle => {}
-            .Opened { on } => s.opened = on
+            .Toggle => s.opened = !s.opened
             .Color { value } => s.hue = value
             .Size { value } => s.size = value
             .Line { value } => s.line = value
@@ -48,7 +45,7 @@ impl raikou.playground.Panel<Msg> for State {
     }
 
     fn code(s: State) -> str {
-        raikou.playground.code("raikou.widgets.burger<Msg>(\"Menu\", ${s.opened})")
+        raikou.playground.code("raikou.widgets.burger<Msg>(\"Menu\", s.opened)")
             .option(true, "color", ".${raikou.playground.hue_name(s.hue)}")
             .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
             .option(s.line != 2.0, "line", raikou.playground.number(s.line))
