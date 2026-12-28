@@ -1,0 +1,50 @@
+/// Blockquote: words from somewhere else, with a line down the side, and where they come from.
+namespace raikou.widgets
+
+pub struct Blockquote {
+    pub text: str
+    pub cite: str = ""
+    pub symbol: str = ""
+    pub hue: raikou.style.Hue = .Primary
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+}
+
+pub fn blockquote(text: str) -> Blockquote { Blockquote { text: text.clone() } }
+
+/// Who said it, or where it is from. Shown under the text.
+pub fn Blockquote.cite(move b: Blockquote, words: str) -> Blockquote { Blockquote { cite: words.clone(), ..b } }
+
+/// An SF Symbol in a circle over the top left corner.
+pub fn Blockquote.icon(move b: Blockquote, symbol: str) -> Blockquote { Blockquote { symbol: symbol.clone(), ..b } }
+
+pub fn Blockquote.color(move b: Blockquote, hue: raikou.style.Hue) -> Blockquote { Blockquote { hue, ..b } }
+
+pub fn Blockquote.radius(move b: Blockquote, size: raikou.core.ControlSize) -> Blockquote { Blockquote { radius: .Some(size), ..b } }
+
+/// Diameter of the circle behind the icon.
+priv const BADGE: f32 = 40.0
+
+pub fn Blockquote.build<M>(move b: Blockquote, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let look = raikou.style.blockquote_recipe(t, b.hue, b.radius)
+    let framed = !b.symbol.is_empty()
+    let root = v.open_stack(key, ui.Box {})
+    // `ui` can't draw outside a box, so the quote is moved in by the half of the circle that hangs over it.
+    let hang = if framed { BADGE / 2.0 } else { 0.0 }
+    let place = v.open_row("place", ui.Box { pad: ui.Insets { left: hang, top: hang, right: 0.0, bottom: 0.0 } })
+    let frame = v.open_stack("frame", ui.Box { style: v.style(look.frame) })
+    v.rect("bar", ui.Box { w: .Fixed(3.0), h: .Fill, style: v.style(look.bar) })
+    v.decorative()
+    let words = v.open_col("words", ui.Box { gap: 16.0, pad: ui.Insets.xy(38.0, 32.0) })
+    label(b.text).build(mut v, "text", t)
+    if !b.cite.is_empty() { v.text_box("cite", b.cite, .Fill, .Hug, v.style(look.cite)) }
+    v.end(move words)
+    v.end(move frame)
+    v.end(move place)
+    if framed {
+        let badge = v.open_row("badge", ui.Box { w: .Fixed(BADGE), h: .Fixed(BADGE), align: .Center, justify: .Center, style: v.style(look.badge) })
+        icon(b.symbol).points(BADGE * 0.6).ink(look.ink).build(mut v, "icon", t)
+        v.end(move badge)
+    }
+    v.end(move root)
+}

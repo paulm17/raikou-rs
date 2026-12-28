@@ -1,0 +1,81 @@
+namespace raikou.widgets.list_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy)
+priv struct App {}
+
+priv fn items() -> Vec<raikou.widgets.ListItem> {
+    [
+        raikou.widgets.list_item("Clone the project"), raikou.widgets.list_item("Install"), raikou.widgets.list_item("The toolchain").depth(1)
+        raikou.widgets.list_item("The packages").depth(1).icon("star").color(.Red), raikou.widgets.list_item("Run it")
+    ]
+}
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.list(items()).build(mut v, "dots", t)
+            raikou.widgets.list(items()).ordered().start(4).gap(.Md).build(mut v, "numbers", t)
+            raikou.widgets.list([raikou.widgets.list_item("Done")]).icon("checkmark").color(.Teal).build(mut v, "icons", t)
+            raikou.widgets.blockquote("Life is like an npm install").cite("Forrest Gump").build(mut v, "plain", t)
+            raikou.widgets.blockquote("With an icon").icon("info.circle").build(mut v, "quote", t)
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn opened() -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 500.0, 900.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(App {}, mut shell, ui.OutlineText {})
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+test "inner lists count from 1, and the outer one carries on after them" {
+    assert raikou.widgets.list(items()).start(4).numbers() == [4, 5, 1, 2, 6]
+    let deep = raikou.widgets.list([raikou.widgets.list_item("a").depth(2), raikou.widgets.list_item("b"), raikou.widgets.list_item("c").depth(2)])
+    assert deep.numbers() == [1, 1, 1]
+}
+
+test "each item has a dot, its number or an icon" {
+    let w = opened()
+    assert w.rect_of(id("dots").child("0").child("marker").child("dot")).is_some()
+    assert w.rect_of(id("dots").child("3").child("marker").child("icon")).is_some()
+    assert w.rect_of(id("icons").child("0").child("marker").child("icon")).is_some()
+    assert w.a11y.speak(id("numbers").child("4").child("marker").child("number")).contains("6.")
+}
+
+test "an inner item stands further in, and a gap moves items apart" {
+    let w = opened()
+    let outer = rect(w, id("dots").child("0").child("words"))
+    let inner = rect(w, id("dots").child("2").child("words"))
+    assert inner.x == outer.x + 30.0
+    let step = rect(w, id("numbers").child("1")).y - rect(w, id("numbers").child("0")).y
+    assert (step - 24.8 - 16.0).abs() < 1.0
+}
+
+test "a quote's circle sits over its top left corner" {
+    let w = opened()
+    let frame = rect(w, id("quote").child("place").child("frame"))
+    let badge = rect(w, id("quote").child("badge"))
+    assert badge.x + 20.0 == frame.x && badge.y + 20.0 == frame.y
+    assert w.rect_of(id("plain").child("badge")).is_none()
+    assert rect(w, id("plain").child("place").child("frame")).x == 0.0
+}
+
+test "a screen reader hears the quote and where it is from" {
+    let w = opened()
+    let words = id("plain").child("place").child("frame").child("words")
+    assert w.a11y.speak(words.child("text")).contains("npm install")
+    assert w.a11y.speak(words.child("cite")).contains("Forrest Gump")
+}

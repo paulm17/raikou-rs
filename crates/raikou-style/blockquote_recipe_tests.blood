@@ -1,0 +1,16 @@
+namespace raikou.style.blockquote_recipe_tests
+
+test "the bar and icon take the colour, over a faint tint of it" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.blockquote_recipe(t, .Teal, .None)
+        assert look.bar.bg == .Some(t.tones(.Teal).filled) && look.ink == t.tones(.Teal).filled
+        assert look.frame.bg != .Some(t.bg) && look.frame.bg != look.bar.bg
+        assert look.badge.bg == .Some(t.bg)
+    }
+}
+
+test "only the corners away from the bar are round" {
+    let look = raikou.style.blockquote_recipe(raikou.style.Theme.light(), .Blue, .Some(.Lg))
+    let .Some(r) = look.frame.radii else { assert false; return }
+    assert r.tl == 0.0 && r.bl == 0.0 && r.tr == 16.0 && r.br == 16.0
+}

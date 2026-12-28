@@ -522,10 +522,13 @@ One commit for each step
 **Added**
 - Code: inside a line or as a block, in grey or a colour. Kbd: the name of a key, drawn as the key.
 - Mark: words with a coloured fill. Highlight: marks the words you give it inside a longer text, on one line or wrapped.
+- Blockquote: a quote with a coloured line, an icon and its source. List: dots, numbers or icons, with lists inside lists.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
 - **A Highlight that wraps** needs its width in points, because `ui` doesn't say where it breaks lines. Capitals are ignored for the letters A to Z only, and accents count: "cafe" doesn't find "café".
+- **A Blockquote with an icon** is moved in by half the icon's circle, because `ui` can't draw outside a box. In Mantine the circle hangs over the edge.
+- **A List item** is plain text in one style. It can't hold other components or bold words.
 
 ## Checking a milestone
 

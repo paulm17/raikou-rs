@@ -1,0 +1,28 @@
+/// How a Blockquote looks.
+namespace raikou.style
+
+@derive(Eq)
+pub struct BlockquoteLook {
+    pub frame: ui.Style
+    /// The line down the left side.
+    pub bar: ui.Style
+    /// The circle behind the icon, in the page's colour.
+    pub badge: ui.Style
+    pub cite: ui.Style
+    /// Colour of the icon.
+    pub ink: ui.Color
+}
+
+pub fn blockquote_recipe(t: Theme, hue: Hue, radius: Option<raikou.core.ControlSize>) -> BlockquoteLook {
+    let color = t.tones(hue).filled
+    let round = match radius { .Some(r) => r.radius(), .None => t.radius }
+    // Mixed here, not see-through: `ui` blends transparency in a way that makes dark tints much stronger.
+    let tint = ui.Color.over_srgb(t.bg, t.tones(hue).filled, match t.scheme { .Light => 0.07, .Dark => 0.06 })
+    BlockquoteLook {
+        frame: ui.Style { bg: .Some(tint), radii: .Some(ui.CornerRadii { tl: 0.0, tr: round, br: round, bl: 0.0 }) }
+        bar: ui.Style { bg: .Some(color) }
+        badge: ui.Style { bg: .Some(t.bg), corners: .Circle }
+        cite: text_style(t.text_muted, 13.6, 1.55, ui.FACE_REGULAR)
+        ink: color
+    }
+}

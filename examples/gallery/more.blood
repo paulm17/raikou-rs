@@ -22,3 +22,24 @@ fn mark_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.highlight("The words that match stay marked when the text is long enough to wrap, even if a match runs over the end of a line.", ["match", "long enough to wrap"])
         .color(.Cyan).size(.Sm).width(300.0).build(mut v, "wrapped", t)
 }
+
+fn quote_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.blockquote("The Analytical Engine weaves algebraic patterns, just as the Jacquard loom weaves flowers and leaves.")
+        .cite("– Ada Lovelace, 1843").icon("info.circle").build(mut v, "quote", t)
+    raikou.widgets.blockquote("One in another colour, without an icon.").color(.Orange).build(mut v, "plain quote", t)
+}
+
+fn list_items() -> Vec<raikou.widgets.ListItem> {
+    [
+        raikou.widgets.list_item("Clone the project"), raikou.widgets.list_item("Install what it needs")
+        raikou.widgets.list_item("The toolchain").depth(1), raikou.widgets.list_item("The packages, which take longer the first time because all of them are compiled").depth(1)
+        raikou.widgets.list_item("Run it")
+    ]
+}
+
+fn bullets_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.list(list_items()).size(.Sm).build(mut v, "dots", t)
+    raikou.widgets.list(list_items()).ordered().size(.Sm).build(mut v, "numbers", t)
+    raikou.widgets.list([raikou.widgets.list_item("Checked"), raikou.widgets.list_item("Tested"), raikou.widgets.list_item("Not shipped").icon("xmark.circle.fill").color(.Red)])
+        .icon("checkmark.circle.fill").color(.Teal).size(.Sm).gap(.Xs).build(mut v, "icons", t)
+}

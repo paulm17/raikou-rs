@@ -1,0 +1,79 @@
+namespace playground.list_panel
+
+@derive(Copy, Eq)
+pub enum Marker { Dots, Numbers, Icons }
+
+const MARKERS: [(str, Marker); 3] = [("Dots", .Dots), ("Numbers", .Numbers), ("Icons", .Icons)]
+
+@derive(Copy)
+pub struct State {
+    pub marker: Marker = .Dots
+    pub size: raikou.core.ControlSize = .Md
+    pub gap: Option<raikou.core.ControlSize> = .None
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Marker { value: Marker, id: ui.Id }
+    Size { value: raikou.core.ControlSize }
+    Gap { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let steps: Vec<raikou.widgets.ListItem> = [
+            raikou.widgets.list_item("Clone the project")
+            raikou.widgets.list_item("Install what it needs")
+            raikou.widgets.list_item("The toolchain").depth(1)
+            raikou.widgets.list_item("The packages").depth(1)
+            raikou.widgets.list_item("Run it")
+        ]
+        let b = raikou.widgets.list(move steps).size(s.size)
+        match s.marker {
+            .Dots => {}
+            .Numbers => b = b.ordered()
+            .Icons => b = b.icon("checkmark.circle.fill").color(.Teal)
+        }
+        if s.gap is .Some(gap) { b = b.gap(gap) }
+        b.build(mut v, "list", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "marker", t, "Markers", MARKERS, s.marker) { value, id => Msg.Marker { value, id } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Space between items", s.gap.is_some()).on_change { on => .Gap { on } }.build(mut v, "gap", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Marker { value, id } => {
+                s.marker = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Size { value } => s.size = value
+            .Gap { on } => s.gap = if on { .Some(.Sm) } else { .None }
+        }
+    }
+
+    fn code(s: State) -> str {
+        let c = raikou.playground.code("let steps: Vec<raikou.widgets.ListItem> = [")
+            .line("raikou.widgets.list_item(\"Clone the project\")")
+            .line("raikou.widgets.list_item(\"Install what it needs\")")
+            .line("raikou.widgets.list_item(\"The toolchain\").depth(1)")
+            .line("raikou.widgets.list_item(\"The packages\").depth(1)")
+            .line("raikou.widgets.list_item(\"Run it\")")
+            .below("]").below("raikou.widgets.list(move steps)")
+            .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
+            .option(s.marker == .Numbers, "ordered", "")
+            .words(s.marker == .Icons, "icon", "checkmark.circle.fill")
+            .variant(s.marker == .Icons, "color", "Teal")
+            .variant(s.gap.is_some(), "gap", "Sm")
+        c.line(".build(mut v, \"list\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { marker: .Icons, size: .Lg, gap: .Some(.Sm) } }
+}

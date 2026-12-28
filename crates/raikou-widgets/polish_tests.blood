@@ -60,6 +60,10 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.code("let y = 2").color(.Teal).build(mut v, "code2", t)
         raikou.widgets.kbd("Enter").build(mut v, "kbd", t)
         raikou.widgets.mark("Marked").build(mut v, "mark", t)
+        raikou.widgets.box().width(.Fixed(200.0)).build(mut v, "words") { mut v =>
+            raikou.widgets.blockquote("Quote").cite("Ada").icon("info.circle").build(mut v, "quote", t)
+            raikou.widgets.list([raikou.widgets.list_item("Item"), raikou.widgets.list_item("Star").icon("star")]).ordered().build(mut v, "list", t)
+        }
         raikou.widgets.highlight("Find this here", ["this"]).width(120.0).build(mut v, "highlight", t)
         let looks: [raikou.style.BadgeVariant; 8] = [
             .Filled, .Light, .Outline, .Dot, .Transparent, .White, .Default, .Gradient { from: .Blue, to: .Cyan }

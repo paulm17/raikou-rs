@@ -1,0 +1,59 @@
+namespace playground.blockquote_panel
+
+@derive(Copy)
+pub struct State {
+    pub hue: raikou.style.Hue = .Blue
+    pub radius: raikou.core.ControlSize = .Md
+    pub icon: bool = true
+    pub cite: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Color { value: raikou.style.Hue }
+    Radius { value: raikou.core.ControlSize }
+    Icon { on: bool }
+    Cite { on: bool }
+}
+
+const QUOTE: str = "The Analytical Engine weaves algebraic patterns, just as the Jacquard loom weaves flowers and leaves."
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.blockquote(QUOTE).color(s.hue).radius(s.radius)
+        if s.cite { b = b.cite("– Ada Lovelace") }
+        if s.icon { b = b.icon("info.circle") }
+        b.build(mut v, "quote", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Icon", s.icon).on_change { on => .Icon { on } }.build(mut v, "icon", t)
+        raikou.widgets.switch<Msg>("Source", s.cite).on_change { on => .Cite { on } }.build(mut v, "cite", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Color { value } => s.hue = value
+            .Radius { value } => s.radius = value
+            .Icon { on } => s.icon = on
+            .Cite { on } => s.cite = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.blockquote(${raikou.playground.quoted(QUOTE)})")
+            .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
+            .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
+            .words(s.cite, "cite", "– Ada Lovelace")
+            .words(s.icon, "icon", "info.circle")
+            .line(".build(mut v, \"quote\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { hue: .Grape, radius: .Xl, icon: false, cite: false } }
+}

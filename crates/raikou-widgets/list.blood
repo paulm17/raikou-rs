@@ -1,0 +1,100 @@
+/// List: lines of text with a dot, a number or an icon before each one. For rows that can be
+/// picked use Table or Tree.
+namespace raikou.widgets
+
+pub struct ListItem {
+    pub text: str
+    /// Replaces the list's own marker.
+    pub symbol: str = ""
+    pub hue: Option<raikou.style.Hue> = .None
+    /// How far in it is. 0 is the outermost list.
+    pub depth: u64 = 0
+}
+
+pub fn list_item(text: str) -> ListItem { ListItem { text: text.clone() } }
+
+/// An SF Symbol in place of the list's marker.
+pub fn ListItem.icon(move b: ListItem, symbol: str) -> ListItem { ListItem { symbol: symbol.clone(), ..b } }
+
+/// The colour of this item's icon.
+pub fn ListItem.color(move b: ListItem, hue: raikou.style.Hue) -> ListItem { ListItem { hue: .Some(hue), ..b } }
+
+/// Puts it in a list inside the item above. 0 is the outermost list, 1 the one inside it.
+pub fn ListItem.depth(move b: ListItem, depth: u64) -> ListItem { ListItem { depth, ..b } }
+
+pub struct List {
+    pub items: Vec<ListItem>
+    pub ordered: bool = false
+    pub start: u64 = 1
+    pub symbol: str = ""
+    pub hue: Option<raikou.style.Hue> = .None
+    pub size: raikou.core.ControlSize = .Md
+    /// Points between items.
+    pub gap: f32 = 0.0
+}
+
+pub fn list(move items: Vec<ListItem>) -> List { List { items: move items } }
+
+/// Numbers instead of dots. A list inside another counts from 1 again.
+pub fn List.ordered(move b: List) -> List { List { ordered: true, ..b } }
+
+/// The number of the first item.
+pub fn List.start(move b: List, number: u64) -> List { List { start: number, ..b } }
+
+/// An SF Symbol in place of the dots or numbers.
+pub fn List.icon(move b: List, symbol: str) -> List { List { symbol: symbol.clone(), ..b } }
+
+/// The colour of the icons.
+pub fn List.color(move b: List, hue: raikou.style.Hue) -> List { List { hue: .Some(hue), ..b } }
+
+pub fn List.size(move b: List, size: raikou.core.ControlSize) -> List { List { size, ..b } }
+
+/// Space between items. Starts at none.
+pub fn List.gap(move b: List, size: raikou.core.ControlSize) -> List { List { gap: size.spacing(), ..b } }
+
+pub fn List.build<M>(move b: List, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let numbers = b.numbers()
+    let line = b.size.font_size() * b.size.line_height()
+    let root = v.open_col(key, ui.Box { gap: b.gap })
+    for i in 0..b.items.len() {
+        let item = b.items[i]
+        let row = v.open_row("$i", ui.Box { gap: raikou.core.ControlSize.Xs.spacing(), pad: ui.Insets { left: item.depth.to_f32() * raikou.core.ControlSize.Lg.spacing() * 1.5 } })
+        let symbol = if item.symbol.is_empty() { b.symbol } else { item.symbol }
+        // As tall as the first line, so that the marker is level with it.
+        let marker = v.open_row("marker", ui.Box { w: if symbol.is_empty() { .Fixed(line) } else { .Hug }, h: .Fixed(line), align: .Center, justify: .End })
+        if !symbol.is_empty() {
+            let mark = icon(symbol).points(b.size.icon_size())
+            let hue = item.hue ?? (b.hue ?? .Primary)
+            if item.hue.is_some() || b.hue.is_some() { mark = mark.color(hue) }
+            mark.build(mut v, "icon", t)
+        } else if b.ordered {
+            label("${numbers[i]}.").size(b.size).build(mut v, "number", t)
+        } else {
+            let side = b.size.font_size() * 0.35
+            // Mantine's inner lists have open circles.
+            let st = if item.depth % 2 == 0 { ui.Style { bg: .Some(t.text), corners: .Circle } } else { ui.Style { border: .Some(t.text), border_w: 1.0, corners: .Circle } }
+            v.rect("dot", ui.Box { w: .Fixed(side), h: .Fixed(side), style: v.style(st) })
+            v.decorative()
+        }
+        v.end(move marker)
+        let words = v.open_col("words", ui.Box {})
+        label(item.text).size(b.size).build(mut v, "text", t)
+        v.end(move words)
+        v.end(move row)
+    }
+    v.end(move root)
+}
+
+/// The number of each item. Going further in starts from 1, and coming back out carries on.
+fn List.numbers(b: List) -> Vec<u64> {
+    let out: Vec<u64> = []
+    let next: Vec<u64> = []
+    for i in 0..b.items.len() {
+        let depth = b.items[i].depth
+        if next.len() > depth + 1 { next.truncate(depth + 1) }
+        while next.len() <= depth { next.push(if next.is_empty() { b.start } else { 1 }) }
+        out.push(next[depth])
+        next[depth] += 1
+    }
+    out
+}
