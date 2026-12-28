@@ -1,6 +1,6 @@
 namespace raikou.widgets.slide_track_tests
 
-@derive(Eq)
+@derive(Copy, Eq)
 priv enum Msg { Slid { change: raikou.widgets.SlideChange }, Pressed { index: u64 } }
 
 impl raikou.widgets.SlideMsg for Msg {
@@ -25,12 +25,12 @@ impl ui.App<Msg> for App {
                 let at = raikou.widgets.open_slide(run, LAYOUT, 200.0, i, mut v)
                 v.col("body", ui.Box {}) { mut v =>
                     raikou.widgets.button<Msg>("Slide $i").build(mut v, "b", t)
-                    run.slide(i).on_click(mut v, Msg.Pressed { index: i })
+                    run.slide(s.slides, i).on_click(mut v, Msg.Pressed { index: i })
                 }
                 v.end(move at)
             }
             raikou.widgets.close_slides(run, LAYOUT, move track, mut v)
-            v.on_input { move ev => run.reply(ev) }
+            v.on_input { move ev => run.reply(s.slides, ev) }
         }
     }
     fn on(mut s: App, msg: Msg, mut _c: ui.Cmds<Msg>) {

@@ -19,6 +19,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.box_panel", s.box, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.button_panel", s.button, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.card_panel", s.card, raikou.playground.PanelKind { plain_messages: true }))
+    out.push(raikou.playground.sample_tests("playground.carousel_panel", s.carousel, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.checkbox_panel", s.checkbox, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.close_button_panel", s.close_button, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.collapse_panel", s.collapse, raikou.playground.PanelKind { plain_messages: true }))

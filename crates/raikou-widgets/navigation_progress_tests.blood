@@ -5,6 +5,7 @@ priv enum Msg { Nav { tick: raikou.widgets.NavTick }, Start, Complete, Up, Click
 
 impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
 
+@derive(Copy)
 priv struct App { nav: raikou.widgets.NavProgress = raikou.widgets.NavProgress {}, clicks: u64 = 0 }
 
 impl ui.App<Msg> for App {

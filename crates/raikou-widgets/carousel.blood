@@ -1,0 +1,158 @@
+/// Carousel: slides seen one at a time or a few together, moved by dragging, swiping on a trackpad,
+/// its buttons, its dots or the arrow keys.
+///
+/// The app keeps a `SlideState`, as `slide_track.blood` shows, and draws each slide in the block.
+/// A button in a slide takes its message from `slide.on_click`, so that a drag can start on it:
+///
+/// ```blood
+/// raikou.widgets.carousel(3, 480.0, 240.0).indicators(true).build(mut v, t, s.photos) { move slide, mut v =>
+///     raikou.widgets.button<Msg>("Open").build(mut v, "open", t)
+///     slide.on_click(mut v, Msg.Open { index: slide.index })
+/// }
+/// ```
+///
+/// Slides out of sight aren't drawn.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Carousel {
+    pub count: u64
+    pub width: f32
+    pub height: f32
+    /// How much of the carousel each slide takes, with the gap after it.
+    pub share: f32 = 1.0
+    /// Replaces `share`.
+    pub slide_length: Option<f32> = .None
+    pub gap: f32 = 0.0
+    pub align: raikou.core.SlideAlign = .Center
+    pub per_move: u64 = 1
+    pub vertical: bool = false
+    pub controls: bool = true
+    pub control_size: f32 = 26.0
+    pub controls_offset: raikou.core.ControlSize = .Sm
+    pub indicators: bool = false
+}
+
+/// `width` and `height` are in points, because `ui` can't tell a component how much room it has.
+pub fn carousel(count: u64, width: f32, height: f32) -> Carousel { Carousel { count, width, height } }
+
+/// The share of the carousel each slide takes. A half shows two at a time, gap included.
+pub fn Carousel.slide_size(move b: Carousel, share: f32) -> Carousel { Carousel { share, slide_length: .None, ..b } }
+
+/// Length of each slide in points, along the way they move.
+pub fn Carousel.slide_points(move b: Carousel, pt: f32) -> Carousel { Carousel { slide_length: .Some(pt), ..b } }
+
+pub fn Carousel.gap(move b: Carousel, size: raikou.core.ControlSize) -> Carousel { Carousel { gap: size.spacing(), ..b } }
+
+/// Where a slide smaller than the carousel stops. The first and last never leave a gap at the ends.
+pub fn Carousel.align(move b: Carousel, align: raikou.core.SlideAlign) -> Carousel { Carousel { align, ..b } }
+
+/// How many slides one move passes.
+pub fn Carousel.per_move(move b: Carousel, slides: u64) -> Carousel { Carousel { per_move: slides, ..b } }
+
+/// Slides move up and down.
+pub fn Carousel.vertical(move b: Carousel) -> Carousel { Carousel { vertical: true, ..b } }
+
+/// Whether to draw the previous and next buttons.
+pub fn Carousel.controls(move b: Carousel, shown: bool) -> Carousel { Carousel { controls: shown, ..b } }
+
+/// Width and height of the previous and next buttons in points.
+pub fn Carousel.control_size(move b: Carousel, pt: f32) -> Carousel { Carousel { control_size: pt, ..b } }
+
+/// Room between those buttons and the edge.
+pub fn Carousel.controls_offset(move b: Carousel, size: raikou.core.ControlSize) -> Carousel { Carousel { controls_offset: size, ..b } }
+
+/// Whether to draw a dot for each place it can stop.
+pub fn Carousel.indicators(move b: Carousel, shown: bool) -> Carousel { Carousel { indicators: shown, ..b } }
+
+priv fn Carousel.layout(b: Carousel) -> raikou.core.SlideLayout {
+    let frame = if b.vertical { b.height } else { b.width }
+    let slide = b.slide_length ?? raikou.core.slide_share(frame, b.share, b.gap)
+    raikou.core.SlideLayout { count: b.count, frame, slide, gap: b.gap, align: b.align, per_move: b.per_move }
+}
+
+/// Draws it under the state's name. `body` draws one slide, which is as large as the slide's place.
+pub fn Carousel.build<M: std.Clone + SlideMsg>(
+    move b: Carousel, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, body: |move Slide, mut ui.View<M>| -> (),
+) {
+    let l = b.layout()
+    let across = if b.vertical { b.width } else { b.height }
+    let root = v.open_stack(s.name, ui.Box { w: .Fixed(b.width), h: .Fixed(b.height) })
+    let run = slide_run(s, l, b.vertical, mut v)
+    slide_news(run, b.count, mut v)
+    let track = open_slides(run, l, across, mut v)
+    for i in run.first..run.last {
+        let place = open_slide(run, l, across, i, mut v)
+        body(run.slide(s, i), mut v)
+        v.end(move place)
+    }
+    close_slides(run, l, move track, mut v)
+    v.on_input { move ev => run.reply(s, ev) }
+    if b.controls && run.places > 1 { slide_controls(b, run, s, mut v, t) }
+    if b.indicators && run.places > 1 { slide_dots(b, run, s, mut v) }
+    v.end(move root)
+}
+
+/// Tells a screen reader where the row stands, each time it moves. Too small to see.
+fn slide_news<M>(run: SlideRun, count: u64, mut v: ui.View<M>) {
+    if count == 0 { return }
+    let (first, _last) = run.rest
+    v.text("news", "Slide ${first + 1} of $count", quiet_text(mut v))
+    v.describe_live_polite()
+}
+
+/// Text for screen readers only.
+fn quiet_text<M>(mut v: ui.View<M>) -> ui.StyleId { v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) }) }
+
+priv fn slide_controls<M: std.Clone + SlideMsg>(b: Carousel, run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let look = raikou.style.carousel_control_recipe(t, b.control_size)
+    let pad = b.controls_offset.spacing()
+    let side = ui.Sizing.Fixed(b.control_size)
+    let ends = if b.vertical { v.open_col("controls", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(0.0, pad) }) }
+        else { v.open_row("controls", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(pad, 0.0) }) }
+    let names: [(str, str, u64); 2] = [("previous", "Previous slide", run.back()), ("next", "Next slide", run.forward())]
+    for i in 0..2 {
+        let (key, name, to) = names[i]
+        let forward = i == 1
+        if forward { v.spacer("between", if b.vertical { .Fixed(1.0) } else { .Fill }, if b.vertical { .Fill } else { .Fixed(1.0) }) }
+        let symbol = if b.vertical { if forward { "chevron.down" } else { "chevron.up" } }
+            else if forward != run.mirrored { "chevron.right" } else { "chevron.left" }
+        let st = v.style(look.frame)
+        let button = v.open_stack(key, ui.Box { w: side, h: side, style: st })
+        v.text("label", name, quiet_text(mut v))
+        let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
+        icon(symbol).points(b.control_size * 0.5).ink(look.ink).build(mut v, "icon", t)
+        v.end(move face)
+        v.end(move button)
+        v.on_click(s.msg(.Go { index: to }))
+        run.keys(s, mut v)
+    }
+    v.end(move ends)
+}
+
+/// Thickness of a dot, and of the taller part that can be clicked.
+priv const DOT: f32 = 5.0
+priv const DOT_CLICK: f32 = 17.0
+
+priv fn slide_dots<M: std.Clone + SlideMsg>(b: Carousel, run: SlideRun, s: SlideState, mut v: ui.View<M>) {
+    let edge = raikou.core.ControlSize.Md.spacing() - (DOT_CLICK - DOT) / 2.0
+    let row = if b.vertical { v.open_row("dots", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { right: edge } }) }
+        else { v.open_col("dots", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { bottom: edge } }) }
+    let line = if b.vertical { v.open_col("line", ui.Box { w: .Hug, h: .Hug, gap: 8.0 }) } else { v.open_row("line", ui.Box { w: .Hug, h: .Hug, gap: 8.0 }) }
+    for i in 0..run.places {
+        let on = i == run.index
+        let st = v.style(raikou.style.carousel_dot_recipe(on))
+        let size = if b.vertical { ui.Size { w: DOT, h: 25.0 } } else { ui.Size { w: 25.0, h: DOT } }
+        let dot = v.open_stack("dot$i", ui.Box { w: .Fixed(std.num.max(size.w, DOT_CLICK)), h: .Fixed(std.num.max(size.h, DOT_CLICK)) })
+        v.text("label", "Go to slide ${i + 1}", quiet_text(mut v))
+        let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
+        v.rect("dot", ui.Box { w: .Fixed(size.w), h: .Fixed(size.h), style: st })
+        v.end(move face)
+        v.end(move dot)
+        v.on_click(s.msg(.Go { index: i }))
+        run.keys(s, mut v)
+        v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")
+    }
+    v.end(move line)
+    v.end(move row)
+}

@@ -1,0 +1,13 @@
+namespace raikou.style.carousel_recipe_tests
+
+test "the buttons are round, and clearest under the pointer" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let look = raikou.style.carousel_control_recipe(t, 26.0)
+        assert look.frame.radius == 13.0
+        let .Some(bg) = look.frame.bg else { assert false; return }
+        let .Some(hover) = look.frame.hover_bg else { assert false; return }
+        assert bg.a < hover.a
+    }
+}
+
+test "the current dot stands out" { assert raikou.style.carousel_dot_recipe(true) != raikou.style.carousel_dot_recipe(false) }

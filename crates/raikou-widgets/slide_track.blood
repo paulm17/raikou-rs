@@ -72,6 +72,8 @@ pub struct Slide {
     pub index: u64
     /// It is the one the row stands at, or among the ones seen there.
     pub current: bool
+    /// Name of the state it belongs to.
+    name: str
     run: SlideRun
 }
 
@@ -81,16 +83,17 @@ pub struct Slide {
 pub fn Slide.on_click<M: std.Clone + SlideMsg>(s: Slide, mut v: ui.View<M>, message: M) {
     // For the keyboard. `ui` leaves out the mouse's clicks on anything that can be dragged.
     v.on_click(message.clone())
-    let run = s.run.clone()
+    let run = s.run
+    let name = s.name.clone()
     v.on_drag { ev =>
         let to = run.along(ev.x, ev.y)
         match ev.kind {
             .Start => .None
-            .Move => if run.held { .Some(run.msg(.Drag { to })) }
+            .Move => if run.held { .Some(slide_message(name, .Drag { to })) }
                 else if std.f32.abs(to - run.along(ev.start_x, ev.start_y)) < SLOP { .None }
-                else { .Some(run.msg(.Grab { at: run.at, from: to })) }
-            .End => .Some(if run.held { run.msg(.Go { index: run.landing }) } else { message.clone() })
-            .Cancel => if run.held { .Some(run.msg(.Go { index: run.index })) } else { .None }
+                else { .Some(slide_message(name, .Grab { at: run.at, from: to })) }
+            .End => .Some(if run.held { slide_message(name, .Go { index: run.landing }) } else { message.clone() })
+            .Cancel => if run.held { .Some(slide_message(name, .Go { index: run.index })) } else { .None }
         }
     }
 }
@@ -99,8 +102,8 @@ pub fn Slide.on_click<M: std.Clone + SlideMsg>(s: Slide, mut v: ui.View<M>, mess
 priv const SLOP: f32 = 4.0
 
 /// One draw's worth of the row: where it is and what the user may do to it.
+@derive(Copy)
 struct SlideRun {
-    name: str
     vertical: bool
     /// The row runs from right to left.
     mirrored: bool
@@ -138,12 +141,14 @@ fn slide_run<M>(s: SlideState, l: raikou.core.SlideLayout, vertical: bool, mut v
     let at = v.spring("slides at", target, if s.held.is_some() { motion.Token { enter: FOLLOW, exit: FOLLOW } } else { motion.SETTLE })
     let (first, last) = l.seen(at)
     SlideRun {
-        name: s.name.clone(), vertical, mirrored: !vertical && v.rtl(), at, index, held: s.held.is_some(), places: stops.len(), first, last
+        vertical, mirrored: !vertical && v.rtl(), at, index, held: s.held.is_some(), places: stops.len(), first, last
         rest: l.seen(stops[index]), landing
     }
 }
 
-fn SlideRun.msg<M: SlideMsg>(r: SlideRun, change: SlideChange) -> M { M.from_slides(r.name, change) }
+fn SlideState.msg<M: SlideMsg>(s: SlideState, change: SlideChange) -> M { slide_message(s.name, change) }
+
+priv fn slide_message<M: SlideMsg>(name: str, change: SlideChange) -> M { M.from_slides(name, change) }
 
 fn SlideRun.back(r: SlideRun) -> u64 { if r.index == 0 { 0 } else { r.index - 1 } }
 
@@ -184,9 +189,9 @@ fn open_slide<M>(r: SlideRun, l: raikou.core.SlideLayout, across: f32, index: u6
     v.open_stack("slide$index", if r.vertical { ui.Box { w: .Fixed(across), h: .Fixed(l.slide) } } else { ui.Box { w: .Fixed(l.slide), h: .Fixed(across) } })
 }
 
-fn SlideRun.slide(r: SlideRun, index: u64) -> Slide {
+fn SlideRun.slide(r: SlideRun, s: SlideState, index: u64) -> Slide {
     let (first, last) = r.rest
-    Slide { index, current: index >= first && index < last, run: r.clone() }
+    Slide { index, current: index >= first && index < last, name: s.name.clone(), run: r }
 }
 
 fn close_slides<M>(r: SlideRun, l: raikou.core.SlideLayout, move track: SlideTrack, mut v: ui.View<M>) {
@@ -202,17 +207,17 @@ priv fn SlideRun.lead(r: SlideRun, l: raikou.core.SlideLayout) -> f32 { l.length
 
 /// Answers the frame's own events: drags that start on no control, sideways scrolling, and the arrow
 /// keys after a click.
-fn SlideRun.reply<M: SlideMsg>(r: SlideRun, ev: ui.InputEvent) -> ui.Reply<M> {
+fn SlideRun.reply<M: SlideMsg>(r: SlideRun, s: SlideState, ev: ui.InputEvent) -> ui.Reply<M> {
     let to = r.along(ev.x, ev.y)
     match ev.kind {
-        .Down { button, .. } if button is .Left => .Send(r.msg(.Grab { at: r.at, from: to }))
-        .Move if r.held => .Send(r.msg(.Drag { to }))
-        .Up { .. } | .Cancel if r.held => .Send(r.msg(.Go { index: r.landing }))
+        .Down { button, .. } if button is .Left => .Send(s.msg(.Grab { at: r.at, from: to }))
+        .Move if r.held => .Send(s.msg(.Drag { to }))
+        .Up { .. } | .Cancel if r.held => .Send(s.msg(.Go { index: r.landing }))
         // A vertical row leaves the wheel to the page.
         .Wheel { dx, dy, .. } =>
             if r.vertical || std.f32.abs(dx) <= std.f32.abs(dy) { .Pass }
-            else { .Send(r.msg(.Wheel { by: if r.mirrored { -dx } else { dx }, time_ns: ev.time_ns, back: r.back(), forward: r.forward() })) }
-        .Key { key, .. } => if r.key_target(key) is .Some(index) { .Send(r.msg(.Go { index })) } else { .Pass }
+            else { .Send(s.msg(.Wheel { by: if r.mirrored { -dx } else { dx }, time_ns: ev.time_ns, back: r.back(), forward: r.forward() })) }
+        .Key { key, .. } => if r.key_target(key) is .Some(index) { .Send(s.msg(.Go { index })) } else { .Pass }
         _ => .Pass
     }
 }
@@ -231,7 +236,7 @@ fn SlideRun.key_target(r: SlideRun, key: ui.KeyIn) -> Option<u64> {
 }
 
 /// Lets the control just drawn move the row with the same keys, while it has the keyboard.
-fn SlideRun.keys<M: SlideMsg>(r: SlideRun, mut v: ui.View<M>) {
+fn SlideRun.keys<M: SlideMsg>(r: SlideRun, s: SlideState, mut v: ui.View<M>) {
     let keys: [ui.KeyIn; 6] = [.Left, .Right, .Up, .Down, .Home, .End]
-    for i in 0..6 { if r.key_target(keys[i]) is .Some(index) { v.on_key(keys[i], ui.Mods {}, r.msg(.Go { index })) } }
+    for i in 0..6 { if r.key_target(keys[i]) is .Some(index) { v.on_key(keys[i], ui.Mods {}, s.msg(.Go { index })) } }
 }

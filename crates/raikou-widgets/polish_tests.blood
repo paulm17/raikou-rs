@@ -8,6 +8,8 @@ impl raikou.widgets.OverlayMsg for Msg {
     fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
 }
 
+impl raikou.widgets.SlideMsg for Msg { fn from_slides(_name: str, _change: raikou.widgets.SlideChange) -> Msg { .Nothing } }
+
 /// Every component except LoadingIndicator, which never stops moving. The Skeleton is kept still.
 priv struct App {
     dark: bool = false
@@ -61,6 +63,10 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.avatar("Grace Hopper").color_from_name().variant(.Filled).build(mut v, "avatar2", t)
         raikou.widgets.card([raikou.widgets.card_section().border().padded(), raikou.widgets.card_content()]).border().width(.Fixed(100.0))
             .build(mut v, "card", t) { mut v, i => raikou.widgets.label("Part $i").build(mut v, "in", t) }
+        raikou.widgets.carousel(3, 90.0, 60.0).indicators(true).build(mut v, t, raikou.widgets.slides("slides")) { move slide, mut v =>
+            raikou.widgets.button<Msg>("Slide").build(mut v, "in", t)
+            slide.on_click(mut v, Msg.Nothing)
+        }
         raikou.widgets.image(ui.ImageId { raw: 1 }, ui.Size { w: 20.0, h: 20.0 }).label("Picture").build(mut v, "image")
     }
 }

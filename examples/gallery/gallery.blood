@@ -42,6 +42,7 @@ pub enum Msg {
     StartLoading
     FinishLoading
     Nav { tick: raikou.widgets.NavTick }
+    Slide { name: str, change: raikou.widgets.SlideChange }
 }
 
 impl raikou.widgets.NavMsg for Msg { fn from_nav(tick: raikou.widgets.NavTick) -> Msg { .Nav { tick } } }
@@ -110,12 +111,18 @@ pub struct State {
     pub picked: Option<u64> = .Some(0)
     pub progress: f32 = 0.4
     pub nav: raikou.widgets.NavProgress = raikou.widgets.NavProgress {}
+    pub photos: raikou.widgets.SlideState = raikou.widgets.slides("photos")
+    pub cards: raikou.widgets.SlideState = raikou.widgets.slides("cards")
     /// The user asked their system for less motion.
     pub reduced_motion: bool = false
 }
 
 fn State.theme(s: State, t: raikou.style.Theme) -> raikou.style.Theme {
     raikou.style.Theme { reduced_motion: s.reduced_motion, ..t.clone() }
+}
+
+impl raikou.widgets.SlideMsg for Msg {
+    fn from_slides(name: str, change: raikou.widgets.SlideChange) -> Msg { .Slide { name: name.clone(), change } }
 }
 
 impl raikou.widgets.OverlayMsg for Msg {
@@ -215,6 +222,7 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .StartLoading => s.nav.start(mut cmds)
         .FinishLoading => s.nav.complete(mut cmds)
         .Nav { tick } => s.nav.tick(tick, mut cmds)
+        .Slide { name, change } => { if name == "photos" { s.photos.apply(change) } else { s.cards.apply(change) } }
     }
 }
 
@@ -279,6 +287,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 icon_section(mut v, t)
                 raikou.widgets.divider().label("Image").label_position(.Right).build(mut v, "d3", t)
                 image_section(s, mut v, t)
+                raikou.widgets.divider().label("Carousel").build(mut v, "d4", t)
+                carousel_section(s, mut v, t)
             }
         }
     }
@@ -984,6 +994,20 @@ priv fn image_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
                 }
                 raikou.widgets.label(name).size(.Xs).muted().build(mut v, "name", t)
             }
+        }
+    }
+}
+
+priv fn carousel_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let size = ui.Size { w: PICTURE_W.to_f32(), h: PICTURE_H.to_f32() }
+    raikou.widgets.carousel(4, 360.0, 180.0).indicators(true).build(mut v, t, s.photos) { move slide, mut v =>
+        raikou.widgets.image(s.picture, size).width(360.0).height(180.0).label("Sample picture ${slide.index + 1}").build(mut v, "picture")
+    }
+    raikou.widgets.carousel(7, 360.0, 110.0).slide_size(0.45).gap(.Sm).align(.Start).build(mut v, t, s.cards) { move slide, mut v =>
+        raikou.widgets.paper().border().pad(.Md).build(mut v, "card", t) { mut v =>
+            raikou.widgets.label("Card ${slide.index + 1}").build(mut v, "name", t)
+            raikou.widgets.button<Msg>("Count").size(.Xs).build(mut v, "count", t)
+            slide.on_click(mut v, Msg.Clicked)
         }
     }
 }

@@ -1,0 +1,116 @@
+namespace playground.carousel_panel
+
+const ALIGNS: [(str, raikou.core.SlideAlign); 3] = [("Start", .Start), ("Center", .Center), ("End", .End)]
+
+const HUES: [raikou.style.Hue; 6] = [.Blue, .Teal, .Grape, .Orange, .Pink, .Lime]
+
+pub struct State {
+    pub slides: raikou.widgets.SlideState = second_slide()
+    pub share: f32 = 60.0
+    pub gap: raikou.core.ControlSize = .Md
+    pub align: raikou.core.SlideAlign = .Center
+    pub per_move: f32 = 1.0
+    pub vertical: bool = false
+    pub controls: bool = true
+    pub control_size: f32 = 26.0
+    pub controls_offset: raikou.core.ControlSize = .Sm
+    pub indicators: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Slide { change: raikou.widgets.SlideChange }
+    Share { value: f32 }
+    Gap { value: raikou.core.ControlSize }
+    Align { value: raikou.core.SlideAlign, id: ui.Id }
+    PerMove { value: f32 }
+    Vertical { on: bool }
+    Controls { on: bool }
+    ControlSize { value: f32 }
+    ControlsOffset { value: raikou.core.ControlSize }
+    Indicators { on: bool }
+}
+
+/// The first slide stops at the edge whatever `align` is.
+priv fn second_slide() -> raikou.widgets.SlideState {
+    let s = raikou.widgets.slides("slides")
+    s.go_to(1)
+    s
+}
+
+impl raikou.widgets.SlideMsg for Msg {
+    fn from_slides(_name: str, change: raikou.widgets.SlideChange) -> Msg { .Slide { change } }
+}
+
+pub fn draw_slide(index: u64, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let tones = t.tones(HUES[index])
+    let fill = v.style(ui.Style { bg: .Some(tones.filled), radius: 8.0 })
+    v.col("slide", ui.Box { h: .Fill, align: .Center, justify: .Center, style: fill }) { mut v =>
+        raikou.widgets.label("Slide ${index + 1}").size(.Xl).ink(tones.on_filled).build(mut v, "name", t)
+    }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.carousel(6, 420.0, 220.0).slide_size(s.share / 100.0).gap(s.gap).align(s.align).per_move(s.per_move.to_u64())
+            .controls(s.controls).control_size(s.control_size).controls_offset(s.controls_offset).indicators(s.indicators)
+        let b = if s.vertical { b.vertical() } else { b }
+        b.build(mut v, t, s.slides) { move slide, mut v =>
+            draw_slide(slide.index, mut v, t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "share", t, "Slide size %", s.share, raikou.playground.Range { min: 30.0, max: 100.0, step: 10.0 }) { value => Msg.Share { value } }
+        raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+        raikou.playground.choice_control(mut v, "align", t, "Align", ALIGNS, s.align) { value, id => Msg.Align { value, id } }
+        raikou.playground.number_control(mut v, "per move", t, "Slides per move", s.per_move, raikou.playground.Range { min: 1.0, max: 3.0 }) { value => Msg.PerMove { value } }
+        raikou.widgets.switch<Msg>("Vertical", s.vertical).on_change { on => .Vertical { on } }.build(mut v, "vertical", t)
+        raikou.widgets.switch<Msg>("Controls", s.controls).on_change { on => .Controls { on } }.build(mut v, "controls", t)
+        raikou.playground.number_control(mut v, "control size", t, "Control size", s.control_size, raikou.playground.Range { min: 20.0, max: 50.0 }) { value => Msg.ControlSize { value } }
+        raikou.playground.size_control(mut v, "offset", t, "Controls offset", s.controls_offset) { value => Msg.ControlsOffset { value } }
+        raikou.widgets.switch<Msg>("Indicators", s.indicators).on_change { on => .Indicators { on } }.build(mut v, "indicators", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Slide { change } => s.slides.apply(change)
+            .Share { value } => s.share = value
+            .Gap { value } => s.gap = value
+            .Align { value, id } => {
+                s.align = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .PerMove { value } => s.per_move = value
+            .Vertical { on } => s.vertical = on
+            .Controls { on } => s.controls = on
+            .ControlSize { value } => s.control_size = value
+            .ControlsOffset { value } => s.controls_offset = value
+            .Indicators { on } => s.indicators = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.carousel(6, 420.0, 220.0)")
+            .option(true, "slide_size", if s.share == 100.0 { "1.0" } else { "0.${(s.share / 10.0).to_u64()}" })
+            .variant(true, "gap", raikou.playground.size_name(s.gap))
+            .variant(s.align != .Center, "align", raikou.playground.name_of(ALIGNS, s.align))
+            .option(s.per_move != 1.0, "per_move", "${s.per_move.to_u64()}")
+            .option(s.vertical, "vertical", "")
+            .option(!s.controls, "controls", "false")
+            .option(s.control_size != 26.0, "control_size", raikou.playground.number(s.control_size))
+            .variant(s.controls_offset != .Sm, "controls_offset", raikou.playground.size_name(s.controls_offset))
+            .option(s.indicators, "indicators", "true")
+            .line(".build(mut v, t, s.slides) { move slide, mut v =>")
+            .below("    draw_slide(slide.index, mut v, t)")
+            .below("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State {
+        State { share: 50.0, gap: .Lg, align: .Start, per_move: 2.0, vertical: true, controls: true, control_size: 32.0, controls_offset: .Md, indicators: false, ..State {} }
+    }
+}

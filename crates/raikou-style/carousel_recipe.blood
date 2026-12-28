@@ -1,0 +1,29 @@
+/// How a Carousel's buttons and dots look. They lie on pictures, so they are white in both themes.
+namespace raikou.style
+
+priv const WHITE: u32 = 0xffffff
+
+/// The previous and next buttons.
+pub fn carousel_control_recipe(t: Theme, side: f32) -> ActionIconLook {
+    let (shadow_blur, shadow_dy, shadow_alpha) = shadow_shape(.Md)
+    ActionIconLook {
+        frame: ui.Style {
+            bg: .Some(ui.Color.from_rgb(WHITE, match t.scheme { .Light => 0.85, .Dark => 0.65 }))
+            hover_bg: .Some(ui.Color.from_rgb(WHITE, 1.0))
+            pressed_bg: .Some(Palette.gray().shade(1))
+            border: .Some(Palette.gray().shade(3)), border_w: 1.0, radius: side / 2.0
+            shadow_blur, shadow_dy, shadow_alpha
+        }
+        ink: ui.Color.from_rgb(0x000000, 1.0)
+    }
+}
+
+/// A dot for one place to stop. The current one is solid.
+pub fn carousel_dot_recipe(on: bool) -> ui.Style {
+    let (shadow_blur, shadow_dy, shadow_alpha) = shadow_shape(.Sm)
+    ui.Style {
+        bg: .Some(ui.Color.from_rgb(WHITE, if on { 1.0 } else { 0.6 }))
+        hover_bg: .Some(ui.Color.from_rgb(WHITE, 1.0)), inherit_hover: true
+        radius: 2.5, shadow_blur, shadow_dy, shadow_alpha
+    }
+}
