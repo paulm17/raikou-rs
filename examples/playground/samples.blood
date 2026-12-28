@@ -43,6 +43,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.hover_card_panel", s.hover_card, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.image_panel", s.image, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.indicator_panel", s.indicator, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.json_input_panel", s.json_input, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.kbd_panel", s.kbd, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.label_panel", s.label, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.lightbox_panel", s.lightbox, raikou.playground.PanelKind { overlays: true }))

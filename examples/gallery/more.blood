@@ -61,13 +61,14 @@ pub struct More {
     pub price: raikou.widgets.RangeValue = raikou.widgets.range_value(25.0, 60.0)
     pub tags: raikou.widgets.TagsState = raikou.widgets.tags_state(["Swift", "Blood"])
     pub pin: str = "12"
+    pub json: str = "{\"name\": \"raikou\", \"tags\": [\"ui\", \"mac\"], \"stars\": 5}"
     pub color: raikou.core.Hsv = raikou.core.Hsv { hue: 208.0, saturation: 0.85, brightness: 0.9, opacity: 0.7 }
     pub phone: raikou.widgets.MaskState = raikou.widgets.mask_state("(999) 999-9999")
     pub plate: raikou.widgets.MaskState = raikou.widgets.mask_state("aa-99-aa")
 }
 
 @derive(Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Json { text: str }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -88,6 +89,7 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         }
         .Tags { state } => s.tags = move state
         .Pin { code } => s.pin = move code
+        .Json { text } => s.json = move text
         .Color { color } => s.color = color
         .Phone { edit } => { let _ = s.phone.apply(edit) }
         .Plate { edit } => { let _ = s.plate.apply(edit) }
@@ -241,4 +243,10 @@ fn color_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.color_picker("Accent", s.color).opacity().show_hex().swatches(ready).build(mut v, "accent", t) { color => .More { change: .Color { color } } }
         raikou.widgets.color_picker("Text", raikou.core.Hsv { opacity: 1.0, ..s.color }).size(.Lg).build(mut v, "text color", t) { color => .More { change: .Color { color } } }
     }
+}
+
+fn json_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.json_input<Msg>("Settings", s.json).tidied().width(.Fixed(420.0)).build(mut v, "json", t) { move text => .More { change: .Json { text } } }
+    raikou.widgets.json_input<Msg>("With a mistake", "{name: \"raikou\"}").width(.Fixed(420.0)).build(mut v, "wrong json", t) { move _text => .Clicked }
+    raikou.widgets.json_input<Msg>("Half typed", "{\"name\": \"rai").width(.Fixed(420.0)).build(mut v, "half json", t) { move _text => .Clicked }
 }

@@ -9,14 +9,15 @@ pub enum Page {
     Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Checkbox, Chip
     CloseButton, Code, Collapse, ColorPicker, Combobox, Container, ContextMenu, CopyButton, DateInput
     Drawer, FileInput, Flex, Grid, Group, Highlight, HoverCard, Image, Indicator
-    Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput, Menu
-    Modal, MultiSelect, NavigationProgress, NavLink, Notification, Pagination, Paper, Pill, PinInput
-    Popover, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl, Select
-    SimpleGrid, Skeleton, Slider, Spoiler, Spotlight, StepInput, Stepper, Switch, Table
-    Tabs, TagsInput, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree, UnstyledButton
+    JsonInput, Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput
+    Menu, Modal, MultiSelect, NavigationProgress, NavLink, Notification, Pagination, Paper, Pill
+    PinInput, Popover, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
+    Select, SimpleGrid, Skeleton, Slider, Spoiler, Spotlight, StepInput, Stepper, Switch
+    Table, Tabs, TagsInput, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
+    UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 81] = [
+pub const PAGES: [(str, Page); 82] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
@@ -24,16 +25,16 @@ pub const PAGES: [(str, Page); 81] = [
     ("Collapse", .Collapse), ("ColorPicker", .ColorPicker), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
     ("CopyButton", .CopyButton), ("DateInput", .DateInput), ("Drawer", .Drawer), ("FileInput", .FileInput), ("Flex", .Flex),
     ("Grid", .Grid), ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image),
-    ("Indicator", .Indicator), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox), ("List", .List),
-    ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput), ("Menu", .Menu),
-    ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink), ("Notification", .Notification),
-    ("Pagination", .Pagination), ("Paper", .Paper), ("Pill", .Pill), ("PinInput", .PinInput), ("Popover", .Popover),
-    ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("RangeSlider", .RangeSlider), ("Rating", .Rating), ("RingProgress", .RingProgress),
-    ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid), ("Skeleton", .Skeleton),
-    ("Slider", .Slider), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput), ("Stepper", .Stepper),
-    ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput), ("TextInput", .TextInput),
-    ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip), ("Tree", .Tree),
-    ("UnstyledButton", .UnstyledButton),
+    ("Indicator", .Indicator), ("JsonInput", .JsonInput), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox),
+    ("List", .List), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput),
+    ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink),
+    ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper), ("Pill", .Pill), ("PinInput", .PinInput),
+    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("RangeSlider", .RangeSlider), ("Rating", .Rating),
+    ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid),
+    ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput),
+    ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput),
+    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
+    ("Tree", .Tree), ("UnstyledButton", .UnstyledButton),
 ]
 
 @derive(Eq)
@@ -79,6 +80,7 @@ pub enum Msg {
     HoverCard { msg: playground.hover_card_panel.Msg }
     Image { msg: playground.image_panel.Msg }
     Indicator { msg: playground.indicator_panel.Msg }
+    JsonInput { msg: playground.json_input_panel.Msg }
     Kbd { msg: playground.kbd_panel.Msg }
     Label { msg: playground.label_panel.Msg }
     Lightbox { msg: playground.lightbox_panel.Msg }
@@ -170,6 +172,7 @@ pub struct State {
     pub hover_card: playground.hover_card_panel.State = playground.hover_card_panel.State {}
     pub image: playground.image_panel.State = playground.image_panel.State {}
     pub indicator: playground.indicator_panel.State = playground.indicator_panel.State {}
+    pub json_input: playground.json_input_panel.State = playground.json_input_panel.State {}
     pub kbd: playground.kbd_panel.State = playground.kbd_panel.State {}
     pub label: playground.label_panel.State = playground.label_panel.State {}
     pub lightbox: playground.lightbox_panel.State = playground.lightbox_panel.State {}
@@ -304,6 +307,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .HoverCard => show(s.hover_card, mut v, t, part, { move msg => .HoverCard { msg } })
         .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
         .Indicator => show(s.indicator, mut v, t, part, { move msg => .Indicator { msg } })
+        .JsonInput => show(s.json_input, mut v, t, part, { move msg => .JsonInput { msg } })
         .Kbd => show(s.kbd, mut v, t, part, { move msg => .Kbd { msg } })
         .Label => show(s.label, mut v, t, part, { move msg => .Label { msg } })
         .Lightbox => show(s.lightbox, mut v, t, part, { move msg => .Lightbox { msg } })
@@ -391,6 +395,7 @@ pub fn State.code(s: State) -> str {
         .HoverCard => s.hover_card.code()
         .Image => s.image.code()
         .Indicator => s.indicator.code()
+        .JsonInput => s.json_input.code()
         .Kbd => s.kbd.code()
         .Label => s.label.code()
         .Lightbox => s.lightbox.code()
@@ -486,6 +491,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .HoverCard { msg } => raikou.playground.tell_panel(mut s.hover_card, msg, mut cmds, { move msg => .HoverCard { msg } })
         .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
         .Indicator { msg } => raikou.playground.tell_panel(mut s.indicator, msg, mut cmds, { move msg => .Indicator { msg } })
+        .JsonInput { msg } => raikou.playground.tell_panel(mut s.json_input, msg, mut cmds, { move msg => .JsonInput { msg } })
         .Kbd { msg } => raikou.playground.tell_panel(mut s.kbd, msg, mut cmds, { move msg => .Kbd { msg } })
         .Label { msg } => raikou.playground.tell_panel(mut s.label, msg, mut cmds, { move msg => .Label { msg } })
         .Lightbox { msg } => raikou.playground.tell_panel(mut s.lightbox, msg, mut cmds, { move msg => .Lightbox { msg } })

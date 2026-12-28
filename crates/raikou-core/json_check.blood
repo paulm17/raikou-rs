@@ -1,0 +1,32 @@
+/// What a JsonInput says about its text.
+namespace raikou.core
+
+@derive(Eq, Show)
+pub enum JsonCheck {
+    /// Nothing but spaces.
+    Empty
+    /// The same JSON on several lines, two spaces a level.
+    Good { tidy: str }
+    /// Right so far, but it stops too early.
+    Unfinished
+    /// Which character the first mistake is at, counting from 1.
+    Wrong { at: u64 }
+}
+
+pub fn check_json(text: str) -> JsonCheck {
+    if text.trim().is_empty() { return .Empty }
+    try { .Good { tidy: std.json.format_pretty(text)? } } catch {
+        std.json.Bad { at, found, .. } => if found is .End { .Unfinished } else { .Wrong { at: character_at(text, at) } }
+    }
+}
+
+/// Which character byte `at` is in, counting from 1.
+priv fn character_at(text: str, at: u64) -> u64 {
+    let count: u64 = 1
+    let place = text.next_grapheme(0)
+    while place <= at && place < text.len() {
+        count += 1
+        place = text.next_grapheme(place)
+    }
+    count
+}

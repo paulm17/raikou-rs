@@ -1,0 +1,57 @@
+namespace raikou.widgets.json_input_tests
+
+@derive(Eq)
+priv enum Msg { Typed { text: str } }
+
+priv struct App { text: str = "" }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.json_input<Msg>("Settings", s.text).tidied().width(.Fixed(300.0)).build(mut v, "json", raikou.style.Theme.light()) { move text => .Typed { text } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Typed { text } => s.text = text.clone() } }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child("json").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+/// What is under the field for this text: an error, a note or the tidied JSON.
+priv fn under(text: str) -> str {
+    let w = ui.Scene.open<Msg>(128, 400.0, 400.0)
+    step(mut w, App { text: text.clone() })
+    let out: str = ""
+    if w.rect_of(id("field").child("error")).is_some() { out.push("error") }
+    if w.rect_of(id("unfinished")).is_some() { out.push("unfinished") }
+    if w.rect_of(id("tidy")).is_some() { out.push("tidy") }
+    out
+}
+
+test "it shows the tidied JSON, a mistake, or that it isn't finished, and never two of them" {
+    assert under("") == ""
+    assert under("[1, 2]") == "tidy"
+    assert under("[1 2]") == "error"
+    assert under("[1,") == "unfinished"
+}
+
+test "JSON of several lines can be pasted" {
+    let app = App {}
+    let w = ui.Scene.open<Msg>(128, 400.0, 400.0)
+    step(mut w, app)
+    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    step(mut w, app)
+    w.input(mut app, .Commit { text: "{\n  \"a\": 1,\n\t\"b\": 2\r\n}" })
+    step(mut w, app)
+    assert raikou.core.check_json(app.text) == .Good { tidy: "{\n  \"a\": 1,\n  \"b\": 2\n}" }
+}
+
+test "the mistake's place goes where the message says" {
+    let b = raikou.widgets.json_input<Msg>("Settings", "[x]").messages("Fehler bei {at}", "Noch nicht fertig")
+    assert b.invalid == "Fehler bei {at}" && b.unfinished == "Noch nicht fertig"
+}

@@ -1,0 +1,27 @@
+namespace raikou.core.json_check_tests
+
+priv fn check(text: str) -> raikou.core.JsonCheck { raikou.core.check_json(text) }
+
+test "good JSON is tidied" {
+    assert check("{\"a\":[1,true],\"b\":null}") == .Good { tidy: "{\n  \"a\": [\n    1,\n    true\n  ],\n  \"b\": null\n}" }
+    assert check(" 12 ") == .Good { tidy: "12" }
+}
+
+test "JSON of several lines, whose breaks became spaces, is still good" {
+    assert check("{   \"a\": 1,   \"b\": \"x y\" }") == .Good { tidy: "{\n  \"a\": 1,\n  \"b\": \"x y\"\n}" }
+}
+
+test "nothing isn't a mistake" { assert check("") == .Empty && check("   ") == .Empty }
+
+test "stopping early isn't a mistake yet" {
+    for text in ["{", "{\"a\"", "{\"a\":", "[1,", "\"abc", "tru", "[1"] { assert check(text) == .Unfinished }
+}
+
+test "it says which character is wrong" {
+    assert check("{a:1}") == .Wrong { at: 2 }
+    assert check("[1,]") == .Wrong { at: 4 }
+    assert check("[1 2]") == .Wrong { at: 4 }
+    // Characters rather than bytes.
+    assert check("[\"é\" x]") == .Wrong { at: 6 }
+    assert check("1 2") == .Wrong { at: 3 }
+}

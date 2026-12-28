@@ -536,6 +536,7 @@ One commit for each step
 - MaskInput: keeps what is typed to a pattern, such as `(999) 999-9999`. Typing, deleting and pasting in the middle keep the caret where it belongs, and Undo works. Tells the app when it has just been completed.
 - ColorPicker: a square of strength and brightness, a hue slider, and if asked for an opacity slider, a hex value and ready-made colours. Works with the arrow keys, further with Shift.
 - `raikou.core.Hsv` turns a picked colour into one to draw with or a hex value, and `parse_hex` reads one.
+- JsonInput: checks JSON as it is typed or pasted, says which character the first mistake is at, and can show it tidied under the field.
 
 **Issues**
 - **Code has no syntax colours,** and long lines in a block wrap instead of scrolling sideways.
@@ -554,6 +555,7 @@ One commit for each step
 - **In a PinInput** typing always goes after the last character: a box in the middle can't be changed alone. Characters can't be hidden, because `ui` has no password field.
 - **A MaskInput's pattern** knows digits, letters and either. It can't have optional parts, and doesn't show the places still to be filled; use the placeholder for that.
 - **A ColorPicker's** width comes from its size, and its hex value can't be typed in; use a TextInput and `parse_hex` for that. No eyedropper, colour wheel or ColorInput.
+- **JsonInput is one line,** for the same reason there is no TextArea: typing doesn't reach longer fields in `ui`. Pasted line breaks become spaces, and the tidied JSON can be read but not edited.
 
 ## Checking a milestone
 

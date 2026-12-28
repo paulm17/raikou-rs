@@ -98,7 +98,7 @@ priv fn field_icon<M>(mut v: ui.View<M>, key: str, symbol: str, size: raikou.cor
     v.end(move icon)
 }
 
-priv fn field_note<M>(mut v: ui.View<M>, key: str, words: str, look: ui.Style) {
+fn field_note<M>(mut v: ui.View<M>, key: str, words: str, look: ui.Style) {
     if words.is_empty() { return }
     let st = v.style(look)
     v.text(key, words, st)
