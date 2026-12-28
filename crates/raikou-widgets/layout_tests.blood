@@ -5,7 +5,7 @@ namespace raikou.widgets.layout_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards }
+priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -42,6 +42,12 @@ impl ui.App<Msg> for App {
                 .Containers => {
                     raikou.widgets.container().size(.Xs).build(mut v, "narrow") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
                     raikou.widgets.container().size(.Xs).fluid(true).pad(.Xl).build(mut v, "fluid") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                }
+                .Cells => {
+                    let columns: Vec<raikou.widgets.Column> = [raikou.widgets.column("A").width(100.0), raikou.widgets.column("B").align(.End)]
+                    raikou.widgets.table("Cells", move columns, 2).column_lines().build_content(mut v, "table", raikou.style.Theme.light()) { mut v, row, col =>
+                        block(mut v, "in", 20.0, if row == 1 && col == 1 { 80.0 } else { 10.0 })
+                    }
                 }
                 .Cards => {
                     let t = raikou.style.Theme.light()
@@ -137,4 +143,18 @@ test "neighbouring bordered sections share a line, and the card's ends have none
     for i in 0..6 { assert c.line_before(i) == lines[i] }
     // A border on plain content does nothing.
     assert raikou.widgets.card_content().border() == raikou.widgets.card_content()
+}
+
+test "a table row is as tall as its tallest cell, and never shorter than asked" {
+    let w = drawn(.Cells)
+    assert at(w, "table/0").h == 36.0
+    assert at(w, "table/1").h == 94.0
+    // A line apart, under the headings' own.
+    assert at(w, "table/1").y - at(w, "table/0").y == 37.0
+    assert at(w, "table/0").y == 37.0
+    // Cells are centred, padded, and lined up as their column says.
+    assert at(w, "table/1/0/in").x == 10.0
+    assert at(w, "table/1/0/in").y - at(w, "table/1").y == 42.0
+    assert at(w, "table/1/1/in").x == 370.0
+    assert at(w, "table/1/line1").h == 94.0
 }

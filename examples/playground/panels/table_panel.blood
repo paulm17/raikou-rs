@@ -6,6 +6,7 @@ pub struct State {
     pub border: bool = false
     pub column_lines: bool = false
     pub row_lines: bool = true
+    pub content: bool = false
     pub row_height: f32 = 36.0
 }
 
@@ -15,6 +16,7 @@ pub enum Msg {
     Border { on: bool }
     ColumnLines { on: bool }
     RowLines { on: bool }
+    Content { on: bool }
     RowHeight { value: f32 }
 }
 
@@ -34,7 +36,12 @@ impl raikou.playground.Panel<Msg> for State {
         if s.striped { b = b.striped() }
         if s.border { b = b.border() }
         if s.column_lines { b = b.column_lines() }
-        b.build(mut v, "table", t) { row, col => elements[row][col].clone() }
+        if s.content {
+            b.build_content(mut v, "table", t) { mut v, row, col =>
+                if col == 1 { raikou.widgets.badge(elements[row][col]).build(mut v, "symbol", t) }
+                else { raikou.widgets.label(elements[row][col]).size(.Sm).build(mut v, "words", t) }
+            }
+        } else { b.build(mut v, "table", t) { row, col => elements[row][col].clone() } }
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
@@ -42,6 +49,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.widgets.switch<Msg>("Border", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
         raikou.widgets.switch<Msg>("Column lines", s.column_lines).on_change { on => .ColumnLines { on } }.build(mut v, "column_lines", t)
         raikou.widgets.switch<Msg>("Row lines", s.row_lines).on_change { on => .RowLines { on } }.build(mut v, "row_lines", t)
+        raikou.widgets.switch<Msg>("Components in cells", s.content).on_change { on => .Content { on } }.build(mut v, "content", t)
         raikou.playground.number_control(mut v, "row_height", t, "Row height", s.row_height, raikou.playground.Range { min: 28.0, max: 48.0, step: 2.0 }) { value => Msg.RowHeight { value } }
     }
 
@@ -53,12 +61,13 @@ impl raikou.playground.Panel<Msg> for State {
             .Border { on } => s.border = on
             .ColumnLines { on } => s.column_lines = on
             .RowLines { on } => s.row_lines = on
+            .Content { on } => s.content = on
             .RowHeight { value } => s.row_height = value
         }
     }
 
     fn code(s: State) -> str {
-        raikou.playground.code("let columns: Vec<raikou.widgets.Column> = [")
+        let c = raikou.playground.code("let columns: Vec<raikou.widgets.Column> = [")
             .below("    raikou.widgets.column(\"Position\").width(100.0)")
             .below("    raikou.widgets.column(\"Symbol\").width(100.0)")
             .below("    raikou.widgets.column(\"Name\")")
@@ -73,10 +82,14 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.column_lines, "column_lines", "")
             .option(!s.row_lines, "row_lines", "false")
             .option(s.row_height != 36.0, "row_height", raikou.playground.number(s.row_height))
-            .line(".build(mut v, \"table\", t) { row, col => elements[row][col].clone() }").done()
+        if !s.content { return c.line(".build(mut v, \"table\", t) { row, col => elements[row][col].clone() }").done() }
+        c.line(".build_content(mut v, \"table\", t) { mut v, row, col =>")
+            .line("    if col == 1 { raikou.widgets.badge(elements[row][col]).build(mut v, \"symbol\", t) }")
+            .line("    else { raikou.widgets.label(elements[row][col]).size(.Sm).build(mut v, \"words\", t) }")
+            .line("}").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fill }
 
-    fn changed(_s: State) -> State { State { striped: true, border: true, column_lines: true, row_lines: false, row_height: 44.0 } }
+    fn changed(_s: State) -> State { State { striped: true, border: true, column_lines: true, row_lines: false, row_height: 44.0, content: true } }
 }

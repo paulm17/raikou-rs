@@ -1,6 +1,7 @@
 /// Table: rows of text under a heading for each column.
 ///
 /// `build` draws every row. For a long table use `build_scrolling`, which draws only what shows.
+/// For anything but text in the cells use `build_content`, which also draws every row.
 namespace raikou.widgets
 
 @derive(Copy, Eq, Show)
@@ -60,6 +61,33 @@ pub fn Table.build<M>(move b: Table, mut v: ui.View<M>, key: str, t: raikou.styl
     for row in 0..b.rows {
         let state = raikou.style.ListRowState { striped: b.striped && row % 2 == 0 }
         table_row(b, mut v, row, t, look, state, row + 1 < b.rows, cell)
+    }
+    v.end(move root)
+}
+
+/// Draws every row, with your own content in each cell. A row is as tall as its tallest cell, and
+/// never shorter than `row_height`.
+pub fn Table.build_content<M>(move b: Table, mut v: ui.View<M>, key: str, t: raikou.style.Theme, cell: |mut ui.View<M>, u64, u64| -> ()) {
+    let look = raikou.style.table_recipe(t)
+    let root = open_table(b, mut v, key, t, look)
+    let line = v.style(ui.Style { bg: .Some(look.line) })
+    for row in 0..b.rows {
+        let state = raikou.style.ListRowState { striped: b.striped && row % 2 == 0 }
+        let st = v.style(ui.Style { bg: .Some(raikou.style.list_row_color(t, state)) })
+        let cells = v.open_row("$row", ui.Box { min_h: b.row_height, align: .Center, style: st })
+        for c in 0..b.columns.len() {
+            column_line(b, mut v, c, line)
+            let slot = b.columns[c].slot()
+            let pad = ui.Insets.xy(10.0, 7.0)
+            let box = v.open_row("$c", ui.Box { w: slot.width, align: .Center, justify: slot.justify, pad })
+            cell(mut v, row, c)
+            v.end(move box)
+        }
+        v.end(move cells)
+        if b.row_lines && row + 1 < b.rows {
+            v.rect("line under $row", ui.Box { h: .Fixed(1.0), style: line })
+            v.decorative()
+        }
     }
     v.end(move root)
 }
@@ -133,18 +161,35 @@ priv fn table_row<M>(
 }
 
 priv fn table_cell<M>(b: Table, mut v: ui.View<M>, c: u64, text: str, style: ui.StyleId, line: ui.StyleId) {
-    if b.column_lines && c > 0 {
-        v.rect("line$c", ui.Box { w: .Fixed(1.0), h: .Fill, style: line })
-        v.decorative()
-    }
-    let width: ui.Sizing = match b.columns[c].width { .Fixed { pt } => .Fixed { pt }, _ => .Fill }
+    column_line(b, mut v, c, line)
+    let slot = b.columns[c].slot()
     let right = if c + 1 == b.columns.len() { 10.0 + b.bar_room } else { 10.0 }
     let pad = ui.Insets { left: 10.0, right, top: 0.0, bottom: 0.0 }
-    let box = v.open_row("$c", ui.Box { w: width, h: .Fill, align: .Center, pad })
+    let box = v.open_row("$c", ui.Box { w: slot.width, h: .Fill, align: .Center, pad })
     let clip = v.style(ui.Style { clip_children: true })
-    let justify: ui.Justify = match b.columns[c].align { .Start => .Start, .Center => .Center, .End => .End }
-    let one = v.open_row("line", ui.Box { h: .Fixed(14.0 * 1.55), align: .Center, justify, style: clip })
+    let one = v.open_row("line", ui.Box { h: .Fixed(14.0 * 1.55), align: .Center, justify: slot.justify, style: clip })
     v.text("text", text, style)
     v.end(move one)
     v.end(move box)
+}
+
+/// How `ui` lays out a column's cells.
+@derive(Copy)
+priv struct ColumnSlot {
+    width: ui.Sizing
+    justify: ui.Justify
+}
+
+priv fn Column.slot(c: Column) -> ColumnSlot {
+    ColumnSlot {
+        width: match c.width { .Fixed { pt } => .Fixed { pt }, _ => .Fill }
+        justify: match c.align { .Start => .Start, .Center => .Center, .End => .End }
+    }
+}
+
+/// The line before a column, if the table has them.
+priv fn column_line<M>(b: Table, mut v: ui.View<M>, c: u64, line: ui.StyleId) {
+    if !b.column_lines || c == 0 { return }
+    v.rect("line$c", ui.Box { w: .Fixed(1.0), h: .Fill, style: line })
+    v.decorative()
 }

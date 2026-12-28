@@ -118,6 +118,8 @@ priv fn structure(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .on_change { move _items => .Nothing }.build(mut v, "faq", t, { _id => .Nothing }) { mut v, _i => raikou.widgets.label("Answer").build(mut v, "text", t) }
     raikou.widgets.table("People", [raikou.widgets.column("Name")], 50).height(120.0)
         .build_scrolling(mut v, "table", t, raikou.widgets.ListState {}.select(.Some(1)), { row, _col => "Person $row" }) { _state => .Nothing }
+    raikou.widgets.table("Badges", [raikou.widgets.column("State")], 1)
+        .build_content(mut v, "cells", t) { mut v, _row, _col => raikou.widgets.badge("Ready").build(mut v, "in", t) }
     raikou.widgets.tree("Files").height(60.0).build(mut v, "tree", t, [raikou.widgets.tree_node("src", 0), raikou.widgets.tree_node("a", 1)], raikou.widgets.TreeState {}) { move _state => .Nothing }
     raikou.widgets.scroll_area().height(.Fixed(20.0)).build(mut v, "scroll") { mut v => raikou.widgets.label("Row").build(mut v, "row", t) }
 }

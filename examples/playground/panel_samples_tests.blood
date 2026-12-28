@@ -1675,7 +1675,10 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .column_lines()
         .row_lines(false)
         .row_height(44.0)
-        .build(mut v, "table", t) { row, col => elements[row][col].clone() }
+        .build_content(mut v, "table", t) { mut v, row, col =>
+            if col == 1 { raikou.widgets.badge(elements[row][col]).build(mut v, "symbol", t) }
+            else { raikou.widgets.label(elements[row][col]).size(.Sm).build(mut v, "words", t) }
+        }
 }
 
 

@@ -250,6 +250,10 @@ priv fn sample_files() -> Vec<raikou.widgets.TreeNode> {
     out
 }
 
+priv const TEAM: [(str, str, str, raikou.style.Hue); 3] = [
+    ("Ada Lovelace", "Mathematician", "Active", .Green), ("Grace Hopper", "Rear admiral", "Away", .Yellow), ("Alan Turing", "", "Offline", .Gray),
+]
+
 priv fn list_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.stack().gap(.Sm).build(mut v, "lists") { mut v =>
         let columns: Vec<raikou.widgets.Column> = [
@@ -262,6 +266,20 @@ priv fn list_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.table("Sizes", move sizes, 3).column_lines().border().build(mut v, "small", t) { row, col =>
             let size = [raikou.core.ControlSize.Xs, .Sm, .Md][row]
             if col == 0 { ["Xs", "Sm", "Md"][row].clone() } else if col == 1 { "${size.height().to_u64()}" } else { "${size.font_size().to_u64()}" }
+        }
+        let team: Vec<raikou.widgets.Column> = [raikou.widgets.column("Person"), raikou.widgets.column("State").width(110.0), raikou.widgets.column("").width(60.0).align(.End)]
+        raikou.widgets.table("Team", move team, 3).border().build_content(mut v, "team", t) { mut v, row, col =>
+            let (name, role, state, hue) = TEAM[row]
+            if col == 0 {
+                raikou.widgets.group().gap(.Sm).build(mut v, "who") { mut v =>
+                    raikou.widgets.avatar(name).color_from_name().build(mut v, "face", t)
+                    raikou.widgets.stack().gap(.Xs).width(.Hug).build(mut v, "words") { mut v =>
+                        raikou.widgets.label(name).size(.Sm).weight(.Medium).build(mut v, "name", t)
+                        if !role.is_empty() { raikou.widgets.label(role).size(.Xs).muted().build(mut v, "role", t) }
+                    }
+                }
+            } else if col == 1 { raikou.widgets.badge(state).variant(.Light).color(hue).build(mut v, "state", t) }
+            else { raikou.widgets.action_icon<Msg>("ellipsis", "More about $name").variant(.Subtle).color(.Gray).on_click(.Clicked).build(mut v, "more", t) }
         }
     }
 }
