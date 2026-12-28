@@ -2,10 +2,11 @@
 /// For a themed surface use Paper.
 namespace raikou.widgets
 
-@derive(Copy)
 pub struct Box {
     pub width: raikou.core.Length = .Fill
     pub height: raikou.core.Length = .Hug
+    /// 0 means no limit.
+    pub max_width: f32 = 0.0
     pub pad: f32 = 0.0
     pub fill: Option<ui.Color> = .None
     pub border: Option<ui.Color> = .None
@@ -14,21 +15,24 @@ pub struct Box {
 
 pub fn box() -> Box { Box {} }
 
-pub fn Box.width(b: Box, width: raikou.core.Length) -> Box { Box { width, ..b } }
+pub fn Box.width(move b: Box, width: raikou.core.Length) -> Box { Box { width, ..b } }
 
-pub fn Box.height(b: Box, height: raikou.core.Length) -> Box { Box { height, ..b } }
+pub fn Box.height(move b: Box, height: raikou.core.Length) -> Box { Box { height, ..b } }
+
+/// Stops it growing past this many points.
+pub fn Box.max_width(move b: Box, pt: f32) -> Box { Box { max_width: pt, ..b } }
 
 /// Space inside all four edges.
-pub fn Box.pad(b: Box, size: raikou.core.ControlSize) -> Box { Box { pad: size.spacing(), ..b } }
+pub fn Box.pad(move b: Box, size: raikou.core.ControlSize) -> Box { Box { pad: size.spacing(), ..b } }
 
-pub fn Box.fill(b: Box, color: ui.Color) -> Box { Box { fill: .Some(color), ..b } }
+pub fn Box.fill(move b: Box, color: ui.Color) -> Box { Box { fill: .Some(color), ..b } }
 
 /// A one-point outline.
-pub fn Box.border(b: Box, color: ui.Color) -> Box { Box { border: .Some(color), ..b } }
+pub fn Box.border(move b: Box, color: ui.Color) -> Box { Box { border: .Some(color), ..b } }
 
-pub fn Box.radius(b: Box, size: raikou.core.ControlSize) -> Box { Box { radius: size.radius(), ..b } }
+pub fn Box.radius(move b: Box, size: raikou.core.ControlSize) -> Box { Box { radius: size.radius(), ..b } }
 
-pub fn Box.build<M>(b: Box, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+pub fn Box.build<M>(move b: Box, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
     let style = v.style(ui.Style {
         bg: b.fill
         border: b.border
@@ -36,6 +40,6 @@ pub fn Box.build<M>(b: Box, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| 
         radius: b.radius
     })
     v.col(key, ui.Box {
-        w: b.width.to_sizing(), h: b.height.to_sizing(), pad: ui.Insets.all(b.pad), style
+        w: b.width.to_sizing(), h: b.height.to_sizing(), max_w: b.max_width, pad: ui.Insets.all(b.pad), style
     }, body)
 }

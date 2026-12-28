@@ -1,0 +1,31 @@
+/// Flex: a Stack whose direction is an option, with Mantine's defaults: a row without gaps.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum Direction { Row, Column }
+
+@derive(Copy)
+pub struct Flex {
+    pub stack: Stack = Stack { horizontal: true, gap: 0.0 }
+}
+
+pub fn flex() -> Flex { Flex {} }
+
+pub fn Flex.direction(b: Flex, direction: Direction) -> Flex {
+    Flex { stack: Stack { horizontal: direction == .Row, ..b.stack } }
+}
+
+/// Space between children. None unless set.
+pub fn Flex.gap(b: Flex, size: raikou.core.ControlSize) -> Flex { Flex { stack: b.stack.gap(size) } }
+
+/// Where children sit across the direction. To stretch one, give it `.Fill` instead.
+pub fn Flex.align(b: Flex, align: ui.Align) -> Flex { Flex { stack: b.stack.align(align) } }
+
+/// Where children sit along the direction when there is room to spare.
+pub fn Flex.justify(b: Flex, justify: ui.Justify) -> Flex { Flex { stack: b.stack.justify(justify) } }
+
+pub fn Flex.width(b: Flex, width: raikou.core.Length) -> Flex { Flex { stack: b.stack.width(width) } }
+
+pub fn Flex.height(b: Flex, height: raikou.core.Length) -> Flex { Flex { stack: b.stack.height(height) } }
+
+pub fn Flex.build<M>(b: Flex, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) { b.stack.build(mut v, key, body) }

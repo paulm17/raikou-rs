@@ -29,6 +29,13 @@ priv fn press(mut w: ui.Scene<playground.Msg>, mut app: App, key: ui.KeyIn) {
 
 priv fn page(index: u64) -> App { App { state: playground.State { sidebar: raikou.playground.sidebar(index) } } }
 
+/// The page with this name.
+priv fn named(name: str) -> App {
+    for i in 0..playground.PAGES.len() { if playground.PAGES[i].0 == name { return page(i) } }
+    assert false
+    page(0)
+}
+
 /// Where everything in the preview is, how it looks, what it says, and what is open.
 priv fn picture(w: ui.Scene<playground.Msg>) -> Vec<(ui.Id, ui.Rect, ui.Style, str)> {
     let a = w.slab.shown
@@ -51,16 +58,19 @@ test "every page opens, and shows its own code" {
         assert !seen.contains(code)
         seen.push(code)
     }
-    assert seen.len() == 28
+    assert seen.len() == playground.PAGES.len()
 }
 
-/// Changes every setting of some pages with the keyboard alone. In four tests, so that they can run
-/// at the same time.
-priv fn try_settings(first_page: u64, end: u64) {
+/// Changes every setting of a share of the pages with the keyboard alone. The pages are shared out
+/// between tests so that they can run at the same time.
+priv const SHARES: u64 = 8
+
+priv fn try_settings(share: u64) {
     let own = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own")
     // Settings that changed nothing in the preview.
     let same: Vec<str> = []
-    for i in first_page..end {
+    for i in 0..playground.PAGES.len() {
+        if i % SHARES != share { continue }
         let tried: u64 = 0
         let app = page(i)
         let w = opened(app)
@@ -102,13 +112,21 @@ priv fn try_settings(first_page: u64, end: u64) {
     assert same.is_empty()
 }
 
-test "changing any setting changes the preview and the code: pages 1 to 7" { try_settings(0, 7) }
+test "changing any setting changes the preview and the code: share 1 of 8" { try_settings(0) }
 
-test "changing any setting changes the preview and the code: pages 8 to 14" { try_settings(7, 14) }
+test "changing any setting changes the preview and the code: share 2 of 8" { try_settings(1) }
 
-test "changing any setting changes the preview and the code: pages 15 to 21" { try_settings(14, 21) }
+test "changing any setting changes the preview and the code: share 3 of 8" { try_settings(2) }
 
-test "changing any setting changes the preview and the code: pages 22 to 28" { try_settings(21, 28) }
+test "changing any setting changes the preview and the code: share 4 of 8" { try_settings(3) }
+
+test "changing any setting changes the preview and the code: share 5 of 8" { try_settings(4) }
+
+test "changing any setting changes the preview and the code: share 6 of 8" { try_settings(5) }
+
+test "changing any setting changes the preview and the code: share 7 of 8" { try_settings(6) }
+
+test "changing any setting changes the preview and the code: share 8 of 8" { try_settings(7) }
 
 /// Settings whose effect a list of boxes and styles doesn't show.
 priv fn unseen(setting: str) -> bool {
@@ -135,7 +153,7 @@ test "nothing but the title bar is under the window's buttons" {
 }
 
 test "a popover opens just below the button that was clicked" {
-    let app = page(13)
+    let app = named("Popover")
     let w = opened(app)
     let button = ui.Id.root().child("window").child("frame").child("app").child("main").child("card").child("panel").child("own").child("area").child("preview").child("button")
     let .Some(at) = w.slab.shown.find(button) else { assert false; return }
@@ -155,7 +173,7 @@ test "a popover opens just below the button that was clicked" {
 }
 
 test "copying keeps the code for the clipboard, and shows a tick for a moment" {
-    let app = page(3)
+    let app = named("Button")
     playground.on(mut app.state, .Copy, mut ui.Cmds.new<playground.Msg>())
     assert app.state.to_copy == app.state.code()
     assert app.state.copied

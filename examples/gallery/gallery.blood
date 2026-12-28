@@ -203,6 +203,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 text_section(mut v, t)
                 raikou.widgets.divider().label("Paper, Box and Stack").build(mut v, "d1", t)
                 surface_section(mut v, t)
+                raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)
+                layout_section(mut v, t)
                 raikou.widgets.divider().label("Icon and Group").label_position(.Left).build(mut v, "d2", t)
                 icon_section(mut v, t)
                 raikou.widgets.divider().label("Image").label_position(.Right).build(mut v, "d3", t)
@@ -612,6 +614,29 @@ priv fn surface_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
                     raikou.widgets.label("Box").size(.Sm).build(mut v, "l", t)
                 }
             }
+        }
+    }
+}
+
+priv const WORDS: [str; 9] = ["Alpha", "Beta", "Gamma", "Delta", "Epsilon", "Zeta", "Eta", "Theta", "Iota"]
+
+/// A tinted block with a word in it, to show where layouts put things.
+priv fn tile(mut v: ui.View<Msg>, key: str, t: raikou.style.Theme, words: str, width: raikou.core.Length) {
+    raikou.widgets.box().width(width).pad(.Xs).radius(.Sm).fill(t.tones(.Primary).light).build(mut v, key) { mut v =>
+        raikou.widgets.label(words).size(.Sm).build(mut v, "l", t)
+    }
+}
+
+priv fn layout_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.stack().gap(.Sm).build(mut v, "layout") { mut v =>
+        raikou.widgets.box().max_width(260.0).pad(.Xs).border(t.border).build(mut v, "limited") { mut v =>
+            raikou.widgets.label("A box that never grows past 260 points").size(.Sm).build(mut v, "l", t)
+        }
+        raikou.widgets.flex().justify(.SpaceBetween).align(.End).build(mut v, "flex") { mut v =>
+            for i in 0..3 { tile(mut v, WORDS[i], t, WORDS[i], .Hug) }
+        }
+        raikou.widgets.flex().direction(.Column).gap(.Xs).align(.End).build(mut v, "column") { mut v =>
+            for i in 3..5 { tile(mut v, WORDS[i], t, WORDS[i], .Hug) }
         }
     }
 }

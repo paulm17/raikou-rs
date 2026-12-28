@@ -1,0 +1,75 @@
+/// Tests for the components that only place others: sizes and positions.
+namespace raikou.widgets.layout_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Noop }
+
+@derive(Copy, Eq)
+priv enum Scene { Boxes, Flexes }
+
+@derive(Copy)
+priv struct App { scene: Scene }
+
+/// A plain block, so that sizes don't depend on text.
+priv fn block(mut v: ui.View<Msg>, key: str, w: f32, h: f32) { v.rect(key, ui.Box { w: .Fixed(w), h: .Fixed(h) }) }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            match s.scene {
+                .Boxes => {
+                    raikou.widgets.box().max_width(120.0).build(mut v, "limited") { mut v => block(mut v, "in", 10.0, 10.0) }
+                    raikou.widgets.box().max_width(900.0).build(mut v, "roomy") { mut v => block(mut v, "in", 10.0, 10.0) }
+                }
+                .Flexes => {
+                    raikou.widgets.flex().build(mut v, "row") { mut v =>
+                        block(mut v, "a", 30.0, 10.0)
+                        block(mut v, "b", 30.0, 20.0)
+                    }
+                    raikou.widgets.flex().direction(.Column).gap(.Md).align(.End).build(mut v, "column") { mut v =>
+                        block(mut v, "a", 30.0, 10.0)
+                        block(mut v, "b", 50.0, 10.0)
+                    }
+                    raikou.widgets.flex().justify(.SpaceBetween).align(.Center).build(mut v, "spread") { mut v =>
+                        block(mut v, "a", 30.0, 10.0)
+                        block(mut v, "b", 30.0, 20.0)
+                    }
+                }
+            }
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+priv fn drawn(scene: Scene) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 600.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(App { scene }, mut shell, ui.OutlineText {})
+    w
+}
+
+/// Where the thing at `path` is. The keys are separated by slashes.
+priv fn at(w: ui.Scene<Msg>, path: str) -> ui.Rect {
+    let id = ui.Id.root().child("root")
+    for key in path.split("/") { id = id.child(key) }
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+test "a box stops at its greatest width, and otherwise fills" {
+    let w = drawn(.Boxes)
+    assert at(w, "limited").w == 120.0
+    assert at(w, "roomy").w == 400.0
+}
+
+test "a flex is a row without gaps until told otherwise" {
+    let w = drawn(.Flexes)
+    assert at(w, "row/b").x == 30.0
+    assert at(w, "row/b").y == at(w, "row/a").y
+    assert at(w, "column/a").x == 370.0
+    assert at(w, "column/b").x == 350.0
+    assert at(w, "column/b").y - at(w, "column/a").y == 26.0
+    assert at(w, "spread/a").x == 0.0
+    assert at(w, "spread/b").x == 370.0
+    assert at(w, "spread/a").y - at(w, "spread/b").y == 5.0
+}

@@ -1,0 +1,77 @@
+namespace playground.flex_panel
+
+const DIRECTIONS: [(str, raikou.widgets.Direction); 2] = [("Row", .Row), ("Column", .Column)]
+const ALIGNS: [(str, ui.Align); 3] = [("Start", .Start), ("Center", .Center), ("End", .End)]
+const JUSTIFIES: [(str, ui.Justify); 6] = [("Start", .Start), ("Center", .Center), ("End", .End), ("SpaceBetween", .SpaceBetween), ("SpaceAround", .SpaceAround), ("SpaceEvenly", .SpaceEvenly)]
+
+pub struct State {
+    pub direction: raikou.widgets.Direction = .Row
+    pub gap: raikou.core.ControlSize = .Md
+    pub align: ui.Align = .Start
+    pub justify: ui.Justify = .Start
+    pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("flex floats")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Direction { value: raikou.widgets.Direction, id: ui.Id }
+    Gap { value: raikou.core.ControlSize }
+    Align { value: ui.Align }
+    Justify { value: ui.Justify }
+    Float { change: raikou.widgets.OverlayChange<Msg> }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.flex()
+            .direction(s.direction).gap(s.gap).align(s.align).justify(s.justify)
+            .build(mut v, "flex") { mut v =>
+                raikou.widgets.button<Msg>("One").build(mut v, "1", t)
+                raikou.widgets.button<Msg>("Two").size(.Lg).build(mut v, "2", t)
+                raikou.widgets.button<Msg>("Three").build(mut v, "3", t)
+            }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "direction", t, "Direction", DIRECTIONS, s.direction) { value, id => Msg.Direction { value, id } }
+        raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+        raikou.playground.list_control(mut v, "align", t, s.floats, "Align", ALIGNS, s.align) { value => Msg.Align { value } }
+        raikou.playground.list_control(mut v, "justify", t, s.floats, "Justify", JUSTIFIES, s.justify) { value => Msg.Justify { value } }
+    }
+
+    fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Direction { value, id } => {
+                s.direction = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Gap { value } => s.gap = value
+            .Align { value } => s.align = value
+            .Justify { value } => s.justify = value
+            .Float { change } => s.floats.apply(change, mut cmds)
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.flex()")
+            .variant(s.direction != .Row, "direction", raikou.playground.name_of(DIRECTIONS, s.direction))
+            .variant(true, "gap", raikou.playground.size_name(s.gap))
+            .variant(s.align != .Start, "align", raikou.playground.name_of(ALIGNS, s.align))
+            .variant(s.justify != .Start, "justify", raikou.playground.name_of(JUSTIFIES, s.justify))
+            .line(".build(mut v, \"flex\") { mut v =>")
+            .line("    raikou.widgets.button<Msg>(\"One\").build(mut v, \"1\", t)")
+            .line("    raikou.widgets.button<Msg>(\"Two\").size(.Lg).build(mut v, \"2\", t)")
+            .line("    raikou.widgets.button<Msg>(\"Three\").build(mut v, \"3\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { direction: .Column, gap: .Xs, align: .End, justify: .Center } }
+}

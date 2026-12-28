@@ -1,0 +1,57 @@
+namespace playground.box_panel
+
+@derive(Copy)
+pub struct State {
+    pub max_width: f32 = 240.0
+    pub pad: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Md
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    MaxWidth { value: f32 }
+    Pad { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.box()
+            .max_width(s.max_width).pad(s.pad).radius(s.radius)
+            .fill(t.surface_hover).border(t.border)
+            .build(mut v, "box") { mut v =>
+                raikou.widgets.label("A plain container").build(mut v, "words", t)
+            }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "max_width", t, "Max width", s.max_width, raikou.playground.Range { min: 80.0, max: 400.0, step: 10.0 }) { value => Msg.MaxWidth { value } }
+        raikou.playground.size_control(mut v, "pad", t, "Padding", s.pad) { value => Msg.Pad { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .MaxWidth { value } => s.max_width = value
+            .Pad { value } => s.pad = value
+            .Radius { value } => s.radius = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.box()")
+            .option(true, "max_width", raikou.playground.number(s.max_width))
+            .variant(true, "pad", raikou.playground.size_name(s.pad))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .line(".fill(t.surface_hover).border(t.border)")
+            .line(".build(mut v, \"box\") { mut v =>")
+            .line("    raikou.widgets.label(\"A plain container\").build(mut v, \"words\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { max_width: 120.0, pad: .Xl, radius: .Xl } }
+}
