@@ -1,0 +1,82 @@
+/// Where a floating panel goes, given the control it belongs to and the size of the window.
+namespace raikou.core
+
+/// The side of the control a panel opens on.
+@derive(Copy, Eq, Show)
+pub enum Side { Top, Bottom, Left, Right }
+
+/// Which edge of the panel lines up with the control.
+@derive(Copy, Eq, Show)
+pub enum Align { Start, Center, End }
+
+/// What a panel would like. It gets another side if there isn't room.
+@derive(Copy, Eq)
+pub struct PanelWish {
+    pub width: f32
+    /// Exact if known, otherwise a guess. It only decides which side has room.
+    pub height: f32
+    pub side: Side = .Bottom
+    pub align: Align = .Start
+    /// Space between the control and the panel.
+    pub gap: f32 = 8.0
+}
+
+/// Where the panel goes, in points from the window's top left.
+@derive(Copy, Eq, Show)
+pub struct Placement {
+    pub side: Side
+    pub x: f32
+    /// The panel's top edge. On `.Top`, its bottom edge instead, so that a panel shorter than
+    /// expected still sits against its control.
+    pub y: f32
+    /// Most height it can have without leaving the window.
+    pub room: f32
+}
+
+/// Space kept between a panel and the window's edge.
+pub const WINDOW_MARGIN: f32 = 8.0
+
+/// `anchor` is the control's place in the window. An empty one means it isn't known, and the panel
+/// goes to the middle.
+pub fn place(anchor: ui.Rect, wish: PanelWish, window: ui.Size) -> Placement {
+    let unknown = anchor.w <= 0.0 && anchor.h <= 0.0 && anchor.x == 0.0 && anchor.y == 0.0
+    let at = if unknown { ui.Rect { x: window.w / 2.0, y: window.h / 3.0, w: 0.0, h: 0.0 } } else { anchor }
+    let above = at.y - wish.gap - WINDOW_MARGIN
+    let below = window.h - at.y - at.h - wish.gap - WINDOW_MARGIN
+    let before = at.x - wish.gap - WINDOW_MARGIN
+    let after = window.w - at.x - at.w - wish.gap - WINDOW_MARGIN
+    let side: Side = match wish.side {
+        .Bottom => if below < wish.height && above > below { Side.Top } else { .Bottom }
+        .Top => if above < wish.height && below > above { Side.Bottom } else { .Top }
+        .Right => if after < wish.width && before > after { Side.Left } else { .Right }
+        .Left => if before < wish.width && after > before { Side.Right } else { .Left }
+    }
+    let far = window.w - WINDOW_MARGIN - wish.width
+    if side is .Top | .Bottom {
+        let x = keep_between(aligned(at.x, at.w, wish.width, wish.align), WINDOW_MARGIN, far)
+        return if side is .Top {
+            Placement { side, x, y: at.y - wish.gap, room: at_least_zero(above) }
+        } else {
+            Placement { side, x, y: at.y + at.h + wish.gap, room: at_least_zero(below) }
+        }
+    }
+    let x = if side is .Right { at.x + at.w + wish.gap } else { at.x - wish.gap - wish.width }
+    let low = window.h - WINDOW_MARGIN - wish.height
+    let y = keep_between(aligned(at.y, at.h, wish.height, wish.align), WINDOW_MARGIN, low)
+    Placement { side, x: keep_between(x, WINDOW_MARGIN, far), y, room: at_least_zero(window.h - WINDOW_MARGIN - y) }
+}
+
+priv fn aligned(start: f32, length: f32, panel: f32, align: Align) -> f32 {
+    match align {
+        .Start => start
+        .Center => start + (length - panel) / 2.0
+        .End => start + length - panel
+    }
+}
+
+/// `low` wins if the two cross, so an oversized panel still shows its start.
+priv fn keep_between(n: f32, low: f32, high: f32) -> f32 {
+    if n < low || high < low { low } else if n > high { high } else { n }
+}
+
+priv fn at_least_zero(n: f32) -> f32 { if n < 0.0 { 0.0 } else { n } }

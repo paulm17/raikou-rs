@@ -1,0 +1,216 @@
+/// Overlays: everything that floats over the window, kept in one value the app owns.
+///
+/// Popovers, tooltips, selects, menus and modals all share it, so where they open, how they close
+/// and where the keyboard goes afterwards is settled here once. An app does four things:
+///
+/// 1. Implements `OverlayMsg` for its message, so that raikou can wrap an `OverlayChange` in one.
+/// 2. Keeps an `Overlays<Msg>`, made with `overlays("main")`, and passes each change to its `apply`.
+/// 3. Draws its whole window inside `window_root`.
+/// 4. Calls `Overlays.build` last inside it.
+namespace raikou.widgets
+
+/// Implemented by the app's message type.
+pub trait OverlayMsg {
+    /// Wraps `change` in a message. `name` says which `Overlays` it is for, if there are several.
+    fn from_overlay(name: str, move change: OverlayChange<Self>) -> Self
+}
+
+pub struct Overlays<M> {
+    name: str
+    /// What is open, from the bottom up.
+    layers: Vec<Layer<M>> = []
+    tip: Option<Tip> = .None
+}
+
+/// Something open. Only the top one hears the keyboard.
+@derive(Eq)
+pub struct Layer<M> {
+    /// The popover or modal the app draws here. Empty for a list.
+    name: str = ""
+    /// Gets the keyboard back afterwards. None for a submenu.
+    owner: ui.Id = ui.Id.none()
+    /// The control it belongs to, in the window.
+    anchor: ui.Rect = ui.Rect.zero()
+    side: raikou.core.Side = .Bottom
+    items: Vec<MenuItem<M>> = []
+    list: raikou.style.ListStyle = .Menu
+    size: raikou.core.ControlSize = .Sm
+    /// Index in `items`.
+    highlighted: Option<u64> = .None
+    /// How many rows are scrolled out of sight above, and the part of a row left over.
+    first: u64 = 0
+    left_over: f32 = 0.0
+    query: str = ""
+    /// Placeholder of a Combobox's search field.
+    hint: str = ""
+    /// Icon at the start of that field, and where its text starts.
+    icon: str = ""
+    inset: f32 = 0.0
+    /// Every menu of the MenuBar this belongs to, and which one is open.
+    bar: Vec<BarMenu<M>> = []
+    bar_index: u64 = 0
+}
+
+@derive(Eq)
+pub struct BarMenu<M> {
+    owner: ui.Id
+    anchor: ui.Rect
+    items: Vec<MenuItem<M>>
+}
+
+@derive(Eq)
+pub struct Tip {
+    owner: ui.Id
+    text: str
+    anchor: ui.Rect
+    side: raikou.core.Side
+}
+
+/// Something that happened to an overlay. Apps pass it to `Overlays.apply` and needn't look inside.
+@derive(Eq)
+pub enum OverlayChange<M> {
+    Open { layer: Layer<M> }
+    /// Closes the top layer.
+    Close
+    /// A row was chosen. `at` is where it is, for its submenu.
+    Pick { index: u64, at: ui.Rect }
+    Highlight { index: u64, first: u64 }
+    Scroll { first: u64, left_over: f32 }
+    Search { text: str }
+    SwitchMenu { index: u64 }
+    ShowTip { tip: Tip }
+    HideTip { owner: ui.Id }
+}
+
+/// `name` must differ between the overlays of one window.
+pub fn overlays<M>(name: str) -> Overlays<M> { Overlays { name: name.clone() } }
+
+/// Whether the popover or modal with this name is open.
+pub fn Overlays.is_open<M>(o: Overlays<M>, name: str) -> bool { o.find(name).is_some() }
+
+/// Whether anything is open. A tooltip doesn't count.
+pub fn Overlays.any_open<M>(o: Overlays<M>) -> bool { !o.layers.is_empty() }
+
+/// Opens a popover or modal from the app's own code. The keyboard has nowhere to return to when
+/// it closes, so prefer `trigger().opens(name)` or `menu_item(..).opens(name)`.
+pub fn Overlays.open<M: std.Clone + std.Storable>(mut o: Overlays<M>, name: str, mut cmds: ui.Cmds<M>) {
+    o.push(Layer { name: name.clone() }, mut cmds)
+}
+
+/// Closes the top popover, modal or menu.
+pub fn Overlays.close<M>(mut o: Overlays<M>, mut cmds: ui.Cmds<M>) {
+    let owner = o.drop_top()
+    if !owner.is_none() { cmds.focus(owner) }
+}
+
+/// Call this with every `OverlayChange` the app is sent.
+pub fn Overlays.apply<M: std.Clone + std.Storable>(mut o: Overlays<M>, change: OverlayChange<M>, mut cmds: ui.Cmds<M>) {
+    match change {
+        .Open { layer } => o.push(layer.clone(), mut cmds)
+        .Close => o.close(mut cmds)
+        .Pick { index, at } => o.pick(index, at, mut cmds)
+        .Highlight { index, first } => {
+            let top = o.layers.len()
+            if top > 0 {
+                o.layers[top - 1].highlighted = .Some(index)
+                o.layers[top - 1].first = first
+            }
+        }
+        .Scroll { first, left_over } => {
+            let top = o.layers.len()
+            if top > 0 {
+                o.layers[top - 1].first = first
+                o.layers[top - 1].left_over = left_over
+            }
+        }
+        .Search { text } => {
+            let top = o.layers.len()
+            if top > 0 {
+                let best = first_match(o.layers[top - 1].items.view_of(), text)
+                o.layers[top - 1].query = text.clone()
+                o.layers[top - 1].first = 0
+                o.layers[top - 1].highlighted = best
+            }
+        }
+        .SwitchMenu { index } => {
+            // Close any submenus, then swap the menu the bar opened.
+            while o.layers.len() > 0 && o.layers[o.layers.len() - 1].bar.is_empty() { let _ = o.drop_top() }
+            let top = o.layers.len()
+            if top > 0 && index < o.layers[top - 1].bar.len() {
+                let next = o.layers[top - 1].bar[index].clone()
+                o.layers[top - 1].highlighted = first_match(next.items.view_of(), "")
+                o.layers[top - 1].first = 0
+                o.layers[top - 1].bar_index = index
+                o.layers[top - 1].owner = next.owner
+                o.layers[top - 1].anchor = next.anchor
+                o.layers[top - 1].items = next.items.clone()
+            }
+        }
+        .ShowTip { tip } => o.tip = .Some(tip.clone())
+        .HideTip { owner } => if o.shows_tip(owner) { o.tip = .None }
+    }
+}
+
+/// The app's message for `change`.
+fn Overlays.msg<M: OverlayMsg>(o: Overlays<M>, move change: OverlayChange<M>) -> M { M.from_overlay(o.name, move change) }
+
+fn Overlays.shows_tip<M>(o: Overlays<M>, owner: ui.Id) -> bool { o.tip is .Some(tip) && tip.owner == owner }
+
+/// Whether something `owner` opened is still open.
+fn Overlays.has_open<M>(o: Overlays<M>, owner: ui.Id) -> bool {
+    for i in 0..o.layers.len() { if o.layers[i].owner == owner { return true } }
+    false
+}
+
+/// The position of a named popover or modal among the open layers.
+fn Overlays.find<M>(o: Overlays<M>, name: str) -> Option<u64> {
+    for i in 0..o.layers.len() { if o.layers[i].name == name { return .Some(i) } }
+    .None
+}
+
+/// The search field of the list at `index`. `window_root` makes this path the same in every app.
+fn Overlays.search_field<M>(o: Overlays<M>, index: u64) -> ui.Id {
+    ui.Id.root().child(WINDOW_KEY).child(o.name).child("list$index").child("search").child("field")
+}
+
+fn first_match<M>(items: [MenuItem<M>], query: str) -> Option<u64> from {} {
+    for i in 0..items.len() { if items[i].can_pick() && items[i].matches(query) { return .Some(i) } }
+    .None
+}
+
+priv fn Overlays.push<M: std.Clone + std.Storable>(mut o: Overlays<M>, move layer: Layer<M>, mut cmds: ui.Cmds<M>) {
+    o.tip = .None
+    if !layer.name.is_empty() && o.is_open(layer.name) { return }
+    let searching = layer.list is .Search
+    o.layers.push(move layer)
+    // What had the keyboard is now covered. Tab goes to the first control on top.
+    cmds.focus(if searching { o.search_field(o.layers.len() - 1) } else { ui.Id.none() })
+}
+
+/// Closes the top layer and returns what should get the keyboard.
+priv fn Overlays.drop_top<M>(mut o: Overlays<M>) -> ui.Id {
+    try { o.layers.pop()?.owner } catch { std.NotFound {} => ui.Id.none() }
+}
+
+priv fn Overlays.pick<M: std.Clone + std.Storable>(mut o: Overlays<M>, index: u64, at: ui.Rect, mut cmds: ui.Cmds<M>) {
+    let top = o.layers.len()
+    if top == 0 || index >= o.layers[top - 1].items.len() { return }
+    let item = o.layers[top - 1].items[index].clone()
+    if !item.can_pick() { return }
+    if !item.children.is_empty() {
+        // Filled in afterwards: Blood thinks a layer holding a copy of the item still borrows it.
+        let highlighted = first_match(item.children.view_of(), "")
+        o.push(Layer { anchor: at, side: .Right, highlighted }, mut cmds)
+        o.layers[top].items = item.children.clone()
+        return
+    }
+    let anchor = ui.Rect.zero()
+    let owner = ui.Id.none()
+    while o.layers.len() > 0 && o.layers[o.layers.len() - 1].name.is_empty() {
+        anchor = o.layers[o.layers.len() - 1].anchor
+        owner = o.drop_top()
+    }
+    if !owner.is_none() { cmds.focus(owner) }
+    if !item.panel.is_empty() { o.push(Layer { name: item.panel.clone(), owner, anchor }, mut cmds) }
+    if item.click is .Some(msg) { cmds.send(msg.clone()) }
+}

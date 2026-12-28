@@ -1,0 +1,48 @@
+/// Popover: a panel with your own content, beside the control that opened it.
+///
+/// Open it with `trigger().opens(name)`, and draw it inside `window_root`, after the page.
+namespace raikou.widgets
+
+pub struct Popover {
+    pub name: str
+    pub width: f32 = 260.0
+    pub side: raikou.core.Side = .Bottom
+    pub align: raikou.core.Align = .Center
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub gap: raikou.core.ControlSize = .Xs
+    pub expected_height: f32 = 200.0
+}
+
+/// `name` is the one its trigger opens.
+pub fn popover(name: str) -> Popover { Popover { name: name.clone() } }
+
+/// Width in points.
+pub fn Popover.width(move b: Popover, width: f32) -> Popover { Popover { width, ..b } }
+
+/// The side it opens on, unless there is more room on the other.
+pub fn Popover.side(move b: Popover, side: raikou.core.Side) -> Popover { Popover { side, ..b } }
+
+pub fn Popover.align(move b: Popover, align: raikou.core.Align) -> Popover { Popover { align, ..b } }
+
+pub fn Popover.radius(move b: Popover, size: raikou.core.ControlSize) -> Popover { Popover { radius: .Some(size), ..b } }
+
+/// Space between the things in it.
+pub fn Popover.gap(move b: Popover, size: raikou.core.ControlSize) -> Popover { Popover { gap: size, ..b } }
+
+/// Roughly how tall the content is. It decides when to open on the other side.
+pub fn Popover.expected_height(move b: Popover, height: f32) -> Popover { Popover { expected_height: height, ..b } }
+
+/// Draws nothing while closed.
+pub fn Popover.build<M: std.Clone + OverlayMsg>(move b: Popover, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
+    let .Some(index) = o.find(b.name) else { return }
+    let wish = raikou.core.PanelWish { width: b.width, height: b.expected_height, side: b.side, align: b.align }
+    let at = raikou.core.place(o.layers[index].anchor, wish, v.vp())
+    let cover = open_cover(o, mut v, "popover ${b.name}", ui.Color.clear())
+    let outside = v.scope_id().child(OUTSIDE_KEY)
+    let look = raikou.style.panel_recipe(t, b.radius)
+    let panel = open_panel(mut v, at, b.width, ui.Style { pad: ui.Insets.xy(16.0, 12.0), focus_for: outside, ..look }, b.gap.spacing())
+    body(mut v)
+    close_panel(mut v, move panel)
+    v.end(move cover)
+}

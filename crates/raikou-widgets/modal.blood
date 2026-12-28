@@ -1,0 +1,58 @@
+/// Modal: a dialog over a dimmed window. Nothing behind it can be used until it closes.
+///
+/// Open it with `trigger().opens(name)`, and draw it inside `window_root`, after the page.
+namespace raikou.widgets
+
+pub struct Modal {
+    pub name: str
+    pub title: str = ""
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub gap: raikou.core.ControlSize = .Md
+    pub centered: bool = false
+}
+
+/// `name` is the one its trigger opens.
+pub fn modal(name: str) -> Modal { Modal { name: name.clone() } }
+
+pub fn Modal.title(move b: Modal, title: str) -> Modal { Modal { title: title.clone(), ..b } }
+
+/// Sets the width, from 320 to 780 points.
+pub fn Modal.size(move b: Modal, size: raikou.core.ControlSize) -> Modal { Modal { size, ..b } }
+
+pub fn Modal.radius(move b: Modal, size: raikou.core.ControlSize) -> Modal { Modal { radius: .Some(size), ..b } }
+
+/// Space between the things in it.
+pub fn Modal.gap(move b: Modal, size: raikou.core.ControlSize) -> Modal { Modal { gap: size, ..b } }
+
+/// In the middle of the window instead of near the top.
+pub fn Modal.centered(move b: Modal) -> Modal { Modal { centered: true, ..b } }
+
+/// Draws nothing while closed.
+pub fn Modal.build<M: std.Clone + OverlayMsg>(move b: Modal, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
+    if !o.is_open(b.name) { return }
+    let window = v.vp()
+    let room = window.w - raikou.core.WINDOW_MARGIN * 2.0
+    let wide = raikou.style.modal_width(b.size)
+    let width = if wide > room { room } else { wide }
+    let edge = window.h * 0.05
+    let cover = open_cover(o, mut v, "modal ${b.name}", raikou.style.modal_dim())
+    let outside = v.scope_id().child(OUTSIDE_KEY)
+    let place = v.open_col("place", ui.Box {
+        h: .Fill, align: .Center, justify: if b.centered { .Center } else { .Start }, pad: ui.Insets.xy(0.0, edge)
+    })
+    let look = raikou.style.modal_recipe(t, b.radius)
+    let st = v.style(ui.Style { overlay: true, blocks_input: true, focus_for: outside, pad: ui.Insets.all(16.0), ..look })
+    let panel = v.open_col("panel", ui.Box { w: .Fixed(width), h: .Hug, max_h: window.h - edge * 2.0, gap: b.gap.spacing(), style: st })
+    v.describe_dialog()
+    let head = v.open_row("head", ui.Box { align: .Center })
+    if !b.title.is_empty() { label(b.title).size(.Md).build(mut v, "title", t) }
+    v.spacer("space", .Fill, .Fixed { pt: 1.0 })
+    action_icon<M>("xmark", "Close").variant(.Subtle).color(.Gray).on_click(o.msg(OverlayChange.Close)).build(mut v, "close", t)
+    v.end(move head)
+    body(mut v)
+    v.end(move panel)
+    v.end(move place)
+    v.end(move cover)
+}

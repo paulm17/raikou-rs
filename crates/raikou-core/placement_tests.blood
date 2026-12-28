@@ -1,0 +1,38 @@
+namespace raikou.core.placement_tests
+
+priv const WINDOW: ui.Size = ui.Size { w: 400.0, h: 300.0 }
+
+priv fn at(x: f32, y: f32) -> ui.Rect { ui.Rect { x, y, w: 60.0, h: 20.0 } }
+
+test "a panel opens below its control and lines up with it" {
+    let wish = raikou.core.PanelWish { width: 100.0, height: 80.0 }
+    let p = raikou.core.place(at(50.0, 40.0), wish, WINDOW)
+    assert p.side == .Bottom && p.x == 50.0 && p.y == 68.0
+    assert raikou.core.place(at(150.0, 40.0), raikou.core.PanelWish { align: .Center, ..wish }, WINDOW).x == 130.0
+    assert raikou.core.place(at(150.0, 40.0), raikou.core.PanelWish { align: .End, ..wish }, WINDOW).x == 110.0
+}
+
+test "a panel flips when its side has no room and the other has more" {
+    let wish = raikou.core.PanelWish { width: 100.0, height: 80.0 }
+    let low = raikou.core.place(at(50.0, 270.0), wish, WINDOW)
+    assert low.side == .Top && low.y == 262.0
+    let high = raikou.core.place(at(50.0, 10.0), raikou.core.PanelWish { side: .Top, ..wish }, WINDOW)
+    assert high.side == .Bottom
+    assert raikou.core.place(at(330.0, 100.0), raikou.core.PanelWish { side: .Right, ..wish }, WINDOW).side == .Left
+    assert raikou.core.place(at(10.0, 100.0), raikou.core.PanelWish { side: .Left, ..wish }, WINDOW).side == .Right
+    // Neither side fits, so it takes the larger one.
+    assert raikou.core.place(at(50.0, 100.0), raikou.core.PanelWish { width: 100.0, height: 900.0 }, WINDOW).side == .Bottom
+}
+
+test "a panel never crosses the window's sides" {
+    let wish = raikou.core.PanelWish { width: 100.0, height: 80.0 }
+    assert raikou.core.place(at(380.0, 40.0), wish, WINDOW).x == 292.0
+    assert raikou.core.place(at(-30.0, 40.0), wish, WINDOW).x == 8.0
+    assert raikou.core.place(at(50.0, 280.0), raikou.core.PanelWish { side: .Right, ..wish }, WINDOW).y == 212.0
+    assert raikou.core.place(at(50.0, 40.0), raikou.core.PanelWish { width: 900.0, height: 10.0 }, WINDOW).x == 8.0
+}
+
+test "a panel without a known control goes to the middle" {
+    let p = raikou.core.place(ui.Rect.zero(), raikou.core.PanelWish { width: 100.0, height: 80.0, align: .Center }, WINDOW)
+    assert p.x == 150.0 && p.y == 108.0
+}

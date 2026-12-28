@@ -1,0 +1,63 @@
+/// MenuItem: a row in a MenuBar, a context menu, or any other menu.
+namespace raikou.widgets
+
+@derive(Eq)
+pub struct MenuItem<M> {
+    pub label: str
+    pub kind: raikou.style.RowKind = .Action
+    pub icon: str = ""
+    pub shortcut: str = ""
+    pub disabled: bool = false
+    pub danger: bool = false
+    /// The chosen option of a Select.
+    selected: bool = false
+    pub click: Option<M> = .None
+    /// Name of the popover or modal it opens.
+    pub panel: str = ""
+    pub children: Vec<MenuItem<M>> = []
+}
+
+pub fn menu_item<M>(label: str) -> MenuItem<M> { MenuItem { label: label.clone() } }
+
+/// A line between two groups of items.
+pub fn menu_divider<M>() -> MenuItem<M> { MenuItem { label: "", kind: .Divider } }
+
+/// Small text above a group of items.
+pub fn menu_heading<M>(label: str) -> MenuItem<M> { MenuItem { label: label.clone(), kind: .Heading } }
+
+/// An SF Symbol before the label.
+pub fn MenuItem.icon<M>(move b: MenuItem<M>, symbol: str) -> MenuItem<M> { MenuItem { icon: symbol.clone(), ..b } }
+
+/// Text on the right, such as "⌘C". It is only shown: the app still has to listen for the keys.
+pub fn MenuItem.shortcut<M>(move b: MenuItem<M>, keys: str) -> MenuItem<M> { MenuItem { shortcut: keys.clone(), ..b } }
+
+pub fn MenuItem.disabled<M>(move b: MenuItem<M>, disabled: bool) -> MenuItem<M> { MenuItem { disabled, ..b } }
+
+/// Draws the item in red, for something that can't be undone.
+pub fn MenuItem.danger<M>(move b: MenuItem<M>) -> MenuItem<M> { MenuItem { danger: true, ..b } }
+
+pub fn MenuItem.on_click<M>(move b: MenuItem<M>, move message: M) -> MenuItem<M> {
+    MenuItem { click: .Some(message), ..b }
+}
+
+/// Opens the popover or modal with this name.
+pub fn MenuItem.opens<M>(move b: MenuItem<M>, name: str) -> MenuItem<M> { MenuItem { panel: name.clone(), ..b } }
+
+/// Opens another menu beside this one.
+pub fn MenuItem.submenu<M>(move b: MenuItem<M>, move items: Vec<MenuItem<M>>) -> MenuItem<M> {
+    MenuItem { children: move items, ..b }
+}
+
+fn MenuItem.can_pick<M>(item: MenuItem<M>) -> bool { item.kind is .Action && !item.disabled }
+
+/// Whether the label contains `query`, ignoring case in plain English letters.
+fn MenuItem.matches<M>(item: MenuItem<M>, query: str) -> bool {
+    if query.is_empty() { return true }
+    lower(item.label).contains(lower(query))
+}
+
+fn lower(text: str) -> str {
+    let out = std.bytes.Bytes.with_capacity(text.len())
+    for i in 0..text.len() { out.push_byte(std.text.ascii_lower(text.byte(i))) }
+    out.to_str() catch { std.Malformed { .. } => text.clone() }
+}

@@ -1,0 +1,74 @@
+/// Trigger: makes a control show a tooltip, or open a popover, modal, menu or context menu.
+///
+/// Attach it straight after building the control:
+///
+///     button<Msg>("Filters").build(mut v, "filters", t)
+///     trigger<Msg>().opens("filters").tooltip("Narrow the list").attach(mut v, "filters", s.overlays)
+namespace raikou.widgets
+
+pub struct Trigger<M> {
+    pub panel: str = ""
+    pub menu: Vec<MenuItem<M>> = []
+    pub context_menu: Vec<MenuItem<M>> = []
+    pub tooltip: str = ""
+    pub tooltip_side: raikou.core.Side = .Top
+}
+
+pub fn trigger<M>() -> Trigger<M> { Trigger {} }
+
+/// Opens the popover or modal with this name.
+pub fn Trigger.opens<M>(move b: Trigger<M>, name: str) -> Trigger<M> { Trigger { panel: name.clone(), ..b } }
+
+/// Opens a menu under the control.
+pub fn Trigger.menu<M>(move b: Trigger<M>, move items: Vec<MenuItem<M>>) -> Trigger<M> { Trigger { menu: move items, ..b } }
+
+/// Opens a menu at the pointer on a right click, or with Shift and F10. It can also be attached to
+/// a container, which then becomes a Tab stop.
+pub fn Trigger.context_menu<M>(move b: Trigger<M>, move items: Vec<MenuItem<M>>) -> Trigger<M> {
+    Trigger { context_menu: move items, ..b }
+}
+
+/// A short text shown while the pointer or the keyboard is on the control.
+pub fn Trigger.tooltip<M>(move b: Trigger<M>, text: str) -> Trigger<M> { Trigger { tooltip: text.clone(), ..b } }
+
+pub fn Trigger.tooltip_side<M>(move b: Trigger<M>, side: raikou.core.Side) -> Trigger<M> { Trigger { tooltip_side: side, ..b } }
+
+/// `key` is the key the control was just built with. Skip this for a disabled control.
+pub fn Trigger.attach<M: std.Clone + OverlayMsg>(move b: Trigger<M>, mut v: ui.View<M>, key: str, o: Overlays<M>) {
+    let owner = v.scope_id().child(key)
+    let opens = !b.panel.is_empty() || !b.menu.is_empty()
+    // A press from a screen reader doesn't say where the control is.
+    if opens { v.on_click(o.msg(OverlayChange.Open { layer: b.layer(owner, ui.Rect.zero()) })) }
+    v.on_input { move ev =>
+        let mine = o.shows_tip(owner)
+        let show = !b.tooltip.is_empty() && !mine && !o.any_open()
+        match ev.kind {
+            .Down { button: .Left, .. } if opens => ui.Reply.Send(o.msg(OverlayChange.Open { layer: b.layer(owner, ev.rect) }))
+            .Down { button: .Right, .. } if !b.context_menu.is_empty() =>
+                .Send(o.msg(b.context(owner, ui.Rect { x: ev.rect.x + ev.x, y: ev.rect.y + ev.y, w: 1.0, h: 1.0 })))
+            .Key { key: pressed, repeat } if !repeat => {
+                let plain = ev.mods == ui.Mods {}
+                let f10 = pressed == ui.KeyIn.F { n: 10 }
+                let press = pressed == .Enter || pressed == .Space || (pressed == .Down && !b.menu.is_empty())
+                if opens && plain && press {
+                    .Send(o.msg(OverlayChange.Open { layer: b.layer(owner, ev.rect) }))
+                } else if f10 && ev.mods.shift && !b.context_menu.is_empty() {
+                    .Send(o.msg(b.context(owner, ev.rect)))
+                } else { .Pass }
+            }
+            .Move | .Focus if show =>
+                .Send(o.msg(OverlayChange.ShowTip { tip: Tip { owner, text: b.tooltip.clone(), anchor: ev.rect, side: b.tooltip_side } }))
+            .Leave | .Blur if mine => .Send(o.msg(OverlayChange.HideTip { owner }))
+            _ => .Pass
+        }
+    }
+}
+
+priv fn Trigger.layer<M: std.Clone + OverlayMsg>(b: Trigger<M>, owner: ui.Id, anchor: ui.Rect) -> Layer<M> {
+    if b.menu.is_empty() { return Layer { name: b.panel.clone(), owner, anchor } }
+    Layer { owner, anchor, items: b.menu.clone(), highlighted: first_match(b.menu.view_of(), "") }
+}
+
+priv fn Trigger.context<M: std.Clone + OverlayMsg>(b: Trigger<M>, owner: ui.Id, anchor: ui.Rect) -> OverlayChange<M> {
+    OverlayChange.Open { layer: Layer { owner, anchor, items: b.context_menu.clone(), highlighted: first_match(b.context_menu.view_of(), "") } }
+}

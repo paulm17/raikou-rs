@@ -26,7 +26,7 @@ impl ui.App<Msg> for App {
     }
 }
 
-priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key).child("action") }
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
 
 priv fn step(mut w: ui.Scene<Msg>, app: App) {
     let shell = ui.FakeShell {}

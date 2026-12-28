@@ -11,6 +11,11 @@ pub const PICTURE_H: u64 = 48
 pub enum Msg {
     /// Something in the sample form changed.
     Fill { change: FormChange }
+    /// Something floating over the light or dark page changed.
+    Float { dark: bool, change: raikou.widgets.OverlayChange<Msg> }
+    PickSize { option: u64 }
+    PickCountry { option: u64 }
+    Did { what: str }
     Clicked
     ToggleLoading
     Confirmed
@@ -56,6 +61,13 @@ pub fn Form.ready(f: Form) -> bool {
 pub enum Answer { Waiting, Confirmed, Cancelled }
 
 pub struct State {
+    /// What floats over the light page, and over the dark one.
+    pub light: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("light floats")
+    pub dark: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("dark floats")
+    pub size: Option<u64> = .Some(1)
+    pub country: Option<u64> = .None
+    /// The last menu item picked.
+    pub did: str = "nothing yet"
     pub form: Form = Form {}
     /// The sample picture, once `main` has uploaded it.
     pub picture: ui.ImageId = ui.ImageId.none()
@@ -68,15 +80,49 @@ pub struct State {
     pub progress: f32 = 0.4
 }
 
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { dark: name == "dark floats", change } }
+}
+
 pub fn draw(s: State, mut v: ui.View<Msg>) {
-    v.row("gallery", ui.Box { h: .Fill }) { mut v =>
-        page(s, mut v, "light", raikou.style.Theme.light())
-        page(s, mut v, "dark", raikou.style.Theme.dark())
+    raikou.widgets.window_root(mut v) { mut v =>
+        v.row("gallery", ui.Box { h: .Fill }) { mut v =>
+            page(s, mut v, "light", raikou.style.Theme.light(), s.light)
+            page(s, mut v, "dark", raikou.style.Theme.dark(), s.dark)
+        }
+        floats(s, mut v, raikou.style.Theme.light(), s.light)
+        floats(s, mut v, raikou.style.Theme.dark(), s.dark)
     }
 }
 
-pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+/// What the buttons of one page open.
+priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
+    raikou.widgets.popover("settings").align(.Start).expected_height(300.0).build(mut v, t, o) { mut v =>
+        raikou.widgets.label("Settings").build(mut v, "title", t)
+        raikou.widgets.scroll_area().height(.Fixed(150.0)).gap(.Sm).build(mut v, "area") { mut v =>
+            raikou.widgets.select<Msg>("Country", COUNTRIES, s.country).on_change { option => .PickCountry { option } }.build(mut v, "country", t, o)
+            for i in 0..3 {
+                raikou.widgets.checkbox<Msg>("Option ${i + 1}", s.ticks[i]).on_change { on => .Tick { item: i, on } }.build(mut v, "$i", t)
+            }
+            for i in 1..=4 { raikou.widgets.label("More below $i").size(.Sm).muted().build(mut v, "more$i", t) }
+        }
+    }
+    raikou.widgets.modal("sign up").title("Join the list").build(mut v, t, o) { mut v =>
+        raikou.widgets.text_input<Msg>("Name", s.form.name).placeholder("Ada Lovelace")
+            .build(mut v, "name", t) { move text => .Fill { change: .Name { text } } }
+        raikou.widgets.select<Msg>("Size", SIZES, s.size).on_change { option => .PickSize { option } }.build(mut v, "size", t, o)
+        raikou.widgets.button<Msg>("Join").width(.Fill).on_click(.Did { what: "Join" }).build(mut v, "join", t)
+        raikou.widgets.label("Last picked: ${s.did}").size(.Sm).muted().build(mut v, "did", t)
+    }
+    o.build(mut v, t)
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
+        .Float { dark, change } => if dark { s.dark.apply(change, mut cmds) } else { s.light.apply(change, mut cmds) }
+        .PickSize { option } => s.size = .Some(option)
+        .PickCountry { option } => s.country = .Some(option)
+        .Did { what } => s.did = move what
         .Fill { change } => fill(mut s.form, move change)
         .Clicked => s.clicks += 1
         .ToggleLoading => s.loading = !s.loading
@@ -102,12 +148,14 @@ priv fn fill(mut f: Form, move change: FormChange) {
     }
 }
 
-priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme) {
+priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
     raikou.widgets.theme_scope().height(.Fill).build(mut v, key, theme) { mut v, move t =>
         let bg = v.style(ui.Style { bg: .Some(t.bg) })
         v.scroll("page", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: bg }) { mut v =>
             raikou.widgets.stack().build(mut v, "sections") { mut v =>
                 raikou.widgets.title(TITLE).level(.H3).build(mut v, "title", t)
+                float_section(s, mut v, t, o)
+                raikou.widgets.divider().label("A form").build(mut v, "d-5", t)
                 form_section(s.form, mut v, t)
                 raikou.widgets.divider().label("Fields and sliders").build(mut v, "d-4", t)
                 field_section(s.form, mut v, t)
@@ -128,6 +176,63 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme)
                 image_section(s, mut v, t)
             }
         }
+    }
+}
+
+pub const SIZES: [str; 4] = ["Small", "Medium", "Large", "Extra large"]
+pub const COUNTRIES: [str; 14] = [
+    "Argentina", "Australia", "Brazil", "Canada", "Denmark", "Egypt", "France",
+    "Germany", "India", "Japan", "Kenya", "Mexico", "Norway", "Portugal",
+]
+
+priv fn act(name: str) -> raikou.widgets.MenuItem<Msg> { raikou.widgets.menu_item<Msg>(name).on_click(.Did { what: name.clone() }) }
+
+/// Things that open over the page.
+priv fn float_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
+    let sides: [(str, raikou.core.Side); 4] = [("Top", .Top), ("Bottom", .Bottom), ("Left", .Left), ("Right", .Right)]
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    raikou.widgets.stack().gap(.Sm).build(mut v, "floating") { mut v =>
+        raikou.widgets.menu_bar<Msg>().menu("File", [
+            act("New").icon("doc").shortcut("⌘N"), act("Open…").icon("folder").shortcut("⌘O")
+            raikou.widgets.menu_item<Msg>("Share").icon("square.and.arrow.up").submenu([act("Mail"), act("Messages"), act("Print")])
+            raikou.widgets.menu_divider<Msg>()
+            act("Save").disabled(true), act("Delete").icon("trash").danger()
+        ]).menu("Edit", [act("Undo").shortcut("⌘Z"), act("Redo").shortcut("⇧⌘Z")]).menu("View", [
+            raikou.widgets.menu_heading<Msg>("Zoom"), act("Zoom in"), act("Zoom out")
+            raikou.widgets.menu_heading<Msg>("More"), raikou.widgets.menu_item<Msg>("Join the list…").opens("sign up")
+        ]).build(mut v, "bar", t, o)
+        raikou.widgets.group().gap(.Xs).build(mut v, "openers") { mut v =>
+            raikou.widgets.button<Msg>("Popover").build(mut v, "popover", t)
+            raikou.widgets.trigger<Msg>().opens("settings").tooltip("Opens a panel").attach(mut v, "popover", o)
+            raikou.widgets.button<Msg>("Modal").variant(.Light).build(mut v, "modal", t)
+            raikou.widgets.trigger<Msg>().opens("sign up").attach(mut v, "modal", o)
+            raikou.widgets.button<Msg>("Menu").variant(.Default).right_icon("chevron.down").build(mut v, "menu", t)
+            raikou.widgets.trigger<Msg>().menu([act("Rename"), act("Duplicate"), act("Archive")]).attach(mut v, "menu", o)
+            raikou.widgets.action_icon<Msg>("info", "Help").variant(.Default).build(mut v, "help", t)
+            raikou.widgets.trigger<Msg>().tooltip("A tooltip on an icon").attach(mut v, "help", o)
+        }
+        raikou.widgets.group().gap(.Xs).build(mut v, "tips") { mut v =>
+            for i in 0..4 {
+                let (name, side) = sides[i]
+                raikou.widgets.button<Msg>(name).size(.Xs).variant(.Default).on_click(.Clicked).build(mut v, name, t)
+                raikou.widgets.trigger<Msg>().tooltip("On the side: $name").tooltip_side(side).attach(mut v, name, o)
+            }
+        }
+        raikou.widgets.select<Msg>("Size", SIZES, s.size).on_change { option => .PickSize { option } }.build(mut v, "size", t, o)
+        raikou.widgets.combobox<Msg>("Country", COUNTRIES, s.country).placeholder("Search countries").left_icon("globe")
+            .on_change { option => .PickCountry { option } }.build(mut v, "country", t, o)
+        raikou.widgets.group().gap(.Xs).build(mut v, "sizes") { mut v =>
+            for i in 0..4 {
+                raikou.widgets.select<Msg>("Size", SIZES, s.size).hide_label().size(sizes[i]).width(.Fixed(90.0 + i.to_f32() * 14.0))
+                    .on_change { option => .PickSize { option } }.build(mut v, "$i", t, o)
+            }
+        }
+        raikou.widgets.select<Msg>("Off", SIZES, s.size).hide_label().disabled(true).on_change { option => .PickSize { option } }.build(mut v, "off", t, o)
+        raikou.widgets.paper().pad(.Md).border().build(mut v, "area", t) { mut v =>
+            raikou.widgets.label("Right-click here. Last picked: ${s.did}").size(.Sm).build(mut v, "l", t)
+        }
+        raikou.widgets.trigger<Msg>().context_menu([act("Cut"), act("Copy"), act("Paste"), raikou.widgets.menu_divider<Msg>(), act("Remove").danger()])
+            .attach(mut v, "area", o)
     }
 }
 

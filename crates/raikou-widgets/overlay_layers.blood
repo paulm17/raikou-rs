@@ -1,0 +1,85 @@
+/// How open overlays are drawn: the cover that catches outside clicks, lists, and tooltips.
+namespace raikou.widgets
+
+const WINDOW_KEY: str = "window"
+
+/// Draws the app's whole window. Overlays need it: they are placed from the window's top left.
+pub fn window_root<M>(mut v: ui.View<M>, body: |mut ui.View<M>| -> ()) {
+    v.stack(WINDOW_KEY, ui.Box { h: .Fill }, body)
+}
+
+/// Draws open menus, dropdowns and the tooltip. Call it last, directly inside `window_root`.
+pub fn Overlays.build<M: std.Clone + OverlayMsg>(o: Overlays<M>, mut v: ui.View<M>, t: raikou.style.Theme) {
+    if o.layers.is_empty() && o.tip.is_none() { return }
+    // Clicks go straight through this box to whatever is under it.
+    let st = v.style(ui.Style { overlay: true, blocks_input: false })
+    let all = v.open_stack(o.name, ui.Box { h: .Fill, style: st })
+    for i in 0..o.layers.len() {
+        if o.layers[i].name.is_empty() { draw_list(o, i, mut v, t) }
+    }
+    if o.tip is .Some(tip) { draw_tip(tip, mut v, t) }
+    v.end(move all)
+}
+
+/// Starts a layer that covers the window. A press outside whatever is drawn in it, or Escape,
+/// closes it.
+fn open_cover<M: std.Clone + OverlayMsg>(o: Overlays<M>, mut v: ui.View<M>, key: str, dim: ui.Color) -> ui.Group {
+    let st = v.style(ui.Style { overlay: true, blocks_input: true, bg: .Some(dim) })
+    let cover = v.open_stack(key, ui.Box { h: .Fill, style: st })
+    v.key(.Escape, ui.Mods {}, o.msg(OverlayChange.Close))
+    let clear = v.style(ui.Style { bg: .Some(ui.Color.clear()) })
+    v.rect(OUTSIDE_KEY, ui.Box { h: .Fill, style: clear })
+    v.on_click(o.msg(OverlayChange.Close))
+    v.describe(0, "Close")
+    cover
+}
+
+const OUTSIDE_KEY: str = "outside"
+
+/// The containers `close_panel` must close.
+struct OpenPanel {
+    spot: ui.Group
+    panel: ui.Group
+}
+
+/// Starts a panel where `at` says. Draw its content next.
+fn open_panel<M>(mut v: ui.View<M>, at: raikou.core.Placement, width: f32, look: ui.Style, gap: f32) -> OpenPanel {
+    let above = at.side is .Top
+    let pad = ui.Insets {
+        left: at.x, top: if above { 0.0 } else { at.y }
+        right: 0.0, bottom: if above { v.vp().h - at.y } else { 0.0 }
+    }
+    let spot = v.open_col("spot", ui.Box { h: .Fill, pad, justify: if above { .End } else { .Start } })
+    let st = v.style(ui.Style { overlay: true, blocks_input: true, ..look })
+    let panel = v.open_col("panel", ui.Box { w: .Fixed(width), h: .Hug, max_h: at.room, gap, style: st })
+    OpenPanel { spot: move spot, panel: move panel }
+}
+
+fn close_panel<M>(mut v: ui.View<M>, move open: OpenPanel) {
+    let OpenPanel { spot, panel } = move open
+    v.end(move panel)
+    v.end(move spot)
+}
+
+priv fn draw_tip<M>(tip: Tip, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let look = raikou.style.tooltip_recipe(t)
+    // A little spare, so that rounding never wraps the last word.
+    let width = v.measure_text(tip.text, look.font) + look.pad.left * 2.0 + 1.0
+    let wish = raikou.core.PanelWish { width, height: 30.0, side: tip.side, align: .Center, gap: 5.0 }
+    let at = raikou.core.place(tip.anchor, wish, v.vp())
+    let above = at.side is .Top
+    let pad = ui.Insets {
+        left: at.x, top: if above { 0.0 } else { at.y }
+        right: 0.0, bottom: if above { v.vp().h - at.y } else { 0.0 }
+    }
+    let spot = v.open_col("tip", ui.Box { h: .Fill, pad, justify: if above { .End } else { .Start } })
+    // The box and the text are separate, because `ui` doesn't paint a background behind text.
+    let box_st = v.style(ui.Style { bg: look.bg, radius: look.radius, pad: look.pad })
+    let box = v.open_row("box", ui.Box { w: .Fixed(width), h: .Hug, style: box_st })
+    let st = v.style(ui.Style { color: look.color, font: look.font })
+    v.text("text", tip.text, st)
+    // Read out when it appears. Describing the control instead would replace the control's name.
+    v.describe_live_polite()
+    v.end(move box)
+    v.end(move spot)
+}

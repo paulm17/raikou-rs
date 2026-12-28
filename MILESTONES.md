@@ -8,6 +8,10 @@ These still apply today. Each is explained under the milestone that found it.
 
 | Issue | Affects | Found in |
 |---|---|---|
+| The page can't be used while a popover or menu is open, and the first outside click only closes it | Popover, Select, menus | M6 |
+| Dropdowns and long menus scroll a row at a time, with no scrollbar | Select, Combobox, menus | M6 |
+| A panel stays where it opened if the window is resized | Everything that floats | M6 |
+| Screen readers hear a tooltip when it appears, but it isn't tied to its control | Tooltip | M6 |
 | There is no TextArea: Blood draws multi-line text but doesn't connect typing to it | TextArea | M5 |
 | No scrollbar, and an app can't read the scroll position | ScrollArea | M5 |
 | Text being composed in an empty field is probably invisible | TextInput, StepInput | M5 |
@@ -168,7 +172,7 @@ Commit `M4: Simple controls`
 - **A checkbox is announced as a switch, and a progress bar as an image.** Blood has no role for either. Names and states are right, such as "Terms, switch, checked" and "Upload, image, 42%".
 - **A control without a label has no spoken name.** Always give one. The gallery's rows of sizes leave it out only to show the shapes.
 
-## M5: Dragging and typing (TextArea still to do)
+## M5: Dragging and typing (TextArea skipped for now)
 
 Commit `M5: TextInput, StepInput, Slider and ScrollArea`
 
@@ -187,7 +191,7 @@ Commit `M5: TextInput, StepInput, Slider and ScrollArea`
 - Not checked by hand: typing and dragging in the real window.
 
 **Issues: missing**
-- **TextArea isn't built.** Blood's `v.editor` draws multi-line text and moves the caret, but typed text never reaches it. Edits have to be made through the window's scene, which an app using `ui.app.run` can't reach. The plan rules out writing our own editor, so this needs a decision.
+- **TextArea isn't built.** Blood's `v.editor` draws multi-line text and moves the caret, but typed text never reaches it. Edits have to be made through the window's scene, which an app using `ui.app.run` can't reach. The plan rules out writing our own editor. Paul chose to skip TextArea for now. Look again when Blood is upgraded; the other way is to build a thin one from Blood's document and cursor functions.
 
 **Issues: different from Mantine**
 - **ScrollArea has no scrollbar and only scrolls vertically.** Blood draws none, and doesn't tell the app how far it has scrolled.
@@ -202,6 +206,37 @@ Commit `M5: TextInput, StepInput, Slider and ScrollArea`
 **Issues: accessibility**
 - **Composed text in an empty field is probably invisible.** This affects languages such as Japanese, for the first word only, until it is accepted. Blood draws an empty field's spoken name as its placeholder, so we make that transparent and draw the real placeholder on top. This was read from Blood's code, not tried.
 - **A slider is announced as a button with a value.** Blood lets a slider describe itself as one, but its Mac code never uses that.
+
+## M6: Things that float
+
+Commit `M6: Things that float`
+
+**Added**
+- `Overlays`: one value, kept by the app, that holds everything open. Placement, Escape, outside clicks and where the keyboard returns are settled there once.
+- Popover, Tooltip, Select, Combobox, menus with submenus, MenuBar, ContextMenu and Modal. `trigger` attaches the first four kinds of opening to any control.
+- `raikou.core.place`, which picks a panel's position and flips it when there isn't room.
+- A gallery section with all of them, live in both themes.
+
+**Checked**
+- 109 tests. Check, lint and the layer check clean.
+- A Select inside a scroll area inside a popover opens, picks and closes, with the mouse and with only the keyboard.
+- A tooltip shows on hover and on keyboard focus.
+- Tab, forwards and backwards, can't leave an open modal, and the page behind it can't be clicked.
+- Also tested: submenus, switching between a menu bar's menus, right click, Shift+F10, searching, type-ahead, scrolling, and where the keyboard returns.
+- Rendered in both themes with each one open, and looked over. The gallery's real window opens, but nobody has clicked through it by hand yet.
+
+**Issues**
+- Blood cuts floating panels off at a scroll area's edge and gives them space in the layout. That is why the app draws them last, inside `window_root`.
+- Blood's window loop rejects state that holds a function. The app's message implements `OverlayMsg` instead.
+- **The page is blocked while something is open.** An outside click closes the top panel and does nothing else.
+- **Lists scroll by whole rows**, because an app can't set a scroll position in Blood.
+- **A panel doesn't follow its control** if the window is resized while it's open.
+- **A tooltip isn't tied to its control for screen readers.** Describing a button in Blood replaces its name. The tooltip is announced when it appears instead.
+- Tooltips have no delay, as in Mantine, and don't show on disabled controls. One doesn't come back when a popover closes, only on the next hover or Tab.
+- A context menu area becomes a Tab stop, so that Shift+F10 can reach it.
+- A Combobox searches plain letters without regard to case, but accented letters must match exactly.
+- A popover opened by a screen reader's press goes to the middle of the window, because Blood doesn't say where the control is.
+- ActionIcon is now a single clickable box, so a trigger can be attached to it. Its look hasn't changed.
 
 ## Checking a milestone
 

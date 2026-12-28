@@ -1,0 +1,65 @@
+/// MenuBar: a row of titles that each open a menu, as at the top of a desktop app.
+namespace raikou.widgets
+
+pub struct MenuBar<M> {
+    pub menus: Vec<BarTitle<M>> = []
+}
+
+/// One title of a MenuBar, and its menu.
+pub struct BarTitle<M> {
+    pub title: str
+    pub items: Vec<MenuItem<M>>
+}
+
+pub fn menu_bar<M>() -> MenuBar<M> { MenuBar {} }
+
+/// Adds a menu after the others.
+pub fn MenuBar.menu<M: std.Storable>(move b: MenuBar<M>, title: str, move items: Vec<MenuItem<M>>) -> MenuBar<M> {
+    let MenuBar { menus } = move b
+    menus.push(BarTitle { title: title.clone(), items: move items })
+    MenuBar { menus: move menus }
+}
+
+/// Every title gets a Tab stop. Enter, Space or Down opens its menu; then Left and Right, or moving
+/// the pointer, switch to the others.
+pub fn MenuBar.build<M: std.Clone + OverlayMsg>(move b: MenuBar<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>) {
+    let look = raikou.style.row_recipe(t, .Menu, .Sm, raikou.style.RowState {})
+    let widths: Vec<f32> = []
+    for i in 0..b.menus.len() { widths.push(v.measure_text(b.menus[i].title, look.label.font) + 24.0) }
+    let row = v.open_row(key, ui.Box { w: .Hug })
+    let label_st = v.style(look.label)
+    let bar = v.scope_id()
+    for i in 0..b.menus.len() {
+        let owner = bar.child("$i")
+        let on = o.has_open(owner)
+        let st = v.style(ui.Style { bg: if on { look.frame.hover_bg } else { look.frame.bg }, ..look.frame })
+        let title = v.open_row("$i", ui.Box { w: .Fixed(widths[i]), h: .Fixed(30.0), align: .Center, justify: .Center, style: st })
+        v.text("label", b.menus[i].title, label_st)
+        v.end(move title)
+        v.on_click(o.msg(OverlayChange.Open { layer: b.layer(i, bar, ui.Rect.zero(), widths.view_of()) }))
+        v.on_input { move ev =>
+            let press = match ev.kind {
+                .Down { button: .Left, .. } => true
+                .Key { key: pressed, repeat } => !repeat && ev.mods == ui.Mods {} && (pressed is .Enter | .Space | .Down)
+                _ => false
+            }
+            if press { ui.Reply.Send(o.msg(OverlayChange.Open { layer: b.layer(i, bar, ev.rect, widths.view_of()) })) } else { .Pass }
+        }
+    }
+    v.end(move row)
+}
+
+/// The menu at `index`, with where every title is, so that it can switch between them.
+priv fn MenuBar.layer<M: std.Clone + OverlayMsg>(b: MenuBar<M>, index: u64, root: ui.Id, anchor: ui.Rect, widths: [f32]) -> Layer<M> {
+    let x = anchor.x
+    for i in 0..index { x -= widths[i] }
+    let bar: Vec<BarMenu<M>> = []
+    for i in 0..widths.len() {
+        let at = if anchor.w > 0.0 { ui.Rect { x, y: anchor.y, w: widths[i], h: anchor.h } } else { anchor }
+        bar.push(BarMenu { owner: root.child("$i"), anchor: at, items: b.menus[i].items.clone() })
+        x += widths[i]
+    }
+    let items = b.menus[index].items.clone()
+    let highlighted = first_match(items.view_of(), "")
+    Layer { owner: root.child("$index"), anchor, items: move items, highlighted, bar: move bar, bar_index: index }
+}

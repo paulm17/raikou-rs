@@ -1,0 +1,111 @@
+/// How things that float look: panels, list rows, tooltips and modals.
+namespace raikou.style
+
+@derive(Copy, Eq, Show)
+pub enum RowKind { Action, Divider, Heading }
+
+/// What kind of list a row is in.
+@derive(Copy, Eq, Show)
+pub enum ListStyle {
+    /// A Select's options.
+    Options
+    /// A Combobox's options, under a field to search them.
+    Search
+    Menu
+}
+
+@derive(Copy, Eq)
+pub struct RowState {
+    /// The arrow keys are on this row.
+    pub highlighted: bool = false
+    pub disabled: bool = false
+    /// The row does something that can't be undone.
+    pub danger: bool = false
+}
+
+@derive(Eq)
+pub struct RowLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    /// Keyboard shortcut beside a menu item.
+    pub shortcut: ui.Style
+    pub ink: ui.Color
+}
+
+/// Padding inside a list's panel.
+pub const LIST_PAD: f32 = 4.0
+
+/// Most height a list of options has before it scrolls.
+pub const LIST_MAX_HEIGHT: f32 = 250.0
+
+/// The box around a popover, menu or dropdown.
+pub fn panel_recipe(t: Theme, radius: Option<raikou.core.ControlSize>) -> ui.Style {
+    let border = match t.scheme { .Light => Palette.gray().shade(2), .Dark => t.border }
+    ui.Style { bg: .Some(t.surface), border: .Some(border), ..paper_recipe(t, radius, .Some(.Md), true) }
+}
+
+pub fn row_recipe(t: Theme, list: ListStyle, size: raikou.core.ControlSize, state: RowState) -> RowLook {
+    let clear = ui.Color.clear()
+    let gray = Palette.gray()
+    let dark = Palette.dark()
+    let menu = list is .Menu
+    let hover = match t.scheme {
+        .Light => gray.shade(if menu { 1 } else { 0 })
+        .Dark => dark.shade(if menu { 4 } else { 7 })
+    }
+    let text = if state.disabled { t.disabled_text } else if state.danger { t.tones(.Red).text } else { t.text }
+    let (bg, over, ink) = if state.disabled { (clear, clear, text) }
+        else if !state.highlighted { (clear, hover, text) }
+        else if menu { (hover, hover, text) }
+        else { (t.accent, t.accent, t.on_accent) }
+    let font = if menu { 14.0 } else { size.font_size() }
+    RowLook {
+        frame: ui.Style { bg: .Some(bg), hover_bg: .Some(over), pressed_bg: .Some(over), radius: t.radius }
+        label: text_style(ink, font, 1.55, ui.FACE_REGULAR)
+        shortcut: text_style(t.text_muted, 12.0, 1.55, ui.FACE_REGULAR)
+        ink
+    }
+}
+
+/// A heading between menu items.
+pub fn row_heading_recipe(t: Theme) -> ui.Style { text_style(t.text_muted, 12.0, 1.55, ui.FACE_MEDIUM) }
+
+/// The line between menu items.
+pub fn row_divider_recipe(t: Theme) -> ui.Style {
+    ui.Style { bg: .Some(match t.scheme { .Light => Palette.gray().shade(2), .Dark => t.border }) }
+}
+
+pub fn row_padding(list: ListStyle, size: raikou.core.ControlSize) -> f32 {
+    if list is .Menu { return 12.0 }
+    match size { .Xs => 8.0, .Sm => 10.0, .Md => 12.0, .Lg => 16.0, .Xl => 20.0 }
+}
+
+pub fn row_height(kind: RowKind, list: ListStyle, size: raikou.core.ControlSize) -> f32 {
+    match kind {
+        .Divider => 9.0
+        .Heading => 28.0
+        .Action => if list is .Menu { 35.0 } else {
+            match size { .Xs => 27.0, .Sm => 34.0, .Md => 41.0, .Lg => 48.0, .Xl => 59.0 }
+        }
+    }
+}
+
+pub fn tooltip_recipe(t: Theme) -> ui.Style {
+    let (bg, ink) = match t.scheme {
+        .Light => (Palette.gray().shade(9), ui.Color.from_rgb(0xffffff, 1.0))
+        .Dark => (Palette.gray().shade(2), ui.Color.from_rgb(0x000000, 1.0))
+    }
+    ui.Style { bg: .Some(bg), color: .Some(ink), radius: t.radius, pad: ui.Insets.xy(10.0, 5.0), font: ui.Font.sized(14.0, ui.FACE_REGULAR) }
+}
+
+/// The box of a Modal.
+pub fn modal_recipe(t: Theme, radius: Option<raikou.core.ControlSize>) -> ui.Style {
+    paper_recipe(t, radius, .Some(.Xl), false)
+}
+
+/// What a Modal lays over the rest of the window.
+pub fn modal_dim() -> ui.Color { ui.Color.from_rgb(0x000000, 0.6) }
+
+pub fn modal_width(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 320.0, .Sm => 380.0, .Md => 440.0, .Lg => 620.0, .Xl => 780.0 }
+}

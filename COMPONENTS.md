@@ -69,8 +69,39 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 - A control with a label beside it starts with `open_choice` and ends with `close_choice`, as Checkbox does.
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.
-- A component with no visible text must ask for a label in its constructor, as ActionIcon does. It gives the label to `v.button_box` at size zero and draws the icon on top.
+- A component with no visible text must ask for a label in its constructor, as ActionIcon does. It draws the label too small and faint to see, under the icon.
 - If a component also accepts custom content, add `build_content`, with the block as the last argument. Blood rejects passing one block through another, so open the containers in one function and close them in a second, as `open_frame` and `close_frame` do.
+
+- Never give `v.describe` text to a button that takes its name from its content: the text replaces the name.
+
+### Anything that floats
+
+`ui` cuts a panel off at the edge of a scroll area, so everything that floats is drawn last, over the whole window, from one value the app owns:
+
+```blood
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+pub struct State { pub over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("main") }
+
+// In `on`:
+.Over { change } => s.over.apply(change, mut cmds)
+
+// In `draw`:
+raikou.widgets.window_root(mut v) { mut v =>
+    raikou.widgets.button<Msg>("Filters").build(mut v, "filters", t)
+    raikou.widgets.trigger<Msg>().opens("filters").tooltip("Narrow the list").attach(mut v, "filters", s.over)
+
+    raikou.widgets.popover("filters").build(mut v, t, s.over) { mut v => ... }
+    s.over.build(mut v, t)
+}
+```
+
+- `window_root` holds the whole window. Draw the page first, then popovers and modals, then call `Overlays.build`.
+- `trigger` goes straight after the control it belongs to, with the same key. It opens a popover, modal, menu or context menu, and shows a tooltip.
+- Select, Combobox and MenuBar take the `Overlays` as the last argument of `build`.
+- A new floating component should add a kind of `Layer`, not its own state, so that Escape, outside clicks and returning focus keep working the same way.
 
 ## 6. Tests
 

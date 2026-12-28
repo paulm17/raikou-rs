@@ -1,0 +1,441 @@
+/// Tests for Popover, Tooltip, Select, Combobox, menus and Modal, which share one test app.
+namespace raikou.widgets.overlays_tests
+
+@derive(Eq)
+priv enum Msg {
+    Over { change: raikou.widgets.OverlayChange<Msg> }
+    Pick { option: u64 }
+    Pet { option: u64 }
+    Did { what: str }
+}
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    over: raikou.widgets.Overlays<Msg>
+    fruit: Option<u64> = .None
+    pet: Option<u64> = .None
+    log: str = ""
+}
+
+priv fn new_app(fruit: Option<u64> = .None) -> App {
+    App { over: raikou.widgets.overlays<Msg>("main"), fruit }
+}
+
+priv const FRUITS: [str; 12] = ["Apple", "Apricot", "Banana", "Cherry", "Date", "Elderberry", "Fig", "Grape", "Kiwi", "Lemon", "Mango", "Pear"]
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill, gap: 8.0, pad: ui.Insets.all(40.0) }) { mut v =>
+                raikou.widgets.button<Msg>("Filters").build(mut v, "filters", t)
+                raikou.widgets.trigger<Msg>().opens("filters").tooltip("Narrow the list").attach(mut v, "filters", s.over)
+                raikou.widgets.button<Msg>("Delete").build(mut v, "delete", t)
+                raikou.widgets.trigger<Msg>().opens("confirm").context_menu([
+                    raikou.widgets.menu_item<Msg>("Inspect").on_click(.Did { what: "inspect" })
+                ]).attach(mut v, "delete", s.over)
+                raikou.widgets.menu_bar<Msg>().menu("File", [
+                    raikou.widgets.menu_heading<Msg>("Files")
+                    raikou.widgets.menu_item<Msg>("New").on_click(.Did { what: "new" })
+                    raikou.widgets.menu_item<Msg>("Open").disabled(true).on_click(.Did { what: "open" })
+                    raikou.widgets.menu_divider<Msg>()
+                    raikou.widgets.menu_item<Msg>("Share").submenu([
+                        raikou.widgets.menu_item<Msg>("Mail").on_click(.Did { what: "mail" })
+                        raikou.widgets.menu_item<Msg>("Print").on_click(.Did { what: "print" })
+                    ])
+                ]).menu("Edit", [
+                    raikou.widgets.menu_item<Msg>("Undo").shortcut("⌘Z").on_click(.Did { what: "undo" })
+                    raikou.widgets.menu_item<Msg>("Erase").danger().opens("confirm")
+                ]).build(mut v, "bar", t, s.over)
+                raikou.widgets.action_icon<Msg>("gear", "Settings").build(mut v, "gear", t)
+                raikou.widgets.trigger<Msg>().tooltip("Change things").opens("filters").attach(mut v, "gear", s.over)
+                raikou.widgets.combobox<Msg>("Pet", FRUITS, s.pet).on_change { option => .Pet { option } }.build(mut v, "pet", t, s.over)
+            }
+            raikou.widgets.popover("filters").align(.Start).build(mut v, t, s.over) { mut v =>
+                raikou.widgets.scroll_area().height(.Fixed(100.0)).build(mut v, "area") { mut v =>
+                    raikou.widgets.select<Msg>("Fruit", FRUITS, s.fruit).on_change { option => .Pick { option } }.build(mut v, "fruit", t, s.over)
+                    for i in 0..9 { raikou.widgets.label("Line $i").build(mut v, "$i", t) }
+                }
+            }
+            raikou.widgets.modal("confirm").title("Sure?").build(mut v, t, s.over) { mut v =>
+                raikou.widgets.button<Msg>("Yes").on_click(.Did { what: "yes" }).build(mut v, "yes", t)
+                raikou.widgets.button<Msg>("No").on_click(.Did { what: "no" }).build(mut v, "no", t)
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Over { change } => s.over.apply(change, mut cmds)
+            .Pick { option } => s.fruit = .Some(option)
+            .Pet { option } => s.pet = .Some(option)
+            .Did { what } => s.log = what.clone()
+        }
+    }
+}
+
+priv fn window() -> ui.Id { ui.Id.root().child("window") }
+
+priv fn page(key: str) -> ui.Id { window().child("page").child(key) }
+
+priv fn panel(cover: ui.Id) -> ui.Id { cover.child("spot").child("panel") }
+
+priv fn popover() -> ui.Id { window().child("popover filters") }
+
+priv fn fruit() -> ui.Id { panel(popover()).child("area").child("fruit").child("control").child("input") }
+
+priv fn pet() -> ui.Id { page("pet").child("control").child("input") }
+
+priv fn list(index: u64) -> ui.Id { window().child("main").child("list$index") }
+
+priv fn modal(key: str) -> ui.Id { window().child("modal confirm").child("place").child("panel").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 600.0, 500.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn shown(w: ui.Scene<Msg>, id: ui.Id) -> bool { w.slab.shown.find(id).is_some() }
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect {
+    let .Some(ix) = w.slab.shown.find(id) else {
+        assert false
+        return ui.Rect.zero()
+    }
+    w.slab.shown.presented[ix]
+}
+
+priv fn click_at(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    w.input(mut app, .Down { x, y })
+    step(mut w, app)
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, id: ui.Id) {
+    let r = rect(w, id)
+    click_at(mut w, mut app, r.x + r.w / 2.0, r.y + r.h / 2.0)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn, shift: bool = false) {
+    w.input(mut app, .Key { key, mods: ui.Mods { shift } })
+    step(mut w, app)
+}
+
+test "a select in a scroll area in a popover opens, picks and closes with the mouse" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("filters"))
+    assert app.over.is_open("filters")
+    click(mut w, mut app, fruit())
+    assert shown(w, list(1))
+    // It sits against the select, and isn't cut off by the scroll area around it.
+    let box = rect(w, panel(list(1)))
+    let input = rect(w, fruit())
+    let area = rect(w, panel(popover()).child("area"))
+    assert box.x == input.x && box.w == input.w && box.y == input.y + input.h + 8.0
+    assert box.y + box.h > area.y + area.h
+    click(mut w, mut app, panel(list(1)).child("2"))
+    assert app.fruit == .Some(2)
+    assert !shown(w, list(1))
+    assert app.over.is_open("filters")
+    assert w.focused() == fruit()
+    // Now a click outside closes the popover too.
+    click_at(mut w, mut app, 590.0, 490.0)
+    assert !app.over.any_open()
+    assert w.focused() == page("filters")
+}
+
+test "the same select works with only the keyboard" {
+    let app = new_app()
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Enter)
+    assert app.over.is_open("filters")
+    press(mut w, mut app, .Tab)
+    if w.focused() != fruit() { press(mut w, mut app, .Tab) }
+    assert w.focused() == fruit()
+    press(mut w, mut app, .Down)
+    assert shown(w, list(1))
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Enter)
+    assert app.fruit == .Some(1)
+    press(mut w, mut app, .Space)
+    press(mut w, mut app, .Char { ch: 107 })
+    press(mut w, mut app, .Space)
+    assert app.fruit == .Some(8)
+    press(mut w, mut app, .Escape)
+    assert !app.over.any_open()
+    assert w.focused() == page("filters")
+}
+
+test "Escape and Tab close a dropdown without changing the choice" {
+    let app = new_app(.Some(3))
+    let w = opened(app)
+    click(mut w, mut app, page("filters"))
+    for key in [ui.KeyIn.Escape, .Tab] {
+        click(mut w, mut app, fruit())
+        press(mut w, mut app, .Down)
+        press(mut w, mut app, key)
+        assert !shown(w, list(1))
+        assert app.fruit == .Some(3)
+        assert w.focused() == fruit()
+    }
+}
+
+test "a long dropdown scrolls with the arrow keys and the wheel" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("filters"))
+    click(mut w, mut app, fruit())
+    let rows = panel(list(1))
+    assert shown(w, rows.child("0")) && !shown(w, rows.child("11"))
+    press(mut w, mut app, .Up)
+    assert shown(w, rows.child("11")) && !shown(w, rows.child("0"))
+    let r = rect(w, rows)
+    for _ in 0..20 {
+        w.input(mut app, .Wheel { x: r.x + 20.0, y: r.y + 20.0, dy: -30.0 })
+        step(mut w, app)
+    }
+    assert shown(w, rows.child("0")) && !shown(w, rows.child("11"))
+}
+
+test "a combobox filters as you type and picks the first match" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, pet())
+    let field = list(0).child("search").child("field")
+    assert w.focused() == field
+    assert rect(w, field) == rect(w, pet())
+    for c in ["A", "P"] {
+        w.input(mut app, .Commit { text: c.clone() })
+        step(mut w, app)
+    }
+    let rows = panel(list(0))
+    assert shown(w, rows.child("0")) && shown(w, rows.child("1")) && shown(w, rows.child("7"))
+    assert !shown(w, rows.child("2"))
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Enter)
+    assert app.pet == .Some(7)
+    assert w.focused() == pet()
+    press(mut w, mut app, .Enter)
+    for c in ["z", "z"] {
+        w.input(mut app, .Commit { text: c.clone() })
+        step(mut w, app)
+    }
+    assert shown(w, rows.child("empty"))
+    press(mut w, mut app, .Enter)
+    assert app.pet == .Some(7)
+}
+
+test "a tooltip shows on hover and on keyboard focus" {
+    let app = new_app()
+    let w = opened(app)
+    let tip = window().child("main").child("tip").child("box")
+    let r = rect(w, page("filters"))
+    w.input(mut app, .Move { x: r.x + 5.0, y: r.y + 5.0 })
+    step(mut w, app)
+    assert shown(w, tip)
+    // There is no room above, so it is below.
+    assert rect(w, tip).y == r.y + r.h + 5.0
+    w.input(mut app, .Move { x: 590.0, y: 490.0 })
+    step(mut w, app)
+    assert !shown(w, tip)
+    press(mut w, mut app, .Tab)
+    step(mut w, app)
+    assert w.focused() == page("filters")
+    assert shown(w, tip)
+    press(mut w, mut app, .Tab)
+    step(mut w, app)
+    assert !shown(w, tip)
+    assert w.a11y.speak(page("filters")) == "Filters, button"
+}
+
+test "Tab can't leave an open modal, and the page behind it can't be clicked" {
+    let app = new_app()
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Enter)
+    assert app.over.is_open("confirm")
+    let cover = window().child("modal confirm")
+    let seen: u64 = 0
+    for back in [false, true] {
+        for _ in 0..8 {
+            press(mut w, mut app, .Tab, back)
+            let id = w.focused()
+            assert id == cover.child("outside") || id == modal("head").child("close") || id == modal("yes") || id == modal("no")
+            if id == modal("yes") { seen += 1 }
+        }
+    }
+    assert seen >= 2
+    press(mut w, mut app, .Escape)
+    assert !app.over.any_open()
+    assert w.focused() == page("delete")
+}
+
+test "a modal closes with its button or a click outside, but not a click inside" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("delete"))
+    click(mut w, mut app, modal("yes"))
+    assert app.log == "yes"
+    let r = rect(w, window().child("modal confirm").child("place").child("panel"))
+    click_at(mut w, mut app, r.x + 5.0, r.y + r.h - 5.0)
+    assert app.over.is_open("confirm")
+    click(mut w, mut app, modal("head").child("close"))
+    assert !app.over.any_open()
+    click(mut w, mut app, page("delete"))
+    // The filters button is behind it.
+    let behind = rect(w, page("filters"))
+    click_at(mut w, mut app, behind.x + 5.0, behind.y + 5.0)
+    assert !app.over.any_open()
+}
+
+test "a menu skips what can't be picked and opens submenus" {
+    let app = new_app()
+    let w = opened(app)
+    let file = page("bar").child("0")
+    click(mut w, mut app, file)
+    click(mut w, mut app, panel(list(0)).child("2"))
+    assert app.log == "" && app.over.any_open()
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Right)
+    assert shown(w, list(1))
+    let parent = rect(w, panel(list(0)).child("4"))
+    assert rect(w, panel(list(1))).x > parent.x + 50.0
+    press(mut w, mut app, .Left)
+    assert !shown(w, list(1)) && shown(w, list(0))
+    press(mut w, mut app, .Enter)
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Enter)
+    assert app.log == "print"
+    assert !app.over.any_open()
+    assert w.focused() == file
+}
+
+test "Left, Right and the pointer switch between a menu bar's menus" {
+    let app = new_app()
+    let w = opened(app)
+    let edit = page("bar").child("1")
+    click(mut w, mut app, page("bar").child("0"))
+    press(mut w, mut app, .Right)
+    assert rect(w, panel(list(0))).x == rect(w, edit).x
+    press(mut w, mut app, .Enter)
+    assert app.log == "undo"
+    assert w.focused() == edit
+    press(mut w, mut app, .Enter)
+    let r = rect(w, page("bar").child("0"))
+    w.input(mut app, .Move { x: r.x + 5.0, y: r.y + 5.0 })
+    step(mut w, app)
+    assert (rect(w, panel(list(0))).x - r.x).abs() < 0.01
+}
+
+test "a menu item can open a modal, which gives the keyboard back to the menu's title" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("bar").child("1"))
+    click(mut w, mut app, panel(list(0)).child("1"))
+    assert app.over.is_open("confirm")
+    press(mut w, mut app, .Escape)
+    assert w.focused() == page("bar").child("1")
+}
+
+test "Shift and F10 open a context menu" {
+    let app = new_app()
+    let w = opened(app)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .Tab)
+    press(mut w, mut app, .F { n: 10 }, true)
+    assert shown(w, list(0))
+    press(mut w, mut app, .Enter)
+    assert app.log == "inspect"
+}
+
+test "a click outside a dropdown closes only the dropdown" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("filters"))
+    click(mut w, mut app, fruit())
+    click_at(mut w, mut app, 590.0, 490.0)
+    assert !shown(w, list(1))
+    assert app.over.is_open("filters")
+}
+
+test "an icon button can open things and show a tooltip on keyboard focus" {
+    let app = new_app()
+    let w = opened(app)
+    click(mut w, mut app, page("gear"))
+    assert app.over.is_open("filters")
+    press(mut w, mut app, .Escape)
+    assert w.focused() == page("gear")
+    press(mut w, mut app, .Tab, true)
+    press(mut w, mut app, .Tab)
+    step(mut w, app)
+    assert w.focused() == page("gear")
+    assert shown(w, window().child("main").child("tip").child("box"))
+    let spoken = w.a11y.speak(page("gear"))
+    assert spoken.contains("Settings") && spoken.contains("button")
+}
+
+priv fn right_click(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    step(mut w, app)
+    let meta = ui.engine.InputMeta { button: .Right, time_ns: 1 }
+    let (drv, pump) = ui.engine.InputDriver.begin_input_with_meta(mut w, .Down { x, y }, 1, meta)
+    loop {
+        match move pump {
+            .Done => break
+            .Draw => {
+                app.draw(mut w.draft)
+                pump = drv.after_draw(mut w)
+            }
+            .On { msg } => {
+                let cmds = ui.dispatch_prepare(mut w)
+                app.on(msg, mut cmds)
+                ui.dispatch_commit(mut w, move cmds)
+                pump = .Draw
+            }
+        }
+    }
+    step(mut w, app)
+}
+
+test "a right click opens the context menu at the pointer" {
+    let app = new_app()
+    let w = opened(app)
+    let r = rect(w, page("delete"))
+    let x = r.x + 20.0
+    let y = r.y + 10.0
+    right_click(mut w, mut app, x, y)
+    assert !app.over.is_open("confirm")
+    let menu = rect(w, panel(list(0)))
+    assert (menu.x - x).abs() < 0.01 && (menu.y - y - 5.0).abs() < 0.01
+    click(mut w, mut app, panel(list(0)).child("0"))
+    assert app.log == "inspect"
+    assert w.focused() == page("delete")
+}
+
+test "a narrow select's dropdown grows to fit its options" {
+    let app = new_app()
+    let w = opened(app)
+    let owner = page("filters")
+    let items: Vec<raikou.widgets.MenuItem<Msg>> = [raikou.widgets.menu_item<Msg>("A fairly long option")]
+    app.over.layers.push(raikou.widgets.Layer<Msg> { owner, anchor: ui.Rect { x: 40.0, y: 40.0, w: 50.0, h: 36.0 }, items: move items, list: .Options })
+    step(mut w, app)
+    assert rect(w, panel(list(0))).w > 100.0
+}

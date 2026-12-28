@@ -1,0 +1,30 @@
+namespace raikou.style.overlay_recipe_tests
+
+test "the option the keyboard is on is filled, and a menu item only shaded" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let on = raikou.style.RowState { highlighted: true }
+        let option = raikou.style.row_recipe(t, .Options, .Sm, on)
+        assert option.frame.bg == .Some(t.accent) && option.ink == t.on_accent
+        let item = raikou.style.row_recipe(t, .Menu, .Sm, on)
+        assert item.frame.bg != .Some(t.accent) && item.ink == t.text
+    }
+}
+
+test "a disabled row never lights up" {
+    let t = raikou.style.Theme.light()
+    let look = raikou.style.row_recipe(t, .Menu, .Sm, raikou.style.RowState { highlighted: true, disabled: true, danger: true })
+    assert look.frame.bg == .Some(ui.Color.clear()) && look.frame.hover_bg == .Some(ui.Color.clear())
+    assert look.ink == t.disabled_text
+}
+
+test "a tooltip is dark on a light page and light on a dark one" {
+    let gray = raikou.style.Palette.gray()
+    assert raikou.style.tooltip_recipe(raikou.style.Theme.light()).bg == .Some(gray.shade(9))
+    assert raikou.style.tooltip_recipe(raikou.style.Theme.dark()).bg == .Some(gray.shade(2))
+}
+
+test "modal widths match Mantine" {
+    let sizes: [raikou.core.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    let widths: [f32; 5] = [320.0, 380.0, 440.0, 620.0, 780.0]
+    for i in 0..5 { assert raikou.style.modal_width(sizes[i]) == widths[i] }
+}

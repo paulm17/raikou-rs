@@ -17,7 +17,7 @@ test "the gallery draws the same page in light and dark" {
     assert shell.presented == 1
     assert shell.runs > 20
     assert shell.runs % 2 == 0
-    assert shell.quads % 2 == 1 // two equal pages inside one row
+    assert shell.quads % 2 == 0 // two equal pages, inside a row, inside the window's root
 }
 
 test "the sample picture has four bytes per pixel" {
