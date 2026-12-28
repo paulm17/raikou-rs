@@ -1,0 +1,174 @@
+/// Light and dark themes, using Mantine's default colours.
+namespace raikou
+
+@derive(Copy, Eq, Show)
+pub enum Scheme { Light, Dark }
+
+/// Every colour a component may use. Change one with `Theme { border: c, ..Theme.dark() }`.
+/// To change the brand colour call `with_primary`, which also updates the accent fields.
+@derive(Eq)
+pub struct Theme {
+    pub scheme: Scheme
+    pub primary: Palette
+    /// Page background.
+    pub bg: ui.Color
+    pub text: ui.Color
+    /// Strongest text, also used on `surface`.
+    pub text_bright: ui.Color
+    pub text_muted: ui.Color
+    pub placeholder: ui.Color
+    /// Background of default buttons and inputs.
+    pub surface: ui.Color
+    pub surface_hover: ui.Color
+    pub border: ui.Color
+    pub disabled_bg: ui.Color
+    pub disabled_text: ui.Color
+    pub disabled_border: ui.Color
+    pub error: ui.Color
+    pub success: ui.Color
+    pub accent: ui.Color
+    pub accent_hover: ui.Color
+    /// Text and icons on top of `accent`.
+    pub on_accent: ui.Color
+    pub link: ui.Color
+    /// Corner radius for components that don't set their own.
+    pub radius: f32
+}
+
+/// The colours of one hue in one scheme, ready for a component's variants.
+@derive(Eq)
+pub struct Tones {
+    pub text: ui.Color
+    pub filled: ui.Color
+    pub filled_hover: ui.Color
+    pub on_filled: ui.Color
+    pub light: ui.Color
+    pub light_hover: ui.Color
+    pub on_light: ui.Color
+    pub outline: ui.Color
+    pub outline_hover: ui.Color
+}
+
+pub fn Theme.light() -> Theme { Theme.new(.Light, Palette.blue()) }
+
+pub fn Theme.dark() -> Theme { Theme.new(.Dark, Palette.blue()) }
+
+pub fn Theme.new(scheme: Scheme, primary: Palette) -> Theme {
+    let accent = palette_tones(primary, scheme)
+    let white = ui.Color.from_rgb(0xffffff, 1.0)
+    let black = ui.Color.from_rgb(0x000000, 1.0)
+    let gray = Palette.gray()
+    let dark = Palette.dark()
+    let red = Palette.red()
+    let teal = Palette.teal()
+    let radius = ControlSize.Md.radius()
+    match scheme {
+        .Light => Theme {
+            scheme
+            primary
+            bg: white
+            text: black
+            text_bright: black
+            text_muted: gray.shade(6)
+            placeholder: gray.shade(5)
+            surface: white
+            surface_hover: gray.shade(0)
+            border: gray.shade(4)
+            disabled_bg: gray.shade(2)
+            disabled_text: gray.shade(5)
+            disabled_border: gray.shade(3)
+            error: red.shade(6)
+            success: teal.shade(8)
+            accent: accent.filled
+            accent_hover: accent.filled_hover
+            on_accent: accent.on_filled
+            link: accent.text
+            radius
+        }
+        .Dark => Theme {
+            scheme
+            primary
+            bg: dark.shade(7)
+            text: dark.shade(0)
+            text_bright: white
+            text_muted: dark.shade(2)
+            placeholder: dark.shade(3)
+            surface: dark.shade(6)
+            surface_hover: dark.shade(5)
+            border: dark.shade(4)
+            disabled_bg: dark.shade(6)
+            disabled_text: dark.shade(3)
+            disabled_border: dark.shade(4)
+            error: red.shade(8)
+            success: teal.shade(8)
+            accent: accent.filled
+            accent_hover: accent.filled_hover
+            on_accent: accent.on_filled
+            link: accent.text
+            radius
+        }
+    }
+}
+
+/// The same theme with another brand colour. Fields unrelated to the accent keep their values.
+pub fn Theme.with_primary(move t: Theme, primary: Palette) -> Theme {
+    let accent = palette_tones(primary, t.scheme)
+    Theme {
+        primary
+        accent: accent.filled
+        accent_hover: accent.filled_hover
+        on_accent: accent.on_filled
+        link: accent.text
+        ..t
+    }
+}
+
+/// What a component's `color` option resolves to in this theme.
+pub fn Theme.tones(t: Theme, hue: Hue) -> Tones {
+    match hue {
+        .Primary => palette_tones(t.primary, t.scheme)
+        .Dark => palette_tones(Palette.dark(), t.scheme)
+        .Gray => palette_tones(Palette.gray(), t.scheme)
+        .Red => palette_tones(Palette.red(), t.scheme)
+        .Pink => palette_tones(Palette.pink(), t.scheme)
+        .Grape => palette_tones(Palette.grape(), t.scheme)
+        .Violet => palette_tones(Palette.violet(), t.scheme)
+        .Indigo => palette_tones(Palette.indigo(), t.scheme)
+        .Blue => palette_tones(Palette.blue(), t.scheme)
+        .Cyan => palette_tones(Palette.cyan(), t.scheme)
+        .Teal => palette_tones(Palette.teal(), t.scheme)
+        .Green => palette_tones(Palette.green(), t.scheme)
+        .Lime => palette_tones(Palette.lime(), t.scheme)
+        .Yellow => palette_tones(Palette.yellow(), t.scheme)
+        .Orange => palette_tones(Palette.orange(), t.scheme)
+    }
+}
+
+/// Mantine's shade choices: filled uses shade 6 in light and 8 in dark.
+priv fn palette_tones(p: Palette, scheme: Scheme) -> Tones {
+    let on_filled = ui.Color.from_rgb(0xffffff, 1.0)
+    match scheme {
+        .Light => Tones {
+            text: p.shade(6)
+            filled: p.shade(6)
+            filled_hover: p.shade(7)
+            on_filled
+            light: p.shade(1)
+            light_hover: p.shade(2)
+            on_light: p.shade(9)
+            outline: p.shade(6)
+            outline_hover: p.shade(6).with_alpha(0.05)
+        }
+        .Dark => Tones {
+            text: p.shade(4)
+            filled: p.shade(8)
+            filled_hover: p.shade(9)
+            on_filled
+            light: p.darkened(9, 0.5)
+            light_hover: p.darkened(9, 0.3)
+            on_light: p.shade(0)
+            outline: p.shade(4)
+            outline_hover: p.shade(4).with_alpha(0.05)
+        }
+    }
+}

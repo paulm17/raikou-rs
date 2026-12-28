@@ -1,0 +1,146 @@
+/// Mantine's colour palettes, and the `color` option that components take.
+namespace raikou
+
+/// Ten shades of one colour as packed `0xRRGGBB`, from lightest (0) to darkest (9).
+/// Apps write one of these to supply their own brand colour.
+@derive(Copy, Eq)
+pub struct Palette {
+    pub shades: [u32; 10]
+}
+
+/// Which palette a component draws from. `Primary` is whatever the theme's primary colour is.
+@derive(Copy, Eq, Show)
+pub enum Hue {
+    Primary
+    Dark
+    Gray
+    Red
+    Pink
+    Grape
+    Violet
+    Indigo
+    Blue
+    Cyan
+    Teal
+    Green
+    Lime
+    Yellow
+    Orange
+}
+
+/// The opaque colour at `index`; traps when `index` is over 9.
+pub fn Palette.shade(p: Palette, index: u64) -> ui.Color {
+    ui.Color.from_rgb(p.shades[index], 1.0)
+}
+
+/// The colour at `index` moved toward black by `amount` (0 to 1), rounded per channel as Mantine does.
+pub fn Palette.darkened(p: Palette, index: u64, amount: f64) -> ui.Color {
+    let rgb = p.shades[index]
+    let keep = 1.0 - amount
+    let r = darken_channel((rgb >> 16) & 255, keep)
+    let g = darken_channel((rgb >> 8) & 255, keep)
+    let b = darken_channel(rgb & 255, keep)
+    ui.Color.from_rgb((r << 16) | (g << 8) | b, 1.0)
+}
+
+priv fn darken_channel(channel: u32, keep: f64) -> u32 {
+    (channel.to_f64() * keep + 0.5).to_u32()
+}
+
+pub fn Palette.dark() -> Palette {
+    Palette { shades: [
+        0xc9c9c9, 0xb8b8b8, 0x828282, 0x696969, 0x424242,
+        0x3b3b3b, 0x2e2e2e, 0x242424, 0x1f1f1f, 0x141414,
+    ] }
+}
+
+pub fn Palette.gray() -> Palette {
+    Palette { shades: [
+        0xf8f9fa, 0xf1f3f5, 0xe9ecef, 0xdee2e6, 0xced4da,
+        0xadb5bd, 0x868e96, 0x495057, 0x343a40, 0x212529,
+    ] }
+}
+
+pub fn Palette.red() -> Palette {
+    Palette { shades: [
+        0xfff5f5, 0xffe3e3, 0xffc9c9, 0xffa8a8, 0xff8787,
+        0xff6b6b, 0xfa5252, 0xf03e3e, 0xe03131, 0xc92a2a,
+    ] }
+}
+
+pub fn Palette.pink() -> Palette {
+    Palette { shades: [
+        0xfff0f6, 0xffdeeb, 0xfcc2d7, 0xfaa2c1, 0xf783ac,
+        0xf06595, 0xe64980, 0xd6336c, 0xc2255c, 0xa61e4d,
+    ] }
+}
+
+pub fn Palette.grape() -> Palette {
+    Palette { shades: [
+        0xf8f0fc, 0xf3d9fa, 0xeebefa, 0xe599f7, 0xda77f2,
+        0xcc5de8, 0xbe4bdb, 0xae3ec9, 0x9c36b5, 0x862e9c,
+    ] }
+}
+
+pub fn Palette.violet() -> Palette {
+    Palette { shades: [
+        0xf3f0ff, 0xe5dbff, 0xd0bfff, 0xb197fc, 0x9775fa,
+        0x845ef7, 0x7950f2, 0x7048e8, 0x6741d9, 0x5f3dc4,
+    ] }
+}
+
+pub fn Palette.indigo() -> Palette {
+    Palette { shades: [
+        0xedf2ff, 0xdbe4ff, 0xbac8ff, 0x91a7ff, 0x748ffc,
+        0x5c7cfa, 0x4c6ef5, 0x4263eb, 0x3b5bdb, 0x364fc7,
+    ] }
+}
+
+pub fn Palette.blue() -> Palette {
+    Palette { shades: [
+        0xe7f5ff, 0xd0ebff, 0xa5d8ff, 0x74c0fc, 0x4dabf7,
+        0x339af0, 0x228be6, 0x1c7ed6, 0x1971c2, 0x1864ab,
+    ] }
+}
+
+pub fn Palette.cyan() -> Palette {
+    Palette { shades: [
+        0xe3fafc, 0xc5f6fa, 0x99e9f2, 0x66d9e8, 0x3bc9db,
+        0x22b8cf, 0x15aabf, 0x1098ad, 0x0c8599, 0x0b7285,
+    ] }
+}
+
+pub fn Palette.teal() -> Palette {
+    Palette { shades: [
+        0xe6fcf5, 0xc3fae8, 0x96f2d7, 0x63e6be, 0x38d9a9,
+        0x20c997, 0x12b886, 0x0ca678, 0x099268, 0x087f5b,
+    ] }
+}
+
+pub fn Palette.green() -> Palette {
+    Palette { shades: [
+        0xebfbee, 0xd3f9d8, 0xb2f2bb, 0x8ce99a, 0x69db7c,
+        0x51cf66, 0x40c057, 0x37b24d, 0x2f9e44, 0x2b8a3e,
+    ] }
+}
+
+pub fn Palette.lime() -> Palette {
+    Palette { shades: [
+        0xf4fce3, 0xe9fac8, 0xd8f5a2, 0xc0eb75, 0xa9e34b,
+        0x94d82d, 0x82c91e, 0x74b816, 0x66a80f, 0x5c940d,
+    ] }
+}
+
+pub fn Palette.yellow() -> Palette {
+    Palette { shades: [
+        0xfff9db, 0xfff3bf, 0xffec99, 0xffe066, 0xffd43b,
+        0xfcc419, 0xfab005, 0xf59f00, 0xf08c00, 0xe67700,
+    ] }
+}
+
+pub fn Palette.orange() -> Palette {
+    Palette { shades: [
+        0xfff4e6, 0xffe8cc, 0xffd8a8, 0xffc078, 0xffa94d,
+        0xff922b, 0xfd7e14, 0xf76707, 0xe8590c, 0xd9480f,
+    ] }
+}

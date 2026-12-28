@@ -1,0 +1,33 @@
+namespace raikou.size_tests
+
+test "the size ladder matches Mantine" {
+    let sizes: [raikou.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    let heights: [f32; 5] = [30.0, 36.0, 42.0, 50.0, 60.0]
+    let paddings: [f32; 5] = [14.0, 18.0, 22.0, 26.0, 32.0]
+    let fonts: [f32; 5] = [12.0, 14.0, 16.0, 18.0, 20.0]
+    let lines: [f32; 5] = [1.4, 1.45, 1.55, 1.6, 1.65]
+    let spacings: [f32; 5] = [10.0, 12.0, 16.0, 20.0, 32.0]
+    let radii: [f32; 5] = [2.0, 4.0, 8.0, 16.0, 32.0]
+    for i in 0..5 {
+        assert sizes[i].height() == heights[i]
+        assert sizes[i].padding_x() == paddings[i]
+        assert sizes[i].font_size() == fonts[i]
+        assert sizes[i].line_height() == lines[i]
+        assert sizes[i].spacing() == spacings[i]
+        assert sizes[i].radius() == radii[i]
+    }
+}
+
+test "an icon fits inside its control at every size" {
+    let sizes: [raikou.ControlSize; 5] = [.Xs, .Sm, .Md, .Lg, .Xl]
+    for size in sizes {
+        assert size.icon_size() >= size.font_size()
+        assert size.icon_size() < size.height()
+    }
+}
+
+test "lengths map onto ui sizing" {
+    assert raikou.Length.Hug.to_sizing() == ui.Sizing.Hug
+    assert raikou.Length.Fill.to_sizing() == ui.Sizing.Fill
+    assert raikou.Length.Fixed { pt: 120.0 }.to_sizing() == ui.Sizing.Fixed { pt: 120.0 }
+}

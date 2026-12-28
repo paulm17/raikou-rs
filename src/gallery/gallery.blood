@@ -11,10 +11,9 @@ pub enum Msg { Noop }
 pub struct State {}
 
 pub fn draw(_s: State, mut v: ui.View<Msg>) {
-    // Blood's stock dark palette, until raikou has its own theme.
-    let palette = ui.Theme.dark()
-    let page = v.style(ui.Style { bg: .Some(palette.bg) })
-    let ink = v.style(ui.Style { color: .Some(palette.text) })
+    let theme = raikou.Theme.dark()
+    let page = v.style(ui.Style { bg: .Some(theme.bg) })
+    let ink = v.style(ui.Style { color: .Some(theme.text) })
     v.col("gallery", ui.Box { h: .Fill, pad: ui.Insets.all(24.0), style: page }) { mut v =>
         v.text("title", TITLE, ink)
     }

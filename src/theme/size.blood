@@ -1,0 +1,59 @@
+/// The size ladder and lengths every component shares.
+namespace raikou
+
+/// Mantine's five sizes. Controls default to `Sm`, as Mantine's do.
+@derive(Copy, Eq, Show)
+pub enum ControlSize { Xs, Sm, Md, Lg, Xl }
+
+/// Height of buttons and inputs, in points.
+pub fn ControlSize.height(s: ControlSize) -> f32 {
+    match s { .Xs => 30.0, .Sm => 36.0, .Md => 42.0, .Lg => 50.0, .Xl => 60.0 }
+}
+
+/// Padding on the left and right of a button's label.
+pub fn ControlSize.padding_x(s: ControlSize) -> f32 {
+    match s { .Xs => 14.0, .Sm => 18.0, .Md => 22.0, .Lg => 26.0, .Xl => 32.0 }
+}
+
+pub fn ControlSize.font_size(s: ControlSize) -> f32 {
+    match s { .Xs => 12.0, .Sm => 14.0, .Md => 16.0, .Lg => 18.0, .Xl => 20.0 }
+}
+
+/// Line height as a multiple of the font size.
+pub fn ControlSize.line_height(s: ControlSize) -> f32 {
+    match s { .Xs => 1.4, .Sm => 1.45, .Md => 1.55, .Lg => 1.6, .Xl => 1.65 }
+}
+
+/// Icon beside a label. Mantine leaves this to the caller; these are raikou's own values,
+/// about two points over the label's font size.
+pub fn ControlSize.icon_size(s: ControlSize) -> f32 {
+    match s { .Xs => 14.0, .Sm => 16.0, .Md => 18.0, .Lg => 20.0, .Xl => 22.0 }
+}
+
+/// Mantine's spacing scale, for gaps and padding.
+pub fn ControlSize.spacing(s: ControlSize) -> f32 {
+    match s { .Xs => 10.0, .Sm => 12.0, .Md => 16.0, .Lg => 20.0, .Xl => 32.0 }
+}
+
+/// Mantine's corner radius scale.
+pub fn ControlSize.radius(s: ControlSize) -> f32 {
+    match s { .Xs => 2.0, .Sm => 4.0, .Md => 8.0, .Lg => 16.0, .Xl => 32.0 }
+}
+
+/// How long a component is along one axis. There is no percentage: `ui` cannot lay one out.
+@derive(Copy, Eq, Show)
+pub enum Length {
+    /// As long as the content.
+    Hug
+    /// Whatever space the parent has left.
+    Fill
+    Fixed { pt: f32 }
+}
+
+pub fn Length.to_sizing(l: Length) -> ui.Sizing {
+    match l {
+        .Hug => ui.Sizing.Hug
+        .Fill => ui.Sizing.Fill
+        .Fixed { pt } => ui.Sizing.Fixed { pt }
+    }
+}
