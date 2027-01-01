@@ -17,5 +17,8 @@ test "a picked file is shown, and cancelling or a bad file keeps the text" {
             open_file.pick(mut s)
             assert s.path == "/notes.md" && !s.problem.is_empty()
         }
+        std.sys.write_text("/dropped.md", "Dropped")?
+        open_file.load(mut s, ["/dropped.md"])
+        assert s.path == "/dropped.md" && s.text == "Dropped" && s.problem.is_empty()
     }
 }

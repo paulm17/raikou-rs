@@ -21,7 +21,7 @@ None.
 
 ## Looks and sums it calls
 
-- `crates/raikou-style/list_recipe.blood`: `scrollbar_recipe`. Also used by table, tree. Its functions are also called by the recipes of accordion, nav_link, tabs
+- `crates/raikou-style/list_recipe.blood`: `scrollbar_recipe`. Also used by sortable, table, tree. Its functions are also called by the recipes of accordion, nav_link, tabs
 
 ## Watch out for
 

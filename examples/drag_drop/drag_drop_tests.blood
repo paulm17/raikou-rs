@@ -1,0 +1,12 @@
+namespace drag_drop.drag_drop_tests
+
+test "files go to the zone they were dropped on, and nowhere if there was none" {
+    let s = drag_drop.State {}
+    let cmds = ui.Cmds.new<drag_drop.Msg>()
+    drag_drop.on(mut s, .FilesOver { over: true }, mut cmds)
+    drag_drop.on(mut s, .Dropped { files: ["/a.txt"] }, mut cmds)
+    assert s.photos.is_empty() && s.papers.is_empty() && !s.drop.dragging
+    drag_drop.on(mut s, .Zone { state: raikou.widgets.DropState { zone: .Some("papers") } }, mut cmds)
+    drag_drop.on(mut s, .Dropped { files: ["/a.txt", "/b.txt"] }, mut cmds)
+    assert s.photos.is_empty() && s.papers == ["/a.txt", "/b.txt"]
+}

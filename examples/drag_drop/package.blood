@@ -1,0 +1,14 @@
+/// A test app: drop files on it from Finder, and drag the rows of a list into order.
+Package {
+    name: "drag_drop"
+    version: "0.1.0"
+    entry: "drag_drop.main"
+    deps: [
+        Dep { name: "ui", source: .Blood, allow_ffi: true, allow_callbacks: ["blood_ui_live_relayout_cb"] }
+        Dep { name: "ui.app", source: .Blood, allow_ffi: true }
+        Dep { name: "raikou.core" }
+        Dep { name: "raikou.style" }
+        Dep { name: "raikou.system", allow_ffi: true }
+        Dep { name: "raikou.widgets" }
+    ]
+}

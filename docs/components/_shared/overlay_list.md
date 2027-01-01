@@ -26,6 +26,7 @@ An internal part that several components share. Read the [rules for every compon
 - [overlay_layers](overlay_layers.md): `draw_list`, `draw_suggestions`
 - [Pill](../pill/develop.md): `one_line`
 - [Select](../select/develop.md): `one_line`
+- [Sortable](../sortable/develop.md): `one_line`
 - [Spotlight](../spotlight/develop.md): `list_view`, `one_line`, `search_input`
 - [Tree](../tree/develop.md): `one_line`
 - [TreeSelect](../tree_select/develop.md): `ListView`, `ListView.first_for`

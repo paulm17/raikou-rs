@@ -1,0 +1,13 @@
+namespace raikou.system.drop_tests
+
+test "paths are split at the zeros, and one that isn't text is left out" {
+    let bytes = std.bytes.Bytes.new()
+    bytes.push_str("/a b.txt")
+    bytes.push_byte(0)
+    bytes.push_byte(255)
+    bytes.push_byte(0)
+    bytes.push_str("/é.png")
+    bytes.push_byte(0)
+    assert raikou.system.split_paths(bytes) == ["/a b.txt", "/é.png"]
+    assert raikou.system.split_paths([]).is_empty()
+}

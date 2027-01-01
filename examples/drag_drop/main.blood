@@ -1,0 +1,24 @@
+namespace drag_drop
+
+/// Opens the window. Returns `0` on a clean exit, `2` if it couldn't be opened.
+///
+/// It runs its own window loop, not `ui.app.run`, because `ui` doesn't report dropped files.
+pub fn main() -> u8 {
+    provide { ui.WindowHost, raikou.system.Settings, raikou.system.Drops } {
+        let r = ui.app.Runner.open<ui.app.Main, Msg>()
+        defer r.close()
+        let s = State {}
+        let spec = ui.app.WindowSpec { motion: raikou.system.motion_pref(), ..ui.app.WindowSpec.standard(640.0, 680.0) }
+        while r.next(mut s, { _s, mut sh => sh.window_with(ui.app.MAIN, "Drag and drop", spec) }, { _w, s, mut v => draw(s, mut v) }, on) {
+            if !r.is_open(ui.app.MAIN) { return 2 }
+            let news: Option<Msg> = match raikou.system.file_drag() {
+                .Nothing => .None
+                .Over => if s.drop.dragging { .None } else { .Some(Msg.FilesOver { over: true }) }
+                .Left => .Some(Msg.FilesOver { over: false })
+                .Dropped { files } => .Some(Msg.Dropped { files: files.clone() })
+            }
+            if news is .Some(msg) { let _ = r.send(mut s, ui.app.MAIN, msg.clone(), on) }
+        }
+        0
+    }
+}

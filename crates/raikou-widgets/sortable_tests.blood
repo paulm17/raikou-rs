@@ -1,0 +1,103 @@
+namespace raikou.widgets.sortable_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Sort { change: raikou.widgets.SortChange } }
+
+priv struct App {
+    sort: raikou.widgets.SortState = raikou.widgets.SortState {}
+    items: Vec<str> = ["a", "b", "c", "d"]
+    disabled: bool = false
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.sortable("Tasks").row_height(40.0).disabled(s.disabled).build(mut v, "list", raikou.style.Theme.light(), s.items, s.sort) { change => .Sort { change } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _c: ui.Cmds<Msg>) {
+        match msg { .Sort { change } => s.sort.apply(change, mut s.items) }
+    }
+}
+
+const LIST: ui.Id = ui.Id.root().child("root").child("list")
+
+priv fn paint(mut w: ui.Scene<Msg>, app: App) {
+    w.invalidate()
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn open(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 300.0, 300.0)
+    paint(mut w, app)
+    w
+}
+
+priv fn send(mut w: ui.Scene<Msg>, mut app: App, what: ui.Input) {
+    w.input(mut app, what)
+    paint(mut w, app)
+}
+
+/// Picks up a row at one height and holds it at another.
+priv fn hold(mut w: ui.Scene<Msg>, mut app: App, from: f32, to: f32) {
+    send(mut w, mut app, .Move { x: 100.0, y: from })
+    send(mut w, mut app, .Down { x: 100.0, y: from })
+    send(mut w, mut app, .Move { x: 100.0, y: to })
+}
+
+priv fn line(w: ui.Scene<Msg>) -> Option<ui.Rect> { w.rect_of(LIST.child("mark").child("line")) }
+
+test "a row lands where the line was, up, down and past both ends" {
+    let cases: [(f32, f32, str); 6] = [
+        (20.0, 85.0, "b a c d"), (20.0, 290.0, "b c d a"), (140.0, 45.0, "a d b c"),
+        (140.0, -50.0, "d a b c"), (60.0, 65.0, "a b c d"), (60.0, 90.0, "a b c d"),
+    ]
+    for i in 0..6 {
+        let (from, to, want) = cases[i]
+        let app = App {}
+        let w = open(app)
+        hold(mut w, mut app, from, to)
+        assert line(w).is_some() == (want != "a b c d")
+        send(mut w, mut app, .Up { x: 100.0, y: to })
+        assert std.text.join(app.items, " ") == want
+        assert line(w).is_none()
+    }
+}
+
+test "the moved row stays chosen, and Escape puts a held one back" {
+    let app = App {}
+    let w = open(app)
+    hold(mut w, mut app, 20.0, 85.0)
+    send(mut w, mut app, .Up { x: 100.0, y: 85.0 })
+    assert app.sort.selected == .Some(1)
+    hold(mut w, mut app, 20.0, 150.0)
+    send(mut w, mut app, .Key { key: .Escape })
+    assert line(w).is_none()
+    send(mut w, mut app, .Move { x: 100.0, y: 100.0 })
+    send(mut w, mut app, .Up { x: 100.0, y: 100.0 })
+    assert std.text.join(app.items, " ") == "b a c d"
+}
+
+test "the arrow keys choose, and with Alt they move, stopping at the ends" {
+    let app = App {}
+    let w = open(app)
+    send(mut w, mut app, .Key { key: .Tab })
+    send(mut w, mut app, .Key { key: .Down })
+    assert app.sort.selected == .Some(0)
+    send(mut w, mut app, .Key { key: .Down, mods: ui.Mods { opt: true } })
+    assert std.text.join(app.items, " ") == "b a c d" && app.sort.selected == .Some(1)
+    for _ in 0..5 { send(mut w, mut app, .Key { key: .Up, mods: ui.Mods { opt: true } }) }
+    assert std.text.join(app.items, " ") == "a b c d" && app.sort.selected == .Some(0)
+    assert w.a11y.speak(LIST).contains("Tasks, a, 1 of 4")
+}
+
+test "a disabled list stays as it is" {
+    let app = App { disabled: true }
+    let w = open(app)
+    hold(mut w, mut app, 20.0, 85.0)
+    send(mut w, mut app, .Up { x: 100.0, y: 85.0 })
+    assert std.text.join(app.items, " ") == "a b c d" && app.sort.selected == .None
+}

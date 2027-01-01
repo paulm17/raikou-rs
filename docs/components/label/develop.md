@@ -21,6 +21,7 @@ None.
 - [Blockquote](../blockquote/develop.md): `label`
 - [dialog](../_shared/dialog.md): `label`
 - [Divider](../divider/develop.md): `label`
+- [Dropzone](../dropzone/develop.md): `label`
 - [List](../list/develop.md): `label`
 - [Mark](../mark/develop.md): `label`
 

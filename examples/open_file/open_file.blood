@@ -32,15 +32,23 @@ pub fn draw(s: State, mut v: ui.View<Msg>) {
 /// or failing keeps the text that was there.
 pub fn pick(mut s: State) needs { ui.desktop.Host, std.sys.Fs } {
     s.asked = false
-    s.problem = ""
     let paths = match try ui.desktop.open_files(ui.desktop.OpenFileOptions { allowed_extensions: ["md", "markdown"] }) {
         .Ok(.Some(paths)) => paths
-        .Ok(.None) => return
+        .Ok(.None) => {
+            s.problem = ""
+            return
+        }
         .Err(_) => {
             s.problem = "The file picker couldn't be opened."
             return
         }
     }
+    load(mut s, paths)
+}
+
+/// Reads the first of the files that were picked, or dropped on the window.
+pub fn load(mut s: State, paths: [str]) needs { std.sys.Fs } {
+    s.problem = ""
     if paths.is_empty() { return }
     let text: Option<str> = try std.sys.Fs.read_text(paths[0])
     if text is .Some(text) {

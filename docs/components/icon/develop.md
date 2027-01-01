@@ -26,6 +26,7 @@ None.
 - [Breadcrumbs](../breadcrumbs/develop.md): `icon`
 - [Button](../button/develop.md): `icon`
 - [Carousel](../carousel/develop.md): `icon`
+- [Dropzone](../dropzone/develop.md): `icon`
 - [FileInput](../file_input/develop.md): `icon`
 - [Lightbox](../lightbox/develop.md): `icon`
 - [List](../list/develop.md): `icon`
@@ -37,6 +38,7 @@ None.
 - [Pill](../pill/develop.md): `icon`
 - [Rating](../rating/develop.md): `icon`
 - [Select](../select/develop.md): `icon`
+- [Sortable](../sortable/develop.md): `icon`
 - [Spotlight](../spotlight/develop.md): `icon`
 - [Stepper](../stepper/develop.md): `icon`
 - [Tabs](../tabs/develop.md): `icon`

@@ -1,4 +1,4 @@
-/// A test app: picks a Markdown file with the Mac's own file picker and shows its text.
+/// A test app: picks a Markdown file with the Mac's own file picker, or takes one dropped on the window, and shows its text.
 Package {
     name: "open_file"
     version: "0.1.0"

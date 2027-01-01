@@ -1,0 +1,75 @@
+/// Dropzone: an area to drop files on from Finder.
+///
+/// It can't see the files itself. The app asks for them in its window loop, keeps a `DropState`, and
+/// looks at its `zone` to know where they were dropped. `examples/drag_drop` shows all of it.
+namespace raikou.widgets
+
+/// The app keeps one per window. It replaces it with each one it is sent, and sets `dragging` itself.
+@derive(Eq)
+pub struct DropState {
+    /// Files are being dragged over the window.
+    pub dragging: bool = false
+    /// Name of the zone under the mouse, whether or not it is dragging files.
+    pub zone: Option<str> = .None
+}
+
+pub struct Dropzone<M> {
+    /// Tells the zones of a window apart.
+    pub name: str
+    pub label: str
+    pub description: str = ""
+    pub symbol: str = "square.and.arrow.down"
+    pub height: f32 = 140.0
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+pub fn dropzone<M>(name: str, label: str) -> Dropzone<M> { Dropzone { name: name.clone(), label: label.clone() } }
+
+/// Fainter text under the label.
+pub fn Dropzone.description<M>(move b: Dropzone<M>, description: str) -> Dropzone<M> { Dropzone { description: description.clone(), ..b } }
+
+/// The SF Symbol above the label.
+pub fn Dropzone.icon<M>(move b: Dropzone<M>, symbol: str) -> Dropzone<M> { Dropzone { symbol: symbol.clone(), ..b } }
+
+/// Height in points.
+pub fn Dropzone.height<M>(move b: Dropzone<M>, height: f32) -> Dropzone<M> { Dropzone { height, ..b } }
+
+pub fn Dropzone.radius<M>(move b: Dropzone<M>, size: raikou.core.ControlSize) -> Dropzone<M> { Dropzone { radius: .Some(size), ..b } }
+
+/// Files can't be dropped on it: it is never the `zone`.
+pub fn Dropzone.disabled<M>(move b: Dropzone<M>, disabled: bool) -> Dropzone<M> { Dropzone { disabled, ..b } }
+
+/// Sent when it is clicked, or Enter or Space is pressed. Use it to open the file picker, so that
+/// files can be chosen without a mouse.
+pub fn Dropzone.on_click<M>(move b: Dropzone<M>, move msg: M) -> Dropzone<M> { Dropzone { click: .Some(move msg), ..b } }
+
+/// `on_change` is given the state to keep.
+pub fn Dropzone.build<M: std.Clone + std.Storable>(
+    move b: Dropzone<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, s: DropState, on_change: |move DropState| -> M,
+) {
+    let Dropzone { name, label: words, description, symbol, height, radius, disabled, click } = move b
+    let here = s.zone == .Some(name.clone())
+    let look = raikou.style.dropzone_recipe(t, radius, raikou.style.DropLookState { dragging: s.dragging, over: here, disabled })
+    let root = v.open_col(key, ui.Box { h: .Fixed(height), gap: 8.0, align: .Center, justify: .Center, style: v.style(look.frame) })
+    if click is .Some(msg) {
+        v.on_click(msg.clone())
+        if disabled { v.describe(ui.DISABLED, "") } else { v.cursor(.Pointer) }
+    }
+    icon(symbol).points(32.0).ink(look.icon).build(mut v, "icon", t)
+    let title = label(words)
+    let title = if disabled { title.muted() } else { move title }
+    title.build(mut v, "label", t)
+    if !description.is_empty() { label(description).size(.Sm).muted().build(mut v, "description", t) }
+    v.end(move root)
+    if disabled { return }
+    v.on_input { move ev =>
+        match ev.kind {
+            .Move if !here => .Send(on_change(DropState { dragging: s.dragging, zone: .Some(name.clone()) }))
+            .Leave if here => .Send(on_change(DropState { dragging: s.dragging, zone: .None }))
+            _ => .Pass
+        }
+    }
+}

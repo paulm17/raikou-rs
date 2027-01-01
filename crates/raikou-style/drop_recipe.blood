@@ -1,0 +1,47 @@
+/// How a Dropzone looks, and the line in a Sortable where a row will land.
+namespace raikou.style
+
+@derive(Copy, Eq)
+pub struct DropLookState {
+    /// Files are being dragged somewhere over the window.
+    pub dragging: bool = false
+    /// They are over this zone.
+    pub over: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Eq)
+pub struct DropzoneLook {
+    pub frame: ui.Style
+    pub icon: ui.Color
+}
+
+pub fn dropzone_recipe(t: Theme, radius: Option<raikou.core.ControlSize>, state: DropLookState) -> DropzoneLook {
+    let accent = t.tones(.Primary)
+    let active = !state.disabled && state.dragging
+    let lit = active && state.over
+    let bg = if state.disabled { t.disabled_bg } else if lit { accent.light } else { t.surface }
+    DropzoneLook {
+        frame: ui.Style {
+            bg: .Some(bg)
+            hover_bg: .Some(if state.disabled || lit { bg } else { t.surface_hover })
+            border: .Some(if state.disabled { t.disabled_border } else if active { accent.filled } else { t.border })
+            border_w: 1.0
+            radius: match radius { .Some(size) => size.radius(), .None => t.radius }
+        }
+        icon: if state.disabled { t.disabled_text } else if lit { accent.text } else { t.text_muted }
+    }
+}
+
+@derive(Copy, Eq)
+pub struct SortRowState {
+    pub selected: bool = false
+    /// It is being dragged.
+    pub held: bool = false
+}
+
+pub fn sortable_row_recipe(t: Theme, state: SortRowState) -> ui.Style {
+    ui.Style { bg: .Some(list_row_color(t, ListRowState { selected: state.selected })), radius: 4.0, opacity: if state.held { 0.4 } else { 1.0 } }
+}
+
+pub fn sortable_line_recipe(t: Theme) -> ui.Style { ui.Style { bg: .Some(t.tones(.Primary).filled), radius: 1.0 } }

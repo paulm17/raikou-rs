@@ -1,0 +1,69 @@
+namespace raikou.widgets.dropzone_tests
+
+@derive(Eq)
+priv enum Msg { Zone { state: raikou.widgets.DropState }, Pick }
+
+priv struct App {
+    drop: raikou.widgets.DropState = raikou.widgets.DropState {}
+    disabled: bool = false
+    picked: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.dropzone<Msg>("a", "First").height(100.0).on_click(.Pick).disabled(s.disabled).build(mut v, "a", t, s.drop) { move state => .Zone { state } }
+            raikou.widgets.dropzone<Msg>("b", "Second").height(100.0).build(mut v, "b", t, s.drop) { move state => .Zone { state } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _c: ui.Cmds<Msg>) {
+        match msg { .Zone { state } => s.drop = state.clone(), .Pick => s.picked += 1 }
+    }
+}
+
+priv fn paint(mut w: ui.Scene<Msg>, app: App) {
+    w.invalidate()
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+}
+
+priv fn open(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 300.0, 300.0)
+    paint(mut w, app)
+    w
+}
+
+priv fn move_to(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
+    w.input(mut app, .Move { x, y })
+    paint(mut w, app)
+}
+
+test "the zone follows the mouse from one to the next and off both, and dragging is kept" {
+    let app = App { drop: raikou.widgets.DropState { dragging: true } }
+    let w = open(app)
+    move_to(mut w, mut app, 150.0, 50.0)
+    assert app.drop.zone == .Some("a")
+    move_to(mut w, mut app, 150.0, 150.0)
+    assert app.drop.zone == .Some("b")
+    move_to(mut w, mut app, 150.0, 250.0)
+    assert app.drop.zone == .None && app.drop.dragging
+    // Where `raikou.system` says the files are once they have left the window.
+    move_to(mut w, mut app, 150.0, 50.0)
+    move_to(mut w, mut app, -1.0, -1.0)
+    assert app.drop.zone == .None
+}
+
+test "a click asks for the picker, and a disabled zone takes neither clicks nor files" {
+    for disabled in [false, true] {
+        let app = App { disabled }
+        let w = open(app)
+        move_to(mut w, mut app, 150.0, 50.0)
+        w.input(mut app, .Down { x: 150.0, y: 50.0 })
+        w.input(mut app, .Up { x: 150.0, y: 50.0 })
+        assert app.picked == (if disabled { 0 } else { 1 })
+        assert app.drop.zone == (if disabled { .None } else { .Some("a") })
+    }
+}

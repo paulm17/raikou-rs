@@ -1,0 +1,58 @@
+namespace drag_drop
+
+pub struct State {
+    pub drop: raikou.widgets.DropState = raikou.widgets.DropState {}
+    /// Files dropped on each of the two zones.
+    pub photos: Vec<str> = []
+    pub papers: Vec<str> = []
+    pub sort: raikou.widgets.SortState = raikou.widgets.SortState {}
+    pub tasks: Vec<str> = ["Buy milk", "Call Sam", "Water the plants", "Fix the bike", "Read a book"]
+}
+
+@derive(Eq)
+pub enum Msg {
+    Zone { state: raikou.widgets.DropState }
+    FilesOver { over: bool }
+    Dropped { files: Vec<str> }
+    Sort { change: raikou.widgets.SortChange }
+}
+
+pub fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Zone { state } => s.drop = move state
+        .FilesOver { over } => s.drop.dragging = over
+        .Dropped { files } => {
+            s.drop.dragging = false
+            if s.drop.zone is .Some(zone) {
+                if zone == "photos" { s.photos = files.clone() }
+                if zone == "papers" { s.papers = files.clone() }
+            }
+        }
+        .Sort { change } => s.sort.apply(change, mut s.tasks)
+    }
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = raikou.style.Theme.light()
+    raikou.widgets.window_root(mut v) { mut v =>
+        let bg = v.style(ui.Style { bg: .Some(t.bg) })
+        v.col("page", ui.Box { h: .Fill, gap: 16.0, pad: ui.Insets { left: 24.0, top: 44.0, right: 24.0, bottom: 24.0 }, style: bg }) { mut v =>
+            raikou.widgets.title("Drop files from Finder").level(.H4).build(mut v, "files", t)
+            v.row("zones", ui.Box { gap: 16.0 }) { mut v =>
+                zone(mut v, t, s, "photos", "Photos", "photo", s.photos)
+                zone(mut v, t, s, "papers", "Papers", "doc.text", s.papers)
+            }
+            raikou.widgets.title("Drag to put in order").level(.H4).build(mut v, "order", t)
+            raikou.widgets.sortable("Tasks").build(mut v, "tasks", t, s.tasks, s.sort) { change => .Sort { change } }
+        }
+    }
+}
+
+priv fn zone(mut v: ui.View<Msg>, t: raikou.style.Theme, s: State, name: str, label: str, symbol: str, files: [str]) {
+    let names: Vec<str> = []
+    for i in 0..files.len() { names.push(raikou.widgets.file_name(files[i])) }
+    v.col(name, ui.Box { gap: 8.0 }) { mut v =>
+        raikou.widgets.dropzone<Msg>(name, label).description("Drop files here").icon(symbol).build(mut v, "zone", t, s.drop) { move state => .Zone { state } }
+        raikou.widgets.label(if names.is_empty() { "No files yet" } else { std.text.join(names, ", ") }).size(.Sm).build(mut v, "names", t)
+    }
+}

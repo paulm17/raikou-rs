@@ -1,0 +1,22 @@
+namespace raikou.style.drop_recipe_tests
+
+test "a dropzone lights up only under the files, and never when disabled" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let accent = t.tones(.Primary)
+        let idle = raikou.style.dropzone_recipe(t, .None, raikou.style.DropLookState {})
+        assert idle.frame.bg == .Some(t.surface) && idle.frame.border == .Some(t.border)
+        let ready = raikou.style.dropzone_recipe(t, .None, raikou.style.DropLookState { dragging: true })
+        assert ready.frame.bg == .Some(t.surface) && ready.frame.border == .Some(accent.filled)
+        let over = raikou.style.dropzone_recipe(t, .None, raikou.style.DropLookState { dragging: true, over: true })
+        assert over.frame.bg == .Some(accent.light) && over.icon == accent.text
+        let off = raikou.style.dropzone_recipe(t, .None, raikou.style.DropLookState { dragging: true, over: true, disabled: true })
+        assert off.frame.bg == .Some(t.disabled_bg) && off.frame.border == .Some(t.disabled_border)
+    }
+}
+
+test "a held row is faded, and the line has the theme's colour" {
+    let t = raikou.style.Theme.light()
+    assert raikou.style.sortable_row_recipe(t, raikou.style.SortRowState { selected: true, held: true }).opacity == 0.4
+    assert raikou.style.sortable_row_recipe(t, raikou.style.SortRowState {}).opacity == 1.0
+    assert raikou.style.sortable_line_recipe(t).bg == .Some(t.tones(.Primary).filled)
+}

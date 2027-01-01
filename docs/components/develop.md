@@ -173,10 +173,10 @@ blood build gallery.main -o /tmp/gallery
 |---|---|---|
 | `crates/raikou-core` | Sizes, lengths, and sums that draw nothing | nothing |
 | `crates/raikou-style` | Themes, palettes and recipes | core |
-| `crates/raikou-system` | macOS settings. Optional for apps | nothing |
+| `crates/raikou-system` | macOS settings, and files dropped from Finder. Optional for apps | nothing |
 | `crates/raikou-widgets` | Every component | core, style |
 | `crates/raikou-playground` | The playground's shell | core, style, widgets |
-| `examples` | The gallery, the playground and the file picker example | everything |
+| `examples` | The gallery, the playground, and the file picker and drag and drop examples | everything |
 
 Blood doesn't enforce this. `scripts/check_layers.sh` does.
 

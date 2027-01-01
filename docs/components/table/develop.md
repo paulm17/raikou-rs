@@ -21,7 +21,7 @@ None.
 
 ## Looks and sums it calls
 
-- `crates/raikou-style/list_recipe.blood`: `ListRowState`, `TableLook`, `list_row_color`, `table_recipe`. Also used by list_state, tree. Its functions are also called by the recipes of accordion, nav_link, tabs
+- `crates/raikou-style/list_recipe.blood`: `ListRowState`, `TableLook`, `list_row_color`, `table_recipe`. Also used by list_state, sortable, tree. Its functions are also called by the recipes of accordion, nav_link, tabs
 
 ## Watch out for
 

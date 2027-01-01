@@ -258,7 +258,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 |---|---|---|
 | Carousel | Yes | Mostly: needs a size in points; no looping, free scrolling, autoplay or custom icons |
 | CodeHighlight | No | – |
-| Dropzone | No | – |
+| Dropzone | Yes | Partly: macOS only; can't refuse kinds or sizes of file |
 | EmojiPicker | No | – |
 | Lightbox | Yes | Partly: download only sends a message; no video, looping, pinch zoom or custom toolbar buttons |
 | ModalsProvider | No | – |

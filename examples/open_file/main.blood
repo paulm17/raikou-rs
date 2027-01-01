@@ -4,7 +4,7 @@ namespace open_file
 ///
 /// It runs its own window loop, not `ui.app.run`, because a message can't show the picker itself.
 pub fn main() -> u8 needs { std.sys.Fs } {
-    provide { ui.WindowHost, raikou.system.Settings, ui.desktop.Host.Live } {
+    provide { ui.WindowHost, raikou.system.Settings, raikou.system.Drops, ui.desktop.Host.Live } {
         let r = ui.app.Runner.open<ui.app.Main, Msg>()
         defer r.close()
         let s = State {}
@@ -14,6 +14,10 @@ pub fn main() -> u8 needs { std.sys.Fs } {
             if s.asked {
                 pick(mut s)
                 raikou.system.take_keyboard()
+                r.invalidate(ui.app.MAIN)
+            }
+            if raikou.system.file_drag() is .Dropped { files } {
+                load(mut s, files)
                 r.invalidate(ui.app.MAIN)
             }
         }

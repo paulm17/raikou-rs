@@ -23,7 +23,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Looks and sums it calls
 
-- `crates/raikou-style/list_recipe.blood`: `ListRowState`, `list_row_color`, `table_recipe`. Also used by list_state, table. Its functions are also called by the recipes of accordion, nav_link, tabs
+- `crates/raikou-style/list_recipe.blood`: `ListRowState`, `list_row_color`, `table_recipe`. Also used by list_state, sortable, table. Its functions are also called by the recipes of accordion, nav_link, tabs
 
 ## Watch out for
 

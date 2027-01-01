@@ -1,5 +1,5 @@
-/// What the user has chosen in their system settings. Kept apart from the other packages because
-/// reading it needs a few lines of Objective-C, which each app must allow.
+/// What `ui` doesn't get from macOS: some of the user's system settings, and files dropped on the
+/// window. Kept apart from the other packages because it needs Objective-C, which each app must allow.
 Package {
     name: "raikou.system"
     version: "0.1.0"
@@ -8,7 +8,7 @@ Package {
     ]
     ffi: .Some { value: Ffi {
         symbols: ["raikou_system_*"]
-        macos: Link { c_sources: ["mac/settings.m"], c_flags: ["-fobjc-arc"], frameworks: ["AppKit"] }
+        macos: Link { c_sources: ["mac/settings.m", "mac/drop.m"], c_flags: ["-fobjc-arc"], frameworks: ["AppKit"] }
         linux: Link { c_sources: ["other/settings.c"] }
         windows: Link { c_sources: ["other/settings.c"] }
     } }

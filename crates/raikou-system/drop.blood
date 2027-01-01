@@ -1,0 +1,57 @@
+/// Files dragged onto the window from Finder and other apps. Provide `raikou.system.Drops` in `main`
+/// to use them, and ask once in each turn of the app's own window loop:
+///
+/// ```blood
+/// match raikou.system.file_drag() {
+///     .Nothing => {}
+///     .Over => { let _ = r.send(mut s, ui.app.MAIN, .FilesOver { over: true }, on) }
+///     .Left => { let _ = r.send(mut s, ui.app.MAIN, .FilesOver { over: false }, on) }
+///     .Dropped { files } => { let _ = r.send(mut s, ui.app.MAIN, .Dropped { files }, on) }
+/// }
+/// ```
+namespace raikou.system
+
+pub extern service Drops {
+    priv fn news() -> u32 = "raikou_system_drop_news";
+    priv fn size() -> u64 = "raikou_system_drop_size";
+    priv fn take(mut out: [u8]) = "raikou_system_drop_take";
+}
+
+@derive(Eq)
+pub enum FileDrag {
+    Nothing
+    /// Files are being held over the window. `ui` is told where, as if the mouse moved there.
+    Over
+    /// They were taken away again.
+    Left
+    /// Paths of the files and folders that were let go.
+    Dropped { files: Vec<str> }
+}
+
+/// What happened since the last call. The first call makes the app's windows accept files, so call it
+/// once they are open. It doesn't say which window. Always `.Nothing` on systems other than macOS.
+pub fn file_drag() -> FileDrag needs { Drops } {
+    match Drops.news() {
+        1 => .Over
+        2 => .Left
+        3 => {
+            let bytes = Vec.filled<u8>(Drops.size(), 0)
+            Drops.take(mut bytes)
+            .Dropped { files: split_paths(bytes) }
+        }
+        _ => .Nothing
+    }
+}
+
+/// Each path is followed by a zero. One that isn't valid text is left out.
+fn split_paths(bytes: [u8]) -> Vec<str> {
+    let out: Vec<str> = []
+    let from: u64 = 0
+    for i in 0..bytes.len() {
+        if bytes[i] != 0 { continue }
+        let path = try std.text.from_utf8_slice(bytes[from..i])
+        if path is .Ok(path) { out.push(path.clone()) }
+        from = i + 1
+    }
+    out
+}
