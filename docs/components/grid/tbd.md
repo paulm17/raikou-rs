@@ -8,4 +8,4 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## Undecided
 
-- Always twelve columns. No offset, order, grow or alignment.
+- No cells as wide as their content (Mantine's `span="content"`). The columns of other rows wouldn't line up with them.

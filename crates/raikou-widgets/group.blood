@@ -7,38 +7,71 @@ namespace raikou.widgets
 @derive(Copy)
 pub struct Group {
     pub stack: Stack = Stack { horizontal: true, align: .Center }
+    pub grow: bool = false
 }
 
 pub fn group() -> Group { Group {} }
 
 /// Space between children. Starts at `Md`.
-pub fn Group.gap(b: Group, size: raikou.core.ControlSize) -> Group { Group { stack: b.stack.gap(size) } }
+pub fn Group.gap(b: Group, size: raikou.core.ControlSize) -> Group { Group { stack: b.stack.gap(size), ..b } }
 
-pub fn Group.align(b: Group, align: ui.Align) -> Group { Group { stack: b.stack.align(align) } }
+pub fn Group.align(b: Group, align: ui.Align) -> Group { Group { stack: b.stack.align(align), ..b } }
 
 /// Where children sit along the line when there is room to spare.
-pub fn Group.justify(b: Group, justify: ui.Justify) -> Group { Group { stack: b.stack.justify(justify) } }
+pub fn Group.justify(b: Group, justify: ui.Justify) -> Group { Group { stack: b.stack.justify(justify), ..b } }
 
-pub fn Group.width(b: Group, width: raikou.core.Length) -> Group { Group { stack: b.stack.width(width) } }
+pub fn Group.width(b: Group, width: raikou.core.Length) -> Group { Group { stack: b.stack.width(width), ..b } }
+
+/// Shares the line out equally between the children. Needs `build_each` or `build_wrapped`, and
+/// children with a `.Fill` width.
+pub fn Group.grow(b: Group) -> Group { Group { grow: true, ..b } }
 
 pub fn Group.build<M>(b: Group, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
     b.stack.build(mut v, key, body)
 }
 
-/// Like `build`, but starts a new line whenever the next child doesn't fit. `available` is the width
+/// Draws `count` children. `child` draws the one with the given index.
+pub fn Group.build_each<M>(b: Group, mut v: ui.View<M>, key: str, count: u64, child: |mut ui.View<M>, u64| -> ()) {
+    let line = b.stack.open(mut v, key)
+    for i in 0..count { grown(mut v, b.grow, i, child) }
+    v.end(move line)
+}
+
+/// Like `build_each`, but starts a new line whenever the next child doesn't fit. `available` is the width
 /// the group has, and `widths` the width of each child, in points. `child` draws the one with the
 /// given index, which must not be wider than it said.
 pub fn Group.build_wrapped<M>(b: Group, mut v: ui.View<M>, key: str, available: f32, widths: [f32], child: |mut ui.View<M>, u64| -> ()) {
-    let lines = wrap_lines(available, widths, b.stack.gap)
-    let root = v.open_col(key, ui.Box { w: b.stack.width.to_sizing(), h: b.stack.height.to_sizing(), gap: b.stack.gap })
+    wrapped(b.stack, WrapShape { row_gap: b.stack.gap, grow: b.grow }, mut v, key, available, widths, child)
+}
+
+@derive(Copy)
+struct WrapShape {
+    row_gap: f32
+    grow: bool = false
+    /// From the right, as a reversed Flex.
+    reversed: bool = false
+}
+
+/// The lines of a Group or a Flex.
+fn wrapped<M>(s: Stack, shape: WrapShape, mut v: ui.View<M>, key: str, available: f32, widths: [f32], child: |mut ui.View<M>, u64| -> ()) {
+    let lines = wrap_lines(available, widths, s.gap)
+    let root = v.open_col(key, ui.Box { w: s.width.to_sizing(), h: s.height.to_sizing(), gap: shape.row_gap })
     let first: u64 = 0
     for i in 0..lines.len() {
-        let line = v.open_row("line$i", ui.Box { w: b.stack.width.to_sizing(), gap: b.stack.gap, align: b.stack.align, justify: b.stack.justify })
-        for at in first..lines[i] { child(mut v, at) }
+        let line = v.open_row("line$i", ui.Box { w: s.width.to_sizing(), gap: s.gap, align: s.align, justify: s.justify })
+        for at in first..lines[i] { grown(mut v, shape.grow, if shape.reversed { first + lines[i] - 1 - at } else { at }, child) }
         v.end(move line)
         first = lines[i]
     }
     v.end(move root)
+}
+
+/// Draws a child, in an equal share of the line if it grows.
+priv fn grown<M>(mut v: ui.View<M>, grow: bool, i: u64, child: |mut ui.View<M>, u64| -> ()) {
+    if !grow { child(mut v, i); return }
+    let share = v.open_col("share$i", ui.Box {})
+    child(mut v, i)
+    v.end(move share)
 }
 
 /// Where each line ends: one past the index of its last child. Every line has at least one child.

@@ -2,30 +2,74 @@
 namespace raikou.widgets
 
 @derive(Copy, Eq, Show)
-pub enum Direction { Row, Column }
+pub enum Direction {
+    Row
+    Column
+    /// From the right. Needs `build_each` or `build_wrapped`.
+    RowReverse
+    /// From the bottom. Needs `build_each`.
+    ColumnReverse
+}
 
 @derive(Copy)
 pub struct Flex {
     pub stack: Stack = Stack { horizontal: true, gap: 0.0 }
+    pub direction: Direction = .Row
+    pub row_gap: Option<f32> = .None
+    pub column_gap: Option<f32> = .None
 }
 
 pub fn flex() -> Flex { Flex {} }
 
 pub fn Flex.direction(b: Flex, direction: Direction) -> Flex {
-    Flex { stack: Stack { horizontal: direction == .Row, ..b.stack } }
+    Flex { direction, stack: Stack { horizontal: direction is .Row | .RowReverse, ..b.stack }, ..b }
 }
 
 /// Space between children. None unless set.
-pub fn Flex.gap(b: Flex, size: raikou.core.ControlSize) -> Flex { Flex { stack: b.stack.gap(size) } }
+pub fn Flex.gap(b: Flex, size: raikou.core.ControlSize) -> Flex { Flex { stack: b.stack.gap(size), ..b } }
+
+/// Space between rows, if it isn't the same as between columns.
+pub fn Flex.row_gap(b: Flex, size: raikou.core.ControlSize) -> Flex { Flex { row_gap: .Some(size.spacing()), ..b } }
+
+/// Space between columns, if it isn't the same as between rows.
+pub fn Flex.column_gap(b: Flex, size: raikou.core.ControlSize) -> Flex { Flex { column_gap: .Some(size.spacing()), ..b } }
 
 /// Where children sit across the direction. To stretch one, give it `.Fill` instead.
-pub fn Flex.align(b: Flex, align: ui.Align) -> Flex { Flex { stack: b.stack.align(align) } }
+pub fn Flex.align(b: Flex, align: ui.Align) -> Flex { Flex { stack: b.stack.align(align), ..b } }
 
 /// Where children sit along the direction when there is room to spare.
-pub fn Flex.justify(b: Flex, justify: ui.Justify) -> Flex { Flex { stack: b.stack.justify(justify) } }
+pub fn Flex.justify(b: Flex, justify: ui.Justify) -> Flex { Flex { stack: b.stack.justify(justify), ..b } }
 
-pub fn Flex.width(b: Flex, width: raikou.core.Length) -> Flex { Flex { stack: b.stack.width(width) } }
+pub fn Flex.width(b: Flex, width: raikou.core.Length) -> Flex { Flex { stack: b.stack.width(width), ..b } }
 
-pub fn Flex.height(b: Flex, height: raikou.core.Length) -> Flex { Flex { stack: b.stack.height(height) } }
+pub fn Flex.height(b: Flex, height: raikou.core.Length) -> Flex { Flex { stack: b.stack.height(height), ..b } }
 
-pub fn Flex.build<M>(b: Flex, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) { b.stack.build(mut v, key, body) }
+pub fn Flex.build<M>(b: Flex, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) { b.placed().build(mut v, key, body) }
+
+/// Draws `count` children. `child` draws the one with the given index. A reversed direction needs
+/// this, and a screen reader then reads them in the reversed order.
+pub fn Flex.build_each<M>(b: Flex, mut v: ui.View<M>, key: str, count: u64, child: |mut ui.View<M>, u64| -> ()) {
+    let root = b.placed().open(mut v, key)
+    for i in 0..count { child(mut v, if b.reversed() { count - 1 - i } else { i }) }
+    v.end(move root)
+}
+
+/// A row that starts a new line whenever the next child doesn't fit. `available` is the width it has,
+/// and `widths` the width of each child, in points.
+pub fn Flex.build_wrapped<M>(b: Flex, mut v: ui.View<M>, key: str, available: f32, widths: [f32], child: |mut ui.View<M>, u64| -> ()) {
+    let row = Flex { stack: Stack { horizontal: true, ..b.stack }, ..b }
+    wrapped(row.placed(), WrapShape { row_gap: b.row_gap ?? b.stack.gap, reversed: b.direction is .RowReverse }, mut v, key, available, widths, child)
+}
+
+fn Flex.reversed(b: Flex) -> bool { b.direction is .RowReverse | .ColumnReverse }
+
+/// The Stack to draw, with the gap of its direction. A reversed one starts at the other end.
+priv fn Flex.placed(b: Flex) -> Stack {
+    let gap = (if b.stack.horizontal { b.column_gap } else { b.row_gap }) ?? b.stack.gap
+    let justify: ui.Justify = match b.stack.justify {
+        .Start if b.reversed() => .End
+        .End if b.reversed() => .Start
+        other => other
+    }
+    Stack { gap, justify, ..b.stack }
+}

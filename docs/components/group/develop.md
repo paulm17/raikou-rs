@@ -16,6 +16,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Used by
 
 - [Chip, ChipGroup](../chip/develop.md): `wrap_lines`
+- [Flex](../flex/develop.md): `WrapShape`, `wrapped`
 - [Grid](../grid/develop.md): `wrap_lines`
 - [MultiSelect](../multi_select/develop.md): `wrap_lines`
 
@@ -23,6 +24,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - `wrap_lines` also places the cells of Grid, the chips of ChipGroup and the pills of MultiSelect.
 - `wrap_lines` allows a hair of slack, so that rounding never starts a new line. Keep it.
+- `wrapped` draws the lines of Group and Flex. `grown` gives a child its equal share.
 
 ## Inside the file
 

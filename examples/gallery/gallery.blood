@@ -354,6 +354,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 layout_section(mut v, t)
                 raikou.widgets.divider().label("Center, Overlay, Affix and FloatingIndicator").build(mut v, "d1e", t)
                 placing_section(mut v, t)
+                raikou.widgets.divider().label("Margins, equal widths, reversed and moved").build(mut v, "d1j", t)
+                moving_section(mut v, t)
                 raikou.widgets.divider().label("ColorSwatch, NumberFormatter, SemiCircleProgress and Stat").build(mut v, "d1f", t)
                 value_section(mut v, t)
                 raikou.widgets.divider().label("Persona, DataList and EmptyState").build(mut v, "d1g", t)

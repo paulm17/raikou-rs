@@ -110,3 +110,16 @@ fn input_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou
         raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Getting it ready").variant(.Light).on_click(.NotConnected), raikou.widgets.DownloadState { loading: true }).build(mut v, "busy", t)
     }
 }
+
+/// A labelled block, to show where a layout puts things.
+priv fn spot(mut v: ui.View<Msg>, t: raikou.style.Theme, key: str, words: str) {
+    raikou.widgets.paper().border().pad(.Xs).build(mut v, key, t) { mut v => raikou.widgets.label(words).size(.Xs).build(mut v, "words", t) }
+}
+
+fn moving_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.box().pad(.Xs).pad_on(.Left, .Xl).margin_on(.X, .Lg).border(t.border).radius(.Sm).build(mut v, "box") { mut v => raikou.widgets.label("More space on the left, and a margin").size(.Sm).build(mut v, "words", t) }
+    raikou.widgets.group().grow().gap(.Xs).build_each(mut v, "grow", 3) { mut v, i => spot(mut v, t, "$i", "Grows ${i + 1}") }
+    raikou.widgets.flex().direction(.RowReverse).gap(.Xs).build_each(mut v, "back", 3) { mut v, i => raikou.widgets.badge("Reversed ${i + 1}").build(mut v, "$i", t) }
+    raikou.widgets.simple_grid().cols(4).gap(.Lg).row_gap(.Xs).build_each(mut v, "cells", 6) { mut v, i => spot(mut v, t, "$i", "${i + 1}") }
+    raikou.widgets.grid([raikou.widgets.grid_cell(4).offset(2), raikou.widgets.grid_cell(4), raikou.widgets.grid_cell(4).order(-1), raikou.widgets.grid_cell_auto(), raikou.widgets.grid_cell(3)]).gap(.Xs).build(mut v, "grid") { mut v, i => spot(mut v, t, "in", "Cell ${i + 1}") }
+}

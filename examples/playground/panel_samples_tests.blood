@@ -638,6 +638,8 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .max_width(240.0)
         .pad(.Md)
         .radius(.Md)
+        .pad_on(.Left, .Md)
+        .margin(.Xs)
         .fill(t.surface_hover).border(t.border)
         .build(mut v, "box") { mut v =>
             raikou.widgets.label("A plain container").build(mut v, "words", t)
@@ -649,6 +651,8 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .max_width(120.0)
         .pad(.Xl)
         .radius(.Xl)
+        .pad_on(.Left, .Xl)
+        .margin(.Xl)
         .fill(t.surface_hover).border(t.border)
         .build(mut v, "box") { mut v =>
             raikou.widgets.label("A plain container").build(mut v, "words", t)
@@ -1912,26 +1916,24 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let names: [str; 3] = ["One", "Two", "Three"]
     raikou.widgets.flex()
         .gap(.Md)
-        .build(mut v, "flex") { mut v =>
-            raikou.widgets.button<Msg>("One").build(mut v, "1", t)
-            raikou.widgets.button<Msg>("Two").size(.Lg).build(mut v, "2", t)
-            raikou.widgets.button<Msg>("Three").build(mut v, "3", t)
+        .build_each(mut v, "flex", 3) { mut v, i =>
+            raikou.widgets.button<Msg>(names[i]).size(if i == 1 { .Lg } else { .Sm }).build(mut v, "$i", t)
         }
     s.floats.build(mut v, t)
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let names: [str; 3] = ["One", "Two", "Three"]
     raikou.widgets.flex()
-        .direction(.Column)
+        .direction(.ColumnReverse)
         .gap(.Xs)
         .align(.End)
         .justify(.Center)
-        .build(mut v, "flex") { mut v =>
-            raikou.widgets.button<Msg>("One").build(mut v, "1", t)
-            raikou.widgets.button<Msg>("Two").size(.Lg).build(mut v, "2", t)
-            raikou.widgets.button<Msg>("Three").build(mut v, "3", t)
+        .build_each(mut v, "flex", 3) { mut v, i =>
+            raikou.widgets.button<Msg>(names[i]).size(if i == 1 { .Lg } else { .Sm }).build(mut v, "$i", t)
         }
     s.floats.build(mut v, t)
 }
@@ -2026,9 +2028,10 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    let cells: Vec<raikou.widgets.GridCell> = [raikou.widgets.grid_cell(4), raikou.widgets.grid_cell(8)]
+    let cells: Vec<raikou.widgets.GridCell> = [raikou.widgets.grid_cell(4), raikou.widgets.grid_cell(6)]
     raikou.widgets.grid(cells)
         .gap(.Md)
+        .justify(.Start)
         .build(mut v, "grid") { mut v, i =>
             raikou.widgets.paper().border().pad(.Sm).build(mut v, "cell", t) { mut v =>
                 raikou.widgets.label("Cell ${i + 1}").build(mut v, "n", t)
@@ -2039,7 +2042,10 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     let cells: Vec<raikou.widgets.GridCell> = [raikou.widgets.grid_cell(6), raikou.widgets.grid_cell(6)]
     raikou.widgets.grid(cells)
+        .columns(16)
         .gap(.Xl)
+        .justify(.End)
+        .grow()
         .build(mut v, "grid") { mut v, i =>
             raikou.widgets.paper().border().pad(.Sm).build(mut v, "cell", t) { mut v =>
                 raikou.widgets.label("Cell ${i + 1}").build(mut v, "n", t)
@@ -2091,8 +2097,9 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.group()
         .gap(.Xs)
         .justify(.Center)
+        .grow()
         .build_wrapped(mut v, "group", 200.0, widths) { mut v, i =>
-            raikou.widgets.button<Msg>("Button ${i + 1}").width(.Fixed(widths[i])).build(mut v, "$i", t)
+            raikou.widgets.button<Msg>("Button ${i + 1}").width(.Fill).build(mut v, "$i", t)
         }
     s.floats.build(mut v, t)
 }
@@ -4027,11 +4034,10 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.simple_grid()
         .cols(3)
         .gap(.Md)
-        .build(mut v, "grid") { mut v =>
-            for i in 1..=6 {
-                raikou.widgets.paper().border().pad(.Sm).build(mut v, "$i", t) { mut v =>
-                    raikou.widgets.label("$i").build(mut v, "n", t)
-                }
+        .row_gap(.Md)
+        .build_each(mut v, "grid", 6) { mut v, i =>
+            raikou.widgets.paper().border().pad(.Sm).build(mut v, "$i", t) { mut v =>
+                raikou.widgets.label("${i + 1}").build(mut v, "n", t)
             }
         }
 }
@@ -4040,11 +4046,10 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.simple_grid()
         .cols(2)
         .gap(.Xl)
-        .build(mut v, "grid") { mut v =>
-            for i in 1..=6 {
-                raikou.widgets.paper().border().pad(.Sm).build(mut v, "$i", t) { mut v =>
-                    raikou.widgets.label("$i").build(mut v, "n", t)
-                }
+        .row_gap(.Xs)
+        .build_each(mut v, "grid", 6) { mut v, i =>
+            raikou.widgets.paper().border().pad(.Sm).build(mut v, "$i", t) { mut v =>
+                raikou.widgets.label("${i + 1}").build(mut v, "n", t)
             }
         }
 }

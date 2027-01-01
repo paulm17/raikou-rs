@@ -30,7 +30,10 @@ raikou.widgets.box()
 | `width` | `width: Length` | `.Fill` | How wide it is. |
 | `height` | `height: Length` | `.Hug` | How tall it is. |
 | `max_width` | `pt: f32` | no limit | Stops it growing past this many points. |
-| `pad` | `size: ControlSize` | `0.0` | Space inside all four edges. |
+| `pad` | `size: ControlSize` | none | Space inside all four edges. |
+| `pad_on` | `edge: Edge, size: ControlSize` | none | Space inside one edge, or two. Call it after `pad` to change only those. |
+| `margin` | `size: ControlSize` | none | Space outside all four edges. |
+| `margin_on` | `edge: Edge, size: ControlSize` | none | Space outside one edge, or two. Call it after `margin` to change only those. |
 | `fill` | `color: ui.Color` | none | The background colour. |
 | `border` | `color: ui.Color` | none | A one-point outline. |
 | `radius` | `size: ControlSize` | `0.0` | Rounding of the corners. |

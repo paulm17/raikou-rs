@@ -1,31 +1,64 @@
 /// SimpleGrid: columns of equal width, filled row by row. For columns of other widths use Grid.
 namespace raikou.widgets
 
-@derive(Copy)
 pub struct SimpleGrid {
     pub cols: raikou.core.Responsive = raikou.core.responsive(1.0)
     pub gap: f32 = 16.0
+    /// `.None` is the same as `gap`.
+    pub row_gap: Option<f32> = .None
+    /// The width there is, and the least a column can have.
+    fit: Option<(f32, f32)> = .None
 }
 
 /// One column, until told otherwise.
 pub fn simple_grid() -> SimpleGrid { SimpleGrid {} }
 
-pub fn SimpleGrid.cols(b: SimpleGrid, count: u64) -> SimpleGrid {
+pub fn SimpleGrid.cols(move b: SimpleGrid, count: u64) -> SimpleGrid {
     SimpleGrid { cols: raikou.core.Responsive { base: count.to_f32(), ..b.cols }, ..b }
 }
 
 /// Uses `count` columns when the window is at least as wide as a breakpoint: 576, 768, 992, 1200
 /// or 1408 points. A larger breakpoint wins over a smaller one.
-pub fn SimpleGrid.cols_above(b: SimpleGrid, size: raikou.core.ControlSize, count: u64) -> SimpleGrid {
+pub fn SimpleGrid.cols_above(move b: SimpleGrid, size: raikou.core.ControlSize, count: u64) -> SimpleGrid {
     SimpleGrid { cols: b.cols.above(size, count.to_f32()), ..b }
 }
 
 /// Space between columns, and between rows.
-pub fn SimpleGrid.gap(b: SimpleGrid, size: raikou.core.ControlSize) -> SimpleGrid { SimpleGrid { gap: size.spacing(), ..b } }
+pub fn SimpleGrid.gap(move b: SimpleGrid, size: raikou.core.ControlSize) -> SimpleGrid { SimpleGrid { gap: size.spacing(), ..b } }
+
+/// Space between rows, if it isn't the same as between columns. Needs `build_each`.
+pub fn SimpleGrid.row_gap(move b: SimpleGrid, size: raikou.core.ControlSize) -> SimpleGrid { SimpleGrid { row_gap: .Some(size.spacing()), ..b } }
+
+/// As many columns as fit, each at least `least` points wide. `available` is the width the grid has.
+/// Replaces `cols`.
+pub fn SimpleGrid.min_column_width(move b: SimpleGrid, available: f32, least: f32) -> SimpleGrid { SimpleGrid { fit: .Some((available, least)), ..b } }
 
 /// Each thing `body` draws directly takes the next cell. Give it a `.Fill` width to fill the cell.
-pub fn SimpleGrid.build<M>(b: SimpleGrid, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
-    let count = b.cols.at(v.width()).to_u64()
-    let tracks = Vec.filled<ui.GridTrack>(if count == 0 { 1 } else { count }, ui.GridTrack.fr(1.0))
+pub fn SimpleGrid.build<M>(move b: SimpleGrid, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let tracks = Vec.filled<ui.GridTrack>(b.count(v.width()), ui.GridTrack.fr(1.0))
     v.grid(key, ui.Box { gap: b.gap }, tracks.view_of(), body)
+}
+
+/// Draws `count` cells. `child` draws what is in the one with the given index.
+pub fn SimpleGrid.build_each<M>(move b: SimpleGrid, mut v: ui.View<M>, key: str, count: u64, child: |mut ui.View<M>, u64| -> ()) {
+    let across = b.count(v.width())
+    let tracks = Vec.filled<ui.GridTrack>(across, ui.GridTrack.fr(1.0))
+    // `ui` grids have one gap for both directions, so every row is a grid of its own.
+    let root = v.open_col(key, ui.Box { gap: b.row_gap ?? b.gap })
+    let first: u64 = 0
+    while first < count {
+        let line = v.open_grid("line$first", ui.Box { gap: b.gap }, tracks.view_of())
+        for i in first..std.num.min<u64>(first + across, count) { child(mut v, i) }
+        v.end(move line)
+        first += across
+    }
+    v.end(move root)
+}
+
+fn SimpleGrid.count(b: SimpleGrid, window: f32) -> u64 {
+    let wanted = match b.fit {
+        .Some((available, least)) => ((available + b.gap + 0.01) / std.num.max<f32>(least + b.gap, 1.0)).to_u64()
+        .None => b.cols.at(window).to_u64()
+    }
+    std.num.max<u64>(wanted, 1)
 }

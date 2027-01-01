@@ -11,6 +11,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
+- [Group](../group/develop.md): `WrapShape`, `wrapped`
 - [Stack](../stack/develop.md): `Stack`
 
 ## Used by
@@ -20,6 +21,7 @@ None.
 ## Watch out for
 
 - Everything is done by the Stack inside it. Only the defaults differ: a row without gaps.
+- A reversed direction draws the children in the other order, so a screen reader reads them that way too. In CSS it keeps the first order.
 
 ## After a change
 

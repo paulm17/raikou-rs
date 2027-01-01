@@ -4,8 +4,4 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## Blocked by Blood
 
-- No wrapping, because `ui` rows can't. Use `Group.build_wrapped`.
-
-## Undecided
-
-- No reversed directions, and no separate row and column gaps.
+- Plain `build` stays on one line, because `ui` rows can't wrap. `build_wrapped` must be told every width.

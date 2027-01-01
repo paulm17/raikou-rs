@@ -20,6 +20,7 @@ None.
 ## Watch out for
 
 - It takes exact colours, not a theme. For anything themed, use or extend Paper instead.
+- `ui` has no margins. With one, the box is drawn inside another box under the key `box`, and neighbouring margins add up instead of overlapping.
 
 ## After a change
 

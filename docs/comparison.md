@@ -24,7 +24,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
-| 1. Primitives: layout, text and building blocks | 30 | 26 | 8 | 9 | 9 | 4 |
+| 1. Primitives: layout, text and building blocks | 30 | 26 | 8 | 13 | 5 | 4 |
 | 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 9 | 30 | 7 | 1 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
@@ -32,19 +32,19 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
-| **Total** | **193** | **107** | **18** | **55** | **34** | **86** |
+| **Total** | **193** | **107** | **18** | **59** | **30** | **86** |
 
 ## 1. Primitives: layout, text and building blocks
 
 | Component | Exists | Matches functionality |
 |---|---|---|
-| Box | Yes | Partly: padding is the same on every side, no margin |
+| Box | Yes | Mostly: padding and margins don't change with the window's width |
 | Stack | Yes | Yes |
-| Group | Yes | Partly: wrapping must be told every width; no equal-width `grow` |
-| Flex | Yes | Partly: no wrapping, reversed directions, or separate row and column gaps |
+| Group | Yes | Mostly: wrapping must be told every width |
+| Flex | Yes | Mostly: wrapping must be told every width |
 | Container | Yes | Yes |
-| SimpleGrid | Yes | Mostly: no minimum column width, separate vertical gap, or parent-width breakpoints |
-| Grid | Yes | Partly: always 12 columns; no offset, order, grow, or alignment |
+| SimpleGrid | Yes | Mostly: a least column width needs the width there is; no parent-width breakpoints |
+| Grid | Yes | Mostly: no cells as wide as their content; no parent-width breakpoints |
 | Paper | Yes | Yes |
 | Text | Yes, as `Label` | Partly: no gradient, mixed styles in one text, or selecting; "…" only on one line |
 | Title | Yes | Partly: no alignment, line limit, or size separate from its level |

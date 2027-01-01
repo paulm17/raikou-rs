@@ -5,7 +5,7 @@ namespace raikou.widgets.layout_tests
 priv enum Msg { Noop }
 
 @derive(Copy, Eq)
-priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells, Grids, Shell }
+priv enum Scene { Boxes, Flexes, Wrapped, Containers, Cards, Cells, Grids, Shell, Edges, Each, Spread }
 
 @derive(Copy)
 priv struct App { scene: Scene }
@@ -42,6 +42,29 @@ impl ui.App<Msg> for App {
                 .Containers => {
                     raikou.widgets.container().size(.Xs).build(mut v, "narrow") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
                     raikou.widgets.container().size(.Xs).fluid(true).pad(.Xl).build(mut v, "fluid") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                }
+                .Edges => {
+                    raikou.widgets.box().width(.Hug).pad(.Xs).pad_on(.Left, .Xl).margin(.Md).margin_on(.Y, .Xs).build(mut v, "edges") { mut v => block(mut v, "in", 10.0, 10.0) }
+                    raikou.widgets.box().margin_on(.X, .Md).build(mut v, "wide") { mut v => block(mut v, "in", 10.0, 10.0) }
+                }
+                .Each => {
+                    let widths: [f32; 3] = [40.0, 40.0, 40.0]
+                    raikou.widgets.group().grow().gap(.Xs).width(.Fixed(310.0)).build_each(mut v, "grow", 3) { mut v, i => v.rect("$i", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.flex().direction(.RowReverse).width(.Fixed(300.0)).build_each(mut v, "back", 3) { mut v, i => block(mut v, "$i", 40.0, 10.0) }
+                    raikou.widgets.flex().direction(.ColumnReverse).gap(.Xl).row_gap(.Xs).build_each(mut v, "up", 2) { mut v, i => block(mut v, "$i", 40.0, 10.0) }
+                    raikou.widgets.flex().gap(.Md).row_gap(.Xs).column_gap(.Xl).width(.Fixed(120.0)).build_wrapped(mut v, "lines", 120.0, widths) { mut v, i => block(mut v, "$i", 40.0, 10.0) }
+                    raikou.widgets.simple_grid().cols(2).gap(.Md).row_gap(.Xs).build_each(mut v, "cells", 3) { mut v, i => v.rect("$i", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.simple_grid().gap(.Xs).min_column_width(400.0, 100.0).build_each(mut v, "fit", 4) { mut v, i => v.rect("$i", ui.Box { h: .Fixed(10.0) }) }
+                }
+                .Spread => {
+                    let cell = raikou.widgets.grid_cell(1)
+                    raikou.widgets.grid([cell.clone(), cell.clone().offset(2), cell.clone().order(-1)]).columns(5).gap(.Md).build(mut v, "moved") { mut v, _i => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.grid([raikou.widgets.grid_cell(2), raikou.widgets.grid_cell_auto(), raikou.widgets.grid_cell_auto()]).columns(6).build(mut v, "auto") { mut v, _i => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.grid([cell.clone(), cell.clone(), cell.clone()]).columns(2).grow().row_gap(.Xs).build(mut v, "grown") { mut v, _i => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.grid([cell.clone(), cell.clone()]).columns(4).justify(.Center).build(mut v, "middle") { mut v, _i => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                    raikou.widgets.grid([cell.clone(), cell.clone(), cell.clone().align(.End), cell.clone()]).columns(4).align(.Center).build(mut v, "tall") { mut v, i =>
+                        v.rect("in", ui.Box { h: if i == 3 { .Fill } else { .Fixed(if i == 0 { 50.0 } else { 10.0 }) } })
+                    }
                 }
                 .Shell => {
                     raikou.widgets.app_shell().header(50.0).rail(0.0).rail_above(.Sm, 200.0).build(mut v, "shell", raikou.style.Theme.light()) { mut v, _part =>
@@ -209,4 +232,51 @@ test "an app shell fills the window, and its rail needs a wide one" {
     let slim = drawn_at(.Shell, 700.0)
     assert slim.rect_of(ui.Id.root().child("root").child("shell").child("rest").child("rail")).is_none()
     assert at(slim, "shell/rest/main").x == 0.0
+}
+
+test "a box has padding on any edge, and its margin is outside it" {
+    let w = drawn(.Edges)
+    assert at(w, "edges") == ui.Rect { x: 0.0, y: 0.0, w: 84.0, h: 50.0 }
+    assert at(w, "edges/box") == ui.Rect { x: 16.0, y: 10.0, w: 52.0, h: 30.0 }
+    assert at(w, "edges/box/in").x == 48.0
+    assert at(w, "wide/box").x == 16.0 && at(w, "wide/box").w == 368.0
+}
+
+test "children can grow equally, be reversed, and have another gap between rows" {
+    let w = drawn(.Each)
+    assert near(at(w, "grow/share0/0").w, 96.667) && near(at(w, "grow/share1/1").x, 106.667)
+    assert at(w, "back/0").x == 260.0 && at(w, "back/2").x == 180.0
+    assert at(w, "up/0").y - at(w, "up/1").y == 20.0
+    assert at(w, "lines/line0/1").x == 72.0
+    assert at(w, "lines/line1/2").y - at(w, "lines/line0/0").y == 20.0
+    assert at(w, "cells/line0/1").x == 208.0
+    assert at(w, "cells/line2/2").y - at(w, "cells/line0/0").y == 20.0
+    // Three columns of at least 100 points fit in 400, and four don't.
+    assert near(at(w, "fit/line0/2").w, 126.667) && at(w, "fit/line3/3").x == 0.0
+}
+
+test "grid cells can be moved, reordered, and share what is left" {
+    let w = drawn(.Spread)
+    assert at(w, "moved/line0/2/in").x == 0.0
+    assert near(at(w, "moved/line0/0/in").x, 83.2)
+    assert near(at(w, "moved/line0/1/in").x, 332.8) && near(at(w, "moved/line0/1/in").w, 67.2)
+    assert near(at(w, "auto/line0/1/in").w, 122.667) && near(at(w, "auto/line0/2/in").w, 122.667)
+    assert at(w, "grown/line2/2/in").w == 400.0
+    assert at(w, "grown/line2/2/in").y - at(w, "grown/line0/0/in").y == 20.0
+    assert at(w, "middle/line0/0/in").x == 104.0
+}
+
+test "a grid cell's content sits where it is asked to in a taller row" {
+    let w = drawn(.Spread)
+    let top = at(w, "tall/line0/0/in").y
+    assert at(w, "tall/line0/1/in").y - top == 20.0
+    assert at(w, "tall/line0/2/in").y - top == 40.0
+    assert at(w, "tall/line0/3/in").h == 50.0
+}
+
+test "left over columns go where they are asked to" {
+    assert raikou.widgets.spare(.SpaceBetween, 6.0, 3.0) == (0.0, 3.0)
+    assert raikou.widgets.spare(.SpaceBetween, 6.0, 1.0) == (0.0, 0.0)
+    assert raikou.widgets.spare(.SpaceAround, 6.0, 3.0) == (1.0, 2.0)
+    assert raikou.widgets.spare(.SpaceEvenly, 6.0, 2.0) == (2.0, 2.0)
 }

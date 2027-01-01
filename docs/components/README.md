@@ -39,8 +39,8 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 |---|---|---|---|---|
 | [Box](box/README.md) | `box.blood` | Standalone |  |  |
 | [Stack](stack/README.md) | `stack.blood` | Standalone |  | flex, group |
-| [Group](group/README.md) | `group.blood` | Knitted | stack | chip, grid, multi_select |
-| [Flex](flex/README.md) | `flex.blood` | Knitted | stack |  |
+| [Group](group/README.md) | `group.blood` | Knitted | stack | chip, flex, grid, multi_select |
+| [Flex](flex/README.md) | `flex.blood` | Knitted | group, stack |  |
 | [Container](container/README.md) | `container.blood` | Standalone |  |  |
 | [SimpleGrid](simple_grid/README.md) | `simple_grid.blood` | Standalone |  |  |
 | [Grid](grid/README.md) | `grid.blood` | Knitted | group |  |

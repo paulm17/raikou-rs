@@ -29,8 +29,14 @@ pub fn Stack.width(b: Stack, width: raikou.core.Length) -> Stack { Stack { width
 pub fn Stack.height(b: Stack, height: raikou.core.Length) -> Stack { Stack { height, ..b } }
 
 pub fn Stack.build<M>(b: Stack, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let root = b.open(mut v, key)
+    body(mut v)
+    v.end(move root)
+}
+
+fn Stack.open<M>(b: Stack, mut v: ui.View<M>, key: str) -> ui.Group {
     let layout = ui.Box {
         w: b.width.to_sizing(), h: b.height.to_sizing(), gap: b.gap, align: b.align, justify: b.justify
     }
-    if b.horizontal { v.row(key, layout, body) } else { v.col(key, layout, body) }
+    if b.horizontal { v.open_row(key, layout) } else { v.open_col(key, layout) }
 }

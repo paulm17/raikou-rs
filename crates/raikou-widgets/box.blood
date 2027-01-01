@@ -2,12 +2,26 @@
 /// For a themed surface use Paper.
 namespace raikou.widgets
 
+/// An edge of a Box, or two of them.
+@derive(Copy, Eq, Show)
+pub enum Edge {
+    Top
+    Bottom
+    Left
+    Right
+    /// Left and right.
+    X
+    /// Top and bottom.
+    Y
+}
+
 pub struct Box {
     pub width: raikou.core.Length = .Fill
     pub height: raikou.core.Length = .Hug
     /// 0 means no limit.
     pub max_width: f32 = 0.0
-    pub pad: f32 = 0.0
+    pub pad: ui.Insets = ui.Insets.zero()
+    pub margin: ui.Insets = ui.Insets.zero()
     pub fill: Option<ui.Color> = .None
     pub border: Option<ui.Color> = .None
     pub radius: f32 = 0.0
@@ -23,7 +37,16 @@ pub fn Box.height(move b: Box, height: raikou.core.Length) -> Box { Box { height
 pub fn Box.max_width(move b: Box, pt: f32) -> Box { Box { max_width: pt, ..b } }
 
 /// Space inside all four edges.
-pub fn Box.pad(move b: Box, size: raikou.core.ControlSize) -> Box { Box { pad: size.spacing(), ..b } }
+pub fn Box.pad(move b: Box, size: raikou.core.ControlSize) -> Box { Box { pad: ui.Insets.all(size.spacing()), ..b } }
+
+/// Space inside one edge, or two. Call it after `pad` to change only those.
+pub fn Box.pad_on(move b: Box, edge: Edge, size: raikou.core.ControlSize) -> Box { Box { pad: with_edge(b.pad, edge, size.spacing()), ..b } }
+
+/// Space outside all four edges.
+pub fn Box.margin(move b: Box, size: raikou.core.ControlSize) -> Box { Box { margin: ui.Insets.all(size.spacing()), ..b } }
+
+/// Space outside one edge, or two. Call it after `margin` to change only those.
+pub fn Box.margin_on(move b: Box, edge: Edge, size: raikou.core.ControlSize) -> Box { Box { margin: with_edge(b.margin, edge, size.spacing()), ..b } }
 
 pub fn Box.fill(move b: Box, color: ui.Color) -> Box { Box { fill: .Some(color), ..b } }
 
@@ -39,7 +62,24 @@ pub fn Box.build<M>(move b: Box, mut v: ui.View<M>, key: str, body: |mut ui.View
         border_w: if b.border is .Some(_) { 1.0 } else { 0.0 }
         radius: b.radius
     })
-    v.col(key, ui.Box {
-        w: b.width.to_sizing(), h: b.height.to_sizing(), max_w: b.max_width, pad: ui.Insets.all(b.pad), style
-    }, body)
+    let inside = ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), max_w: b.max_width, pad: b.pad, style }
+    if b.margin == ui.Insets.zero() {
+        v.col(key, inside, body)
+        return
+    }
+    // `ui` has no margins, so this is the padding of a box around it.
+    let outside = v.open_col(key, ui.Box { w: if b.width is .Fill { .Fill } else { .Hug }, h: if b.height is .Fill { .Fill } else { .Hug }, pad: b.margin })
+    v.col("box", inside, body)
+    v.end(move outside)
+}
+
+priv fn with_edge(i: ui.Insets, edge: Edge, pt: f32) -> ui.Insets {
+    match edge {
+        .Top => ui.Insets { top: pt, ..i }
+        .Bottom => ui.Insets { bottom: pt, ..i }
+        .Left => ui.Insets { left: pt, ..i }
+        .Right => ui.Insets { right: pt, ..i }
+        .X => ui.Insets { left: pt, right: pt, ..i }
+        .Y => ui.Insets { top: pt, bottom: pt, ..i }
+    }
 }

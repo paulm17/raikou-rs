@@ -4,7 +4,7 @@ Children side by side, centred on one line.
 
 `ui` rows can't wrap. `build_wrapped` splits the children into rows itself, so it must be told how wide everything is.
 
-**Source:** `crates/raikou-widgets/group.blood` · **Knitted:** uses 1 other widget file, used by 3
+**Source:** `crates/raikou-widgets/group.blood` · **Knitted:** uses 1 other widget file, used by 4
 
 ## Example
 
@@ -31,11 +31,13 @@ raikou.widgets.group()
 | `align` | `align: ui.Align` | `.Center` | Where it lines up. |
 | `justify` | `justify: ui.Justify` | `.Start` | Where children sit along the line when there is room to spare. |
 | `width` | `width: Length` | `.Fill` | How wide it is. |
+| `grow` | nothing | off | Shares the line out equally between the children. Needs `build_each` or `build_wrapped`, and children with a `.Fill` width. |
 
 ## Drawing it
 
 - `build(mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ())`
-- `build_wrapped(mut v: ui.View<M>, key: str, available: f32, widths: [f32], child: |mut ui.View<M>, u64| -> ())`: Like `build`, but starts a new line whenever the next child doesn't fit. `available` is the width the group has, and `widths` the width of each child, in points. `child` draws the one with the given index, which must not be wider than it said.
+- `build_wrapped(mut v: ui.View<M>, key: str, available: f32, widths: [f32], child: |mut ui.View<M>, u64| -> ())`: Like `build_each`, but starts a new line whenever the next child doesn't fit. `available` is the width the group has, and `widths` the width of each child, in points. `child` draws the one with the given index, which must not be wider than it said.
+- `build_each(mut v: ui.View<M>, key: str, count: u64, child: |mut ui.View<M>, u64| -> ())`: Draws `count` children. `child` draws the one with the given index.
 
 ## Screen readers
 

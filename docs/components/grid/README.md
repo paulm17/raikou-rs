@@ -23,18 +23,29 @@ raikou.widgets.grid(cells)
 
 - `grid_cell(span: u64) -> GridCell`: Takes `span` of the twelve columns.
 - `grid(move cells: Vec<GridCell>) -> Grid`: Cells go to a new row when the twelve columns are used up.
+- `grid_cell_auto() -> GridCell`: Takes what the others leave of its row. Several of these share it equally.
 
 ## Options of GridCell
 
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
 | `span_above` | `size: ControlSize, span: u64` | none | Takes `span` columns when the window is at least as wide as a breakpoint: 576, 768, 992, 1200 or 1408 points. A larger breakpoint wins over a smaller one. |
+| `offset` | `columns: u64` | none | Leaves this many columns empty before it. |
+| `offset_above` | `size: ControlSize, columns: u64` | none | The same, when the window is at least as wide as a breakpoint. |
+| `order` | `number: i64` | `0` | Cells with a lower number come first. They all start at 0, in the order they are given. |
+| `order_above` | `size: ControlSize, number: i64` | none | The same, when the window is at least as wide as a breakpoint. |
+| `align` | `align: Align` | the grid's | Where its content sits in a taller row. Replaces the grid's `align` for this cell. |
 
 ## Options of Grid
 
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
+| `columns` | `count: u64` | `12` | How many columns a row has. |
 | `gap` | `size: ControlSize` | `16.0` | Space between columns, and between rows. |
+| `row_gap` | `size: ControlSize` | the same as `gap` | Space between rows, if it isn't the same as between columns. |
+| `grow` | nothing | off | Cells share out the columns that are left over in their row. |
+| `justify` | `justify: ui.Justify` | `.Start` | Where the cells of a row sit when columns are left over. |
+| `align` | `align: Align` | `.Start` | Where the content of each cell sits in a taller row. Content with a `.Fill` height is as tall as the row. |
 
 ## Drawing it
 

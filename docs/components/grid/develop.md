@@ -25,6 +25,8 @@ None.
 ## Watch out for
 
 - The gap is shared out as padding inside the cells, so that the columns of every row line up.
+- Empty columns before a cell are a grid column of their own, with a spacer in it.
+- Cells are drawn in their `order`, so a screen reader reads them that way too.
 
 ## After a change
 

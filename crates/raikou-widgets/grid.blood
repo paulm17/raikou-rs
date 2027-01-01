@@ -1,59 +1,167 @@
-/// Grid: rows of twelve columns, where each cell says how many it takes.
+/// Grid: rows of twelve columns, or another number, where each cell says how many it takes.
 namespace raikou.widgets
 
 /// A cell of a Grid.
-@derive(Copy, Eq)
-pub struct GridCell { span: raikou.core.Responsive }
+@derive(Eq)
+pub struct GridCell {
+    span: raikou.core.Responsive
+    offset: raikou.core.Responsive = raikou.core.responsive(0.0)
+    order: raikou.core.Responsive = raikou.core.responsive(0.0)
+    align: Option<raikou.core.Align> = .None
+    auto: bool = false
+}
 
-/// Takes `span` of the twelve columns.
+/// Takes `span` of the columns.
 pub fn grid_cell(span: u64) -> GridCell { GridCell { span: raikou.core.responsive(span.to_f32()) } }
+
+/// Takes what the others leave of its row. Several of these share it equally.
+pub fn grid_cell_auto() -> GridCell { GridCell { span: raikou.core.responsive(1.0), auto: true } }
 
 /// Takes `span` columns when the window is at least as wide as a breakpoint: 576, 768, 992, 1200
 /// or 1408 points. A larger breakpoint wins over a smaller one.
-pub fn GridCell.span_above(b: GridCell, size: raikou.core.ControlSize, span: u64) -> GridCell {
-    GridCell { span: b.span.above(size, span.to_f32()) }
+pub fn GridCell.span_above(move b: GridCell, size: raikou.core.ControlSize, span: u64) -> GridCell {
+    GridCell { span: b.span.above(size, span.to_f32()), auto: false, ..b }
 }
+
+/// Leaves this many columns empty before it.
+pub fn GridCell.offset(move b: GridCell, columns: u64) -> GridCell {
+    GridCell { offset: raikou.core.Responsive { base: columns.to_f32(), ..b.offset }, ..b }
+}
+
+/// The same, when the window is at least as wide as a breakpoint.
+pub fn GridCell.offset_above(move b: GridCell, size: raikou.core.ControlSize, columns: u64) -> GridCell {
+    GridCell { offset: b.offset.above(size, columns.to_f32()), ..b }
+}
+
+/// Cells with a lower number come first. They all start at 0, in the order they are given.
+pub fn GridCell.order(move b: GridCell, number: i64) -> GridCell {
+    GridCell { order: raikou.core.Responsive { base: number.to_f32(), ..b.order }, ..b }
+}
+
+/// The same, when the window is at least as wide as a breakpoint.
+pub fn GridCell.order_above(move b: GridCell, size: raikou.core.ControlSize, number: i64) -> GridCell {
+    GridCell { order: b.order.above(size, number.to_f32()), ..b }
+}
+
+/// Where its content sits in a taller row. Replaces the grid's `align` for this cell.
+pub fn GridCell.align(move b: GridCell, align: raikou.core.Align) -> GridCell { GridCell { align: .Some(align), ..b } }
 
 pub struct Grid {
     pub cells: Vec<GridCell>
+    pub columns: u64 = 12
     pub gap: f32 = 16.0
+    /// `.None` is the same as `gap`.
+    pub row_gap: Option<f32> = .None
+    pub grow: bool = false
+    pub justify: ui.Justify = .Start
+    pub align: raikou.core.Align = .Start
 }
 
-/// Cells go to a new row when the twelve columns are used up.
+/// Cells go to a new row when the columns are used up.
 pub fn grid(move cells: Vec<GridCell>) -> Grid { Grid { cells: move cells } }
+
+/// How many columns a row has.
+pub fn Grid.columns(move b: Grid, count: u64) -> Grid { Grid { columns: std.num.max<u64>(count, 1), ..b } }
 
 /// Space between columns, and between rows.
 pub fn Grid.gap(move b: Grid, size: raikou.core.ControlSize) -> Grid { Grid { gap: size.spacing(), ..b } }
 
-priv const COLUMNS: f32 = 12.0
+/// Space between rows, if it isn't the same as between columns.
+pub fn Grid.row_gap(move b: Grid, size: raikou.core.ControlSize) -> Grid { Grid { row_gap: .Some(size.spacing()), ..b } }
+
+/// Cells share out the columns that are left over in their row.
+pub fn Grid.grow(move b: Grid) -> Grid { Grid { grow: true, ..b } }
+
+/// Where the cells of a row sit when columns are left over.
+pub fn Grid.justify(move b: Grid, justify: ui.Justify) -> Grid { Grid { justify, ..b } }
+
+/// Where the content of each cell sits in a taller row. Content with a `.Fill` height is as tall as the row.
+pub fn Grid.align(move b: Grid, align: raikou.core.Align) -> Grid { Grid { align, ..b } }
 
 /// `body` draws the content of each cell, given its index.
 pub fn Grid.build<M>(move b: Grid, mut v: ui.View<M>, key: str, body: |mut ui.View<M>, u64| -> ()) {
+    let all = b.columns.to_f32()
     let window = v.width()
+    let order = b.in_order(window)
     let spans: Vec<f32> = []
-    for i in 0..b.cells.len() { spans.push(std.num.clamp(b.cells[i].span.at(window), 1.0, COLUMNS)) }
-    let root = v.open_col(key, ui.Box { gap: b.gap })
+    let offsets: Vec<f32> = []
+    let taken: Vec<f32> = []
+    for i in order {
+        let span = std.num.clamp(b.cells[i].span.at(window), 1.0, all)
+        let offset = std.num.clamp(b.cells[i].offset.at(window), 0.0, all - span)
+        spans.push(span)
+        offsets.push(offset)
+        taken.push(span + offset)
+    }
+    let root = v.open_col(key, ui.Box { gap: b.row_gap ?? b.gap })
     let from: u64 = 0
-    for end in wrap_lines(COLUMNS, spans.view_of(), 0.0) {
+    for end in wrap_lines(all, taken.view_of(), 0.0) {
+        let left = all
+        let autos: f32 = 0.0
+        for i in from..end {
+            left -= taken[i]
+            if b.cells[order[i]].auto { autos += 1.0 }
+        }
+        let n = (end - from).to_f32()
+        for i in from..end {
+            if autos > 0.0 { if b.cells[order[i]].auto { spans[i] += left / autos } }
+            else if b.grow { spans[i] += left / n }
+        }
+        if autos > 0.0 || b.grow { left = 0.0 }
+        let (ahead, between) = spare(b.justify, left, n)
+        for i in from..end { offsets[i] += if i == from { ahead } else { between } }
+
         let tracks: Vec<ui.GridTrack> = []
         let used: f32 = 0.0
         for i in from..end {
+            if offsets[i] > 0.0 { tracks.push(ui.GridTrack.fr(offsets[i])) }
             tracks.push(ui.GridTrack.fr(spans[i]))
-            used += spans[i]
+            used += offsets[i] + spans[i]
         }
-        if used < COLUMNS { tracks.push(ui.GridTrack.fr(COLUMNS - used)) }
+        if used < all - 0.001 { tracks.push(ui.GridTrack.fr(all - used)) }
         let line = v.open_grid("line$from", ui.Box {}, tracks.view_of())
         // The gap is shared out as padding, so that the columns of every row line up.
         let at: f32 = 0.0
         for i in from..end {
-            let left = b.gap * at / COLUMNS
+            if offsets[i] > 0.0 { v.spacer("before${order[i]}", .Fill, .Fixed { pt: 0.0 }) }
+            at += offsets[i]
+            let start = b.gap * at / all
             at += spans[i]
-            let cell = v.open_col("$i", ui.Box { pad: ui.Insets { left, right: b.gap * (1.0 - at / COLUMNS) } })
-            body(mut v, i)
+            let justify: ui.Justify = match b.cells[order[i]].align ?? b.align { .Start => .Start, .Center => .Center, .End => .End }
+            let cell = v.open_col("${order[i]}", ui.Box { h: .Fill, justify, pad: ui.Insets { left: start, right: b.gap * (1.0 - at / all) } })
+            body(mut v, order[i])
             v.end(move cell)
         }
         v.end(move line)
         from = end
     }
     v.end(move root)
+}
+
+/// The indices of the cells, by their `order`. Equal ones stay as they were.
+priv fn Grid.in_order(b: Grid, window: f32) -> Vec<u64> {
+    let out: Vec<u64> = []
+    for i in 0..b.cells.len() {
+        let mine = b.cells[i].order.at(window)
+        let at = out.len()
+        out.push(i)
+        while at > 0 && b.cells[out[at - 1]].order.at(window) > mine {
+            out[at] = out[at - 1]
+            at -= 1
+        }
+        out[at] = i
+    }
+    out
+}
+
+/// The columns to leave empty before the first of `n` cells, and before each of the others.
+fn spare(justify: ui.Justify, left: f32, n: f32) -> (f32, f32) {
+    match justify {
+        .Center => (left / 2.0, 0.0)
+        .End => (left, 0.0)
+        .SpaceBetween => (0.0, if n > 1.0 { left / (n - 1.0) } else { 0.0 })
+        .SpaceAround => (left / n / 2.0, left / n)
+        .SpaceEvenly => (left / (n + 1.0), left / (n + 1.0))
+        _ => (0.0, 0.0)
+    }
 }

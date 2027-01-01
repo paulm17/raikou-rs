@@ -1,10 +1,15 @@
 namespace playground.grid_panel
 
+const JUSTIFIES: [(str, ui.Justify); 4] = [("Start", .Start), ("Center", .Center), ("End", .End), ("SpaceBetween", .SpaceBetween)]
+
 @derive(Copy)
 pub struct State {
     pub first: f32 = 4.0
-    pub second: f32 = 8.0
+    pub second: f32 = 6.0
     pub gap: raikou.core.ControlSize = .Md
+    pub columns: f32 = 12.0
+    pub justify: ui.Justify = .Start
+    pub grow: bool = false
 }
 
 @derive(Copy, Eq)
@@ -12,40 +17,57 @@ pub enum Msg {
     First { value: f32 }
     Second { value: f32 }
     Gap { value: raikou.core.ControlSize }
+    Columns { value: f32 }
+    Justify { value: ui.Justify, id: ui.Id }
+    Grow { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         let cells: Vec<raikou.widgets.GridCell> = [raikou.widgets.grid_cell(s.first.to_u64()), raikou.widgets.grid_cell(s.second.to_u64())]
-        raikou.widgets.grid(cells)
-            .gap(s.gap)
-            .build(mut v, "grid") { mut v, i =>
-                raikou.widgets.paper().border().pad(.Sm).build(mut v, "cell", t) { mut v =>
-                    raikou.widgets.label("Cell ${i + 1}").build(mut v, "n", t)
-                }
+        let b = raikou.widgets.grid(cells)
+            .gap(s.gap).columns(s.columns.to_u64())
+        b = b.justify(s.justify)
+        if s.grow { b = b.grow() }
+        b.build(mut v, "grid") { mut v, i =>
+            raikou.widgets.paper().border().pad(.Sm).build(mut v, "cell", t) { mut v =>
+                raikou.widgets.label("Cell ${i + 1}").build(mut v, "n", t)
             }
+        }
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.playground.number_control(mut v, "first", t, "First cell", s.first, raikou.playground.Range { min: 1.0, max: 12.0 }) { value => Msg.First { value } }
         raikou.playground.number_control(mut v, "second", t, "Second cell", s.second, raikou.playground.Range { min: 1.0, max: 12.0 }) { value => Msg.Second { value } }
         raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+        raikou.playground.number_control(mut v, "columns", t, "Columns", s.columns, raikou.playground.Range { min: 12.0, max: 24.0, step: 1.0 }) { value => Msg.Columns { value } }
+        raikou.playground.choice_control(mut v, "justify", t, "Justify", JUSTIFIES, s.justify) { value, id => Msg.Justify { value, id } }
+        raikou.widgets.switch<Msg>("Grow", s.grow).on_change { on => .Grow { value: on } }.build(mut v, "grow", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
 
-    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         match move msg {
             .First { value } => s.first = value
             .Second { value } => s.second = value
             .Gap { value } => s.gap = value
+            .Columns { value } => s.columns = value
+            .Justify { value, id } => {
+                s.justify = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Grow { value } => s.grow = value
         }
     }
 
     fn code(s: State) -> str {
         raikou.playground.code("let cells: Vec<raikou.widgets.GridCell> = [raikou.widgets.grid_cell(${s.first.to_u64()}), raikou.widgets.grid_cell(${s.second.to_u64()})]")
             .below("raikou.widgets.grid(cells)")
+            .option(s.columns != 12.0, "columns", "${s.columns.to_u64()}")
             .variant(true, "gap", raikou.playground.size_name(s.gap))
+            .variant(true, "justify", raikou.playground.name_of(JUSTIFIES, s.justify))
+            .option(s.grow, "grow", "")
             .line(".build(mut v, \"grid\") { mut v, i =>")
             .line("    raikou.widgets.paper().border().pad(.Sm).build(mut v, \"cell\", t) { mut v =>")
             .line("        raikou.widgets.label(\"Cell $${i + 1}\").build(mut v, \"n\", t)")
@@ -55,5 +77,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Fill }
 
-    fn changed(_s: State) -> State { State { first: 6.0, second: 6.0, gap: .Xl } }
+    fn changed(_s: State) -> State { State { first: 6.0, second: 6.0, gap: .Xl, columns: 16.0, justify: .End, grow: true } }
 }

@@ -22,6 +22,10 @@ None.
 
 - `crates/raikou-core/breakpoint.blood`: `Responsive`, `responsive`. Also used by app_shell, grid
 
+## Watch out for
+
+- `ui` grids have one gap for both directions. `build_each` makes every row a grid of its own to have two.
+
 ## After a change
 
 - Run `blood check`, `blood test`, `blood lint`, `scripts/check_layers.sh` and `scripts/check_docs.sh`.
