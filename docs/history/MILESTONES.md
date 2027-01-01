@@ -553,6 +553,14 @@ Commit `Spread wrapped lines, and give JsonInput several`
 - The gallery was rendered before and after. Single lines didn't move; only wrapped text grew, and what is below it moved down.
 - Not tried in a real window or with VoiceOver.
 
+## Blood 0.0.30
+
+Commit `Upgrade to Blood 0.0.30`
+
+**Changed**
+- Blood is pinned to 0.0.30, up from 0.0.29. Its `ui` packages are the same; only the compiler and packages raikou doesn't use changed. No code of ours changed.
+- On a Mac, building now needs Apple Clang 17 or newer, or Clang 18 or newer.
+
 ## Checking a milestone
 
 ```sh

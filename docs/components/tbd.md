@@ -5,7 +5,7 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 ## What the marks mean
 
 - **To do:** agreed or unfinished work, including checks to do by hand.
-- **Blocked by Blood:** Blood 0.0.29 or its `ui` can't do it. Look again at each upgrade.
+- **Blocked by Blood:** Blood 0.0.30 or its `ui` can't do it. Look again at each upgrade.
 - **Ignored:** left out on purpose, in the milestone named.
 - **Undecided:** a gap compared with Mantine, or a limit of ours, that nobody has decided on. Ask Paul before building it.
 
@@ -20,7 +20,7 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 
 ### Components
 - **PasswordInput:** `ui` has no way to hide typed text. If it is tried without that, the text must never reach the clipboard or screen readers. Skipped in M11.
-- **Dropzone (M15):** `ui` doesn't tell an app when files are dragged in or dropped. Blood only reserves a slot for it (`CAP_FILE_DROP`), still so at 0.0.29: see [Blood issue 166](https://github.com/anomalyco/blood/issues/166). We won't write our own Objective-C for it. Test a real drop from Finder first, then plan it. The likely contents are in the [plan](../history/PLAN.md).
+- **Dropzone (M15):** `ui` doesn't tell an app when files are dragged in or dropped. Blood only reserves a slot for it (`CAP_FILE_DROP`), still so at 0.0.30: see [Blood issue 166](https://github.com/anomalyco/blood/issues/166). We won't write our own Objective-C for it. Test a real drop from Finder first, then plan it. The likely contents are in the [plan](../history/PLAN.md).
 
 ### Every component
 - **Focus ring:** it is Blood's, thinner than Mantine's and grey, and can't be restyled.

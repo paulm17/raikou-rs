@@ -8,7 +8,7 @@ raikou.widgets.button<Msg>("Save").variant(.Light).color(.Teal).on_click(.Save).
 
 ## Try it
 
-You need Blood 0.0.29, and preferably a Mac: icons and the file picker don't work on other systems.
+You need Blood 0.0.30, and preferably a Mac: icons and the file picker don't work on other systems.
 
 ```sh
 blood run playground.main
