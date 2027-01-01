@@ -1,0 +1,71 @@
+namespace playground.overlay_panel
+
+@derive(Copy)
+pub struct State {
+    pub opacity: f32 = 0.6
+    pub blur: f32 = 0.0
+    pub radius: raikou.core.ControlSize = .Md
+    pub click_through: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Opacity { value: f32 }
+    Blur { value: f32 }
+    Radius { value: raikou.core.ControlSize }
+    ClickThrough { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let root = v.open_stack("picture", ui.Box { h: .Fixed(140.0) })
+        raikou.widgets.label("This is under the overlay").build(mut v, "under", t)
+        let b = raikou.widgets.overlay()
+        b = b.opacity(s.opacity)
+        b = b.blur(s.blur)
+        b = b.radius(s.radius)
+        if s.click_through { b = b.click_through() }
+        b = b.center()
+        b.build_with(mut v, "cover") { mut v =>
+            raikou.widgets.badge("On top").build(mut v, "badge", t)
+        }
+        v.end(move root)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "opacity", t, "Opacity", s.opacity, raikou.playground.Range { min: 0.0, max: 1.0, step: 0.1 }) { value => Msg.Opacity { value } }
+        raikou.playground.number_control(mut v, "blur", t, "Blur", s.blur, raikou.playground.Range { min: 0.0, max: 1.0, step: 0.1 }) { value => Msg.Blur { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Click through", s.click_through).on_change { on => .ClickThrough { value: on } }.build(mut v, "click_through", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Opacity { value } => s.opacity = value
+            .Blur { value } => s.blur = value
+            .Radius { value } => s.radius = value
+            .ClickThrough { value } => s.click_through = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let root = v.open_stack(\"picture\", ui.Box { h: .Fixed(140.0) })")
+            .below("raikou.widgets.label(\"This is under the overlay\").build(mut v, \"under\", t)")
+            .below("raikou.widgets.overlay()")
+            .option(true, "opacity", "${s.opacity}")
+            .option(true, "blur", "${s.blur}")
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.click_through, "click_through", "")
+            .line(".center()")
+            .line(".build_with(mut v, \"cover\") { mut v =>")
+            .line("    raikou.widgets.badge(\"On top\").build(mut v, \"badge\", t)")
+            .line("}")
+            .below("v.end(move root)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { opacity: 0.3, blur: 1.0, radius: .Xl, click_through: true } }
+}

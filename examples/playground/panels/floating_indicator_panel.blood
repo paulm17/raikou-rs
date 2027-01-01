@@ -1,0 +1,76 @@
+namespace playground.floating_indicator_panel
+
+const NAMES: [str; 3] = ["Day", "Week", "Month"]
+const CHOICES: [(str, u64); 3] = [("Day", 0), ("Week", 1), ("Month", 2)]
+
+@derive(Copy)
+pub struct State {
+    pub chosen: u64 = 0
+    pub color: Option<raikou.style.Hue> = .None
+    pub radius: raikou.core.ControlSize = .Md
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Choose { index: u64, id: ui.Id }
+    Color { value: Option<raikou.style.Hue> }
+    Radius { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.floating_indicator("choice").radius(s.radius)
+        if s.color is .Some(hue) { b = b.color(hue) }
+        v.row("items", ui.Box { w: .Hug }) { mut v =>
+            for i in 0..3 {
+                v.stack("$i", ui.Box { w: .Fixed(90.0), h: .Fixed(36.0) }) { mut v =>
+                    if i == s.chosen { b.clone().build(mut v, t) }
+                    raikou.widgets.center().height(.Fill).build(mut v, "label") { mut v => raikou.widgets.label(NAMES[i]).size(.Sm).build(mut v, "text", t) }
+                }
+            }
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "chosen", t, "Chosen", CHOICES, s.chosen) { index, id => Msg.Choose { index, id } }
+        raikou.playground.optional_color_control(mut v, "color", t, s.color) { value => Msg.Color { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Choose { index, id } => {
+                s.chosen = index
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Color { value } => s.color = value
+            .Radius { value } => s.radius = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        let b = raikou.playground.code("let b = raikou.widgets.floating_indicator(\"choice\")")
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .variant(s.color.is_some(), "color", raikou.playground.hue_name(s.color ?? .Blue))
+        let lines: [str; 10] = [
+            "v.row(\"items\", ui.Box { w: .Hug }) { mut v =>"
+            "    for i in 0..3 {"
+            "        v.stack(\"$$i\", ui.Box { w: .Fixed(90.0), h: .Fixed(36.0) }) { mut v =>"
+            "            if i == ${s.chosen} { b.clone().build(mut v, t) }"
+            "            raikou.widgets.center().height(.Fill).build(mut v, \"label\") { mut v =>"
+            "                raikou.widgets.label([\"Day\", \"Week\", \"Month\"][i]).size(.Sm).build(mut v, \"text\", t)"
+            "            }"
+            "        }"
+            "    }"
+            "}"
+        ]
+        for i in 0..lines.len() { b = b.below(lines[i]) }
+        b.done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { chosen: 2, color: .Some(.Teal), radius: .Xl } }
+}

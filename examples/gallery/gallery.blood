@@ -352,6 +352,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 surface_section(mut v, t)
                 raikou.widgets.divider().label("Layout").build(mut v, "d1b", t)
                 layout_section(mut v, t)
+                raikou.widgets.divider().label("Center, Overlay, Affix and FloatingIndicator").build(mut v, "d1e", t)
+                placing_section(mut v, t)
                 raikou.widgets.divider().label("Container and Card").build(mut v, "d1c", t)
                 container_section(mut v, t)
                 raikou.widgets.divider().label("SimpleGrid and Grid").build(mut v, "d1d", t)

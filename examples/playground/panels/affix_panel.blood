@@ -1,0 +1,57 @@
+namespace playground.affix_panel
+
+@derive(Copy)
+pub struct State {
+    pub bottom: f32 = 20.0
+    pub right: f32 = 20.0
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Bottom { value: f32 }
+    Right { value: f32 }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let root = v.open_stack("frame", ui.Box { h: .Fixed(200.0) })
+        raikou.widgets.label("The page").build(mut v, "page", t)
+        let b = raikou.widgets.affix().within_portal(false)
+        b = b.bottom(s.bottom)
+        b = b.right(s.right)
+        b.build(mut v, "up") { mut v =>
+            raikou.widgets.badge("Always here").build(mut v, "badge", t)
+        }
+        v.end(move root)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "bottom", t, "Bottom", s.bottom, raikou.playground.Range { min: 0.0, max: 80.0, step: 5.0 }) { value => Msg.Bottom { value } }
+        raikou.playground.number_control(mut v, "right", t, "Right", s.right, raikou.playground.Range { min: 0.0, max: 80.0, step: 5.0 }) { value => Msg.Right { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Bottom { value } => s.bottom = value
+            .Right { value } => s.right = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let root = v.open_stack(\"frame\", ui.Box { h: .Fixed(200.0) })")
+            .below("raikou.widgets.label(\"The page\").build(mut v, \"page\", t)")
+            .below("raikou.widgets.affix().within_portal(false)")
+            .option(true, "bottom", raikou.playground.number(s.bottom))
+            .option(true, "right", raikou.playground.number(s.right))
+            .line(".build(mut v, \"up\") { mut v =>")
+            .line("    raikou.widgets.badge(\"Always here\").build(mut v, \"badge\", t)")
+            .line("}")
+            .below("v.end(move root)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { bottom: 60.0, right: 60.0 } }
+}

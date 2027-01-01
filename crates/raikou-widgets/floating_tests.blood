@@ -1,0 +1,130 @@
+/// Tests for the components that centre, cover and float.
+namespace raikou.widgets.floating_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Under, Above, Pick }
+
+@derive(Copy, Eq)
+priv enum Scene { Placing, Covered, Through, Corner, Stretched, Inside, Sliding }
+
+@derive(Copy)
+priv struct App { scene: Scene, got: Option<Msg> = .None, second: bool = false }
+
+priv fn block(mut v: ui.View<Msg>, key: str, w: f32, h: f32) { v.rect(key, ui.Box { w: .Fixed(w), h: .Fixed(h) }) }
+
+priv fn page(mut v: ui.View<Msg>) { v.button_box("under", "Under", .Fill, .Fill, ui.StyleId.none(), Msg.Under) }
+
+priv fn above(mut v: ui.View<Msg>) { v.button_box("above", "Above", .Fixed(60.0), .Fixed(20.0), ui.StyleId.none(), Msg.Above) }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        raikou.widgets.window_root(mut v) { mut v =>
+            match s.scene {
+                .Placing => v.col("page", ui.Box { h: .Fill }) { mut v =>
+                    raikou.widgets.center().height(.Fixed(100.0)).build(mut v, "center") { mut v => block(mut v, "in", 40.0, 20.0) }
+                    raikou.widgets.space().height(.Xl).build(mut v, "gap")
+                    raikou.widgets.center().inline().build(mut v, "inline") { mut v => block(mut v, "in", 40.0, 20.0) }
+                    raikou.widgets.space().points(7.0, 9.0).build(mut v, "exact")
+                    raikou.widgets.visually_hidden("Only heard").build(mut v, "hidden")
+                    block(mut v, "last", 10.0, 10.0)
+                }
+                .Covered => {
+                    page(mut v)
+                    raikou.widgets.overlay().center().build_with(mut v, "cover") { mut v => above(mut v) }
+                }
+                .Through => {
+                    page(mut v)
+                    raikou.widgets.overlay().click_through().build(mut v, "cover")
+                }
+                .Corner => {
+                    page(mut v)
+                    raikou.widgets.affix().bottom(20.0).right(30.0).build(mut v, "affix") { mut v => above(mut v) }
+                }
+                .Stretched => raikou.widgets.affix().top(5.0).left(10.0).right(20.0).build(mut v, "affix") { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                .Inside => {
+                    page(mut v)
+                    raikou.widgets.portal().build(mut v, "portal") { mut v => above(mut v) }
+                }
+                .Sliding => v.row("page", ui.Box {}) { mut v =>
+                    for i in 0..2 {
+                        v.stack("$i", ui.Box { w: .Fixed(100.0), h: .Fixed(30.0) }) { mut v =>
+                            if (i == 1) == s.second { raikou.widgets.floating_indicator("choice").build(mut v, raikou.style.Theme.light()) }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { if msg is .Pick { s.second = true } else { s.got = .Some(msg) } }
+}
+
+priv fn at(w: ui.Scene<Msg>, path: str) -> ui.Rect {
+    let id = ui.Id.root().child("window")
+    for key in path.split("/") { id = id.child(key) }
+    let .Some(r) = w.rect_of(id) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn drawn(scene: Scene) -> (ui.Scene<Msg>, App) {
+    let w = ui.Scene.open<Msg>(128, 400.0, 300.0)
+    let app = App { scene }
+    let _ = w.step(app, mut ui.FakeShell {}, ui.OutlineText {})
+    (w, app)
+}
+
+priv fn press(scene: Scene, x: f32, y: f32) -> Option<Msg> {
+    let (w, app) = drawn(scene)
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    app.got
+}
+
+test "a center puts its content in the middle, and a space is as big as asked" {
+    let (w, _) = drawn(.Placing)
+    assert at(w, "page/center/in") == ui.Rect { x: 180.0, y: 40.0, w: 40.0, h: 20.0 }
+    assert at(w, "page/inline").y == 132.0
+    assert at(w, "page/inline").w == 40.0
+    assert at(w, "page/exact") == ui.Rect { x: 0.0, y: 152.0, w: 7.0, h: 9.0 }
+}
+
+test "hidden words take one point, but a screen reader gets them" {
+    let (w, _) = drawn(.Placing)
+    assert at(w, "page/last").y == 162.0
+    assert w.a11y.speak(ui.Id.root().child("window").child("page").child("hidden")).contains("Only heard")
+}
+
+test "an overlay stops clicks on what is under it, but not on its own content" {
+    assert press(.Covered, 5.0, 5.0).is_none()
+    assert press(.Covered, 200.0, 150.0) == .Some(.Above)
+    assert press(.Through, 5.0, 5.0) == .Some(.Under)
+}
+
+test "an affix sits at its corner and leaves the rest of the page usable" {
+    let (w, _) = drawn(.Corner)
+    assert at(w, "affix/content/above") == ui.Rect { x: 310.0, y: 260.0, w: 60.0, h: 20.0 }
+    assert press(.Corner, 320.0, 270.0) == .Some(.Above)
+    assert press(.Corner, 5.0, 5.0) == .Some(.Under)
+    let (wide, _) = drawn(.Stretched)
+    assert at(wide, "affix/content") == ui.Rect { x: 10.0, y: 5.0, w: 370.0, h: 10.0 }
+}
+
+test "a portal covers the window, and the page under it still works" {
+    assert press(.Inside, 5.0, 5.0) == .Some(.Above)
+    assert press(.Inside, 200.0, 150.0) == .Some(.Under)
+}
+
+test "a floating indicator starts where it was and slides to the new choice" {
+    let (w, app) = drawn(.Sliding)
+    let shell = ui.FakeShell {}
+    assert at(w, "page/0/indicator").x == 0.0
+    ui.dispatch(mut w, mut app, .Pick)
+    w.input(mut app, .Tick { now_ns: 16666667 })
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+    let start = at(w, "page/1/indicator").x
+    assert start < 50.0
+    for i in 2..120u64 {
+        w.input(mut app, .Tick { now_ns: 16666667 * i })
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+    assert at(w, "page/1/indicator") == ui.Rect { x: 100.0, y: 0.0, w: 100.0, h: 30.0 }
+}

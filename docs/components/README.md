@@ -56,6 +56,13 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Kbd](kbd/README.md) | `kbd.blood` | Standalone |  |  |
 | [Blockquote](blockquote/README.md) | `blockquote.blood` | Knitted | icon, label |  |
 | [List](list/README.md) | `list.blood` | Knitted | icon, label |  |
+| [Center](center/README.md) | `center.blood` | Standalone |  |  |
+| [Space](space/README.md) | `space.blood` | Standalone |  |  |
+| [VisuallyHidden](visually_hidden/README.md) | `visually_hidden.blood` | Standalone |  |  |
+| [Overlay](overlay/README.md) | `overlay.blood` | Standalone |  |  |
+| [Portal](portal/README.md) | `portal.blood` | Standalone |  | affix |
+| [Affix](affix/README.md) | `affix.blood` | Knitted | portal |  |
+| [FloatingIndicator](floating_indicator/README.md) | `floating_indicator.blood` | Standalone |  |  |
 
 ### Buttons, indicators and basic inputs
 
@@ -171,7 +178,7 @@ These aren't components, but the components are knitted together through them.
 | Part | Source | Kind | Uses | Used by |
 |---|---|---|---|---|
 | [choice_row](_shared/choice_row.md) | `choice_row.blood` | Standalone |  | checkbox, radio, switch |
-| [field_frame](_shared/field_frame.md) | `field_frame.blood` | Standalone |  | autocomplete, date_input, file_input, json_input, mask_input, multi_select, select, step_input, tags_input, textarea, text_input |
+| [field_frame](_shared/field_frame.md) | `field_frame.blood` | Standalone |  | autocomplete, date_input, file_input, json_input, mask_input, multi_select, select, step_input, tags_input, text_input, textarea |
 | [dialog](_shared/dialog.md) | `dialog.blood` | Knitted | action_icon, label, overlay_layers, overlays | drawer, modal |
 | [list_state](_shared/list_state.md) | `list_state.blood` | Standalone |  | table, tree |
 | [overlays](_shared/overlays.md) | `overlays.blood` | Knitted | menu_item, multi_select, overlay_layers, tree_select | autocomplete, dialog, drawer, hover_card, lightbox, menu_bar, modal, multi_select, overlay_layers, overlay_list, popover, select, spotlight, tags_input, tree_select, trigger |

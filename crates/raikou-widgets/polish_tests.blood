@@ -42,6 +42,8 @@ impl ui.App<Msg> for App {
             raikou.widgets.lightbox<Msg>("photos", [photo.clone(), photo]).thumbnails(true).zoom(true).on_fullscreen(.Nothing).on_download(.Nothing)
                 .build(mut v, t, raikou.widgets.slides("photos"), s.over)
             raikou.widgets.navigation_progress(raikou.widgets.NavProgress { value: if s.on { 80.0 } else { 20.0 }, shown: true }).build(mut v, "nav", t)
+            raikou.widgets.portal().build(mut v, "portal") { mut v => raikou.widgets.space().build(mut v, "in") }
+            raikou.widgets.affix().build(mut v, "affix") { mut v => raikou.widgets.badge("Affix").variant(.Filled).build(mut v, "in", t) }
             s.over.build(mut v, t)
         }
     }
@@ -173,6 +175,17 @@ priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 }
 
 priv fn structure(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    v.row("placed", ui.Box {}) { mut v =>
+        for i in 0..2 {
+            v.stack("$i", ui.Box { w: .Fixed(80.0), h: .Fixed(24.0) }) { mut v =>
+                if (i == 1) == on { raikou.widgets.floating_indicator("placed").build(mut v, t) }
+                raikou.widgets.center().height(.Fill).build(mut v, "in") { mut v => raikou.widgets.label("Choice").build(mut v, "text", t) }
+            }
+        }
+        raikou.widgets.space().width(.Md).build(mut v, "space")
+        raikou.widgets.visually_hidden("Only heard").build(mut v, "hidden")
+        v.stack("covered", ui.Box { w: .Fixed(80.0), h: .Fixed(24.0) }) { mut v => raikou.widgets.overlay().color(t.bg).opacity(1.0).build(mut v, "cover") }
+    }
     raikou.widgets.tabs([raikou.widgets.tab("One"), raikou.widgets.tab("Two")], if on { 1 } else { 0 })
         .build(mut v, "tabs", t) { _index, _id => .Nothing }
     let open: Vec<u64> = if on { [0] } else { [] }

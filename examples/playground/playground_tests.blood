@@ -106,7 +106,9 @@ priv fn try_settings(share: u64) {
             step(mut w, app)
             tried += 1
         }
-        assert tried > 0
+        let name = playground.PAGES[i].0
+        // These two have no options.
+        assert tried > 0 || name == "Portal" || name == "VisuallyHidden"
     }
     if !same.is_empty() { dbg(std.text.join(same, "; ")) }
     assert same.is_empty()

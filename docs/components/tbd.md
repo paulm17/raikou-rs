@@ -18,7 +18,7 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 ## Blocked by Blood
 
 ### Components
-- **PasswordInput:** `ui` has no way to hide typed text. If it is tried without that, the text must never reach the clipboard or screen readers. Skipped in M11.
+- **AspectRatio and BackgroundImage:** waiting. Both fill their parent's width and work out the rest from it, and `ui` can't say how wide a parent is. They can't be done until Blood can. Paul decided this on 2027-01-01. Look for it at each Blood upgrade.
 - **Dropzone:** works through our own Objective-C until Blood delivers dropped files. Try a real drop after every Blood update: see [Dropzone](dropzone/develop.md).
 
 ### Every component
@@ -38,6 +38,9 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 
 ## Ignored
 
+- **PasswordInput:** out of scope, decided by Paul on 2027-01-01. Blood's `ui` has no field that hides what is typed on the Mac; only its iOS text editor has one. Drawing dots over an ordinary field isn't enough, because the text could still reach the clipboard or a screen reader. It was also skipped in M11.
+- **Transition:** out of scope, decided by Paul on 2027-01-01. Blood's `ui` has no skew and can't stretch in one direction only, so Mantine's `skew-up`, `skew-down`, `scale-x` and `scale-y` can't be drawn. Components use `ui`'s own fades and springs instead: see [Motion](develop.md#motion).
+- **FocusTrap:** out of scope, decided by Paul on 2027-01-01. Modal, Drawer and Popover already keep the keyboard inside themselves, so there is no public component.
 - **ColorInput, ColorWheel** and an eyedropper: left out of M14.
 - **Notifications:** a queue of timed notifications, left out of M11. [Notification](notification/README.md) is the card only.
 - **DataTable:** sorting and paging inside tables, left out of M10.
@@ -45,8 +48,6 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 - **Text:** selection, rich text and Markdown, left out of M10.
 - **Icons for other systems:** SF Symbols exist only on Apple's. Left out of M10.
 - **React Flow, three.js, react-arborist and BlockNote:** no replacements, and no React code is ported.
-- **Center and Space:** Stack and Flex can centre, and gaps cover most spacing.
-- **Portal, FocusTrap and Overlay:** no public component, because Modal, Drawer and Popover do this themselves.
 - **Contrast:** white on a filled blue button is 3.6 to 1, and muted and error text about 3.0 to 4.0. Accessibility guidelines ask for 4.5. These are Mantine's colours, so they were kept.
 
 ## Undecided
@@ -74,10 +75,10 @@ Paul put all of these out of scope for now, in M13-pre. The work is an estimate.
 | Auto height | The carousel fits each slide | Large: `ui` can't measure content before drawing it |
 
 ### Components raikou doesn't have
-Mantine has 108 that raikou lacks, counting the ones above. Nobody has decided on the rest:
+Mantine has 99 that raikou lacks, counting the ones above. Nobody has decided on the rest:
 
-- **Primitives: layout, text and building blocks:** AspectRatio, BackgroundImage, Transition, VisuallyHidden, FloatingIndicator, Typography
-- **Simple: buttons, indicators and basic inputs:** NativeSelect, FileButton, Fieldset, Toggle, DownloadTrigger, ColorSwatch, SemiCircleProgress, NumberFormatter, EmptyState, Stat, Persona, DataList, Affix
+- **Primitives: layout, text and building blocks:** Typography
+- **Simple: buttons, indicators and basic inputs:** NativeSelect, FileButton, Fieldset, Toggle, DownloadTrigger, ColorSwatch, SemiCircleProgress, NumberFormatter, EmptyState, Stat, Persona, DataList
 - **Complex: composed inputs, overlays and navigation:** AngleSlider, HueSlider, AlphaSlider, PillsInput, PhoneInput, ComboboxPopover, Dialog, ActionBar, Toolbar, Scroller, OverflowList, TableOfContents, Marquee, CompareSlider, RollingNumber, Tilt, QRCode
 - **Advanced: data, app structure and rich interaction:** Cascader, Mentions, Splitter, FloatingWindow, Tour
 - **Dates (@mantine/dates):** Calendar, MiniCalendar, DatePicker, DatePickerInput, DateTimePicker, InlineDateTimePicker, MaskedDateInput, MonthPicker, MonthPickerInput, QuarterPicker, QuarterPickerInput, WeekPicker, WeekPickerInput, YearPicker, YearPickerInput, TimeInput, TimePicker, TimeGrid, TimeValue

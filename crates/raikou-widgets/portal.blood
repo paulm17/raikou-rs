@@ -1,0 +1,16 @@
+/// Portal: draws its content over the whole window, outside the page's layout and scroll areas.
+///
+/// Call it directly inside `window_root`, after the page. Later ones are drawn over earlier ones.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Portal {}
+
+pub fn portal() -> Portal { Portal {} }
+
+/// The page can still be used wherever `body` draws nothing.
+pub fn Portal.build<M>(_b: Portal, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    v.stack(key, ui.Box { h: .Fill, style: v.style(portal_style()) }, body)
+}
+
+fn portal_style() -> ui.Style { ui.Style { overlay: true, blocks_input: false } }

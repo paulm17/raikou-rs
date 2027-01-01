@@ -1,0 +1,35 @@
+/// The gallery's samples of M16's components.
+namespace gallery
+
+fn placing_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    let edge = v.style(ui.Style { border: .Some(t.border_subtle), border_w: 1.0, radius: t.radius, clip_children: true })
+    raikou.widgets.group().align(.Start).build(mut v, "placing") { mut v =>
+        v.col("centred", ui.Box { w: .Fixed(112.0), style: edge }) { mut v =>
+            raikou.widgets.center().height(.Fixed(110.0)).build(mut v, "center") { mut v => raikou.widgets.label("In the middle").size(.Sm).build(mut v, "words", t) }
+        }
+        v.stack("covered", ui.Box { w: .Fixed(112.0), h: .Fixed(110.0), style: edge }) { mut v =>
+            raikou.widgets.label("Under it").size(.Sm).build(mut v, "under", t)
+            raikou.widgets.overlay().opacity(0.5).center().build_with(mut v, "cover") { mut v => raikou.widgets.badge("On top").build(mut v, "badge", t) }
+        }
+        v.stack("faded", ui.Box { w: .Fixed(112.0), h: .Fixed(110.0), style: edge }) { mut v =>
+            raikou.widgets.label("Under it").size(.Sm).build(mut v, "under", t)
+            raikou.widgets.overlay().gradient(t.tones(.Blue).filled.with_alpha(0.0), t.tones(.Blue).filled, true).build(mut v, "cover")
+        }
+        v.stack("pinned", ui.Box { w: .Fixed(112.0), h: .Fixed(110.0), style: edge }) { mut v =>
+            raikou.widgets.affix().within_portal(false).bottom(8.0).right(8.0).build(mut v, "corner") { mut v => raikou.widgets.badge("Affix").build(mut v, "badge", t) }
+        }
+    }
+    v.row("choice", ui.Box { w: .Hug }) { mut v =>
+        for i in 0..3 {
+            v.stack("$i", ui.Box { w: .Fixed(90.0), h: .Fixed(36.0) }) { mut v =>
+                if i == 1 { raikou.widgets.floating_indicator("gallery choice ${t.scheme is .Dark}").color(.Teal).build(mut v, t) }
+                raikou.widgets.center().height(.Fill).build(mut v, "label") { mut v => 
+                    let word = raikou.widgets.label(["Day", "Week", "Month"][i]).size(.Sm)
+                    (if i == 1 { word.ink(t.tones(.Teal).on_filled) } else { word }).build(mut v, "text", t)
+                }
+            }
+        }
+    }
+    raikou.widgets.space().height(.Xs).build(mut v, "space")
+    raikou.widgets.visually_hidden("The end of the layout samples").build(mut v, "hidden")
+}

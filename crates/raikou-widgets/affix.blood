@@ -1,0 +1,45 @@
+/// Affix: keeps its content in one place in the window while the page scrolls, such as a button to
+/// go back to the top.
+///
+/// Call it directly inside `window_root`, after the page.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Affix {
+    /// Points from each edge. `.None` leaves that edge free.
+    pub top: Option<f32> = .None
+    pub left: Option<f32> = .None
+    pub bottom: Option<f32> = .None
+    pub right: Option<f32> = .None
+    pub within_portal: bool = true
+}
+
+/// Sits in the bottom right corner until told otherwise.
+pub fn affix() -> Affix { Affix {} }
+
+/// Points from the top edge.
+pub fn Affix.top(b: Affix, pt: f32) -> Affix { Affix { top: .Some(pt), ..b } }
+
+/// Points from the left edge. With `right` as well, the content gets all the width between them.
+pub fn Affix.left(b: Affix, pt: f32) -> Affix { Affix { left: .Some(pt), ..b } }
+
+/// Points from the bottom edge. With `top` as well, the content gets all the height between them.
+pub fn Affix.bottom(b: Affix, pt: f32) -> Affix { Affix { bottom: .Some(pt), ..b } }
+
+/// Points from the right edge.
+pub fn Affix.right(b: Affix, pt: f32) -> Affix { Affix { right: .Some(pt), ..b } }
+
+/// `false` keeps it inside the `v.stack` it is drawn in, instead of over the window.
+pub fn Affix.within_portal(b: Affix, within: bool) -> Affix { Affix { within_portal: within, ..b } }
+
+pub fn Affix.build<M>(b: Affix, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let low = b.top.is_none()
+    let far = b.left.is_none()
+    let pad = ui.Insets { left: b.left ?? 0.0, top: b.top ?? 0.0, right: b.right ?? 0.0, bottom: b.bottom ?? 0.0 }
+    let style = v.style(if b.within_portal { portal_style() } else { ui.Style {} })
+    let spot = v.open_col(key, ui.Box { h: .Fill, pad, align: if far { .End } else { .Start }, justify: if low { .End } else { .Start }, style })
+    let w: ui.Sizing = if b.left.is_some() && b.right.is_some() { .Fill } else { .Hug }
+    let h: ui.Sizing = if b.top.is_some() && b.bottom.is_some() { .Fill } else { .Hug }
+    v.col("content", ui.Box { w, h }, body)
+    v.end(move spot)
+}

@@ -1,0 +1,13 @@
+namespace raikou.style.floating_indicator_recipe_tests
+
+test "an indicator is neutral and raised until it has a colour" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let plain = raikou.style.floating_indicator_recipe(t, .None, .None)
+        assert plain.radius == t.radius
+        assert plain.bg == raikou.style.segmented_control_recipe(t, .None, .None).indicator.bg
+        let teal = raikou.style.floating_indicator_recipe(t, .Some(.Teal), .Some(.Xl))
+        assert teal.bg == .Some(t.tones(.Teal).filled)
+        assert teal.radius == 32.0
+        assert teal.shadow_alpha == 0.0
+    }
+}

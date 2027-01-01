@@ -1,0 +1,53 @@
+/// Overlay: a layer of colour over whatever it is drawn on top of.
+///
+/// It covers the `v.stack` it is drawn in, or the whole window when drawn directly inside
+/// `window_root`. Draw it after what it covers.
+namespace raikou.widgets
+
+pub struct Overlay {
+    pub color: ui.Color = ui.Color.from_rgb(0x000000, 1.0)
+    /// From 0 to 1.
+    pub opacity: f32 = 0.6
+    pub gradient: Option<ui.Gradient> = .None
+    /// How strong the blur of what lies under it is, from 0 to 1.
+    pub blur: f32 = 0.0
+    pub radius: f32 = 0.0
+    pub center: bool = false
+    pub click_through: bool = false
+}
+
+pub fn overlay() -> Overlay { Overlay {} }
+
+pub fn Overlay.color(move b: Overlay, color: ui.Color) -> Overlay { Overlay { color, ..b } }
+
+/// How much of the colour shows, from 0 to 1. Starts at 0.6.
+pub fn Overlay.opacity(move b: Overlay, amount: f32) -> Overlay { Overlay { opacity: amount, ..b } }
+
+/// Fades from one colour to another, downwards if `vertical`. The colour and opacity are then ignored.
+pub fn Overlay.gradient(move b: Overlay, from: ui.Color, to: ui.Color, vertical: bool) -> Overlay {
+    Overlay { gradient: .Some(ui.Gradient { from, to, vertical }), ..b }
+}
+
+/// Blurs what lies under it, from 0 to 1. Only on a Mac.
+pub fn Overlay.blur(move b: Overlay, amount: f32) -> Overlay { Overlay { blur: amount, ..b } }
+
+pub fn Overlay.radius(move b: Overlay, size: raikou.core.ControlSize) -> Overlay { Overlay { radius: size.radius(), ..b } }
+
+/// Puts its content in the middle.
+pub fn Overlay.center(move b: Overlay) -> Overlay { Overlay { center: true, ..b } }
+
+/// Lets the mouse and keyboard reach what lies under it.
+pub fn Overlay.click_through(move b: Overlay) -> Overlay { Overlay { click_through: true, ..b } }
+
+pub fn Overlay.build<M>(move b: Overlay, mut v: ui.View<M>, key: str) { b.build_with(mut v, key) { mut _v => } }
+
+/// `body` is drawn on top of the colour.
+pub fn Overlay.build_with<M>(move b: Overlay, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    let bg: Option<ui.Color> = if b.gradient.is_some() { .None } else { .Some(b.color.with_alpha(b.opacity)) }
+    let style = v.style(ui.Style {
+        overlay: true, blocks_input: !b.click_through, bg, gradient: b.gradient, frost: b.blur, radius: b.radius
+    })
+    let align: ui.Align = if b.center { .Center } else { .Start }
+    let justify: ui.Justify = if b.center { .Center } else { .Start }
+    v.col(key, ui.Box { h: .Fill, align, justify, style }, body)
+}

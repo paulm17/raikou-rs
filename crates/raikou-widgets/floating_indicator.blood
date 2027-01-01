@@ -1,0 +1,34 @@
+/// FloatingIndicator: a highlight that slides from one thing to another, such as the chosen tab.
+///
+/// Draw it first inside the chosen one, which must be a `v.stack`. When another is chosen, draw it
+/// there instead, with the same name, and `ui` moves it across.
+namespace raikou.widgets
+
+pub struct FloatingIndicator {
+    pub name: str
+    pub hue: Option<raikou.style.Hue> = .None
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub speed: motion.Token = motion.SWIFT
+}
+
+/// `name` must differ between the indicators of one window.
+pub fn floating_indicator(name: str) -> FloatingIndicator { FloatingIndicator { name: name.clone() } }
+
+/// Fills it with a colour. Without one it is a raised, neutral shape, as in a SegmentedControl.
+pub fn FloatingIndicator.color(move b: FloatingIndicator, hue: raikou.style.Hue) -> FloatingIndicator { FloatingIndicator { hue: .Some(hue), ..b } }
+
+pub fn FloatingIndicator.radius(move b: FloatingIndicator, size: raikou.core.ControlSize) -> FloatingIndicator {
+    FloatingIndicator { radius: .Some(size), ..b }
+}
+
+/// How fast it moves: one of Blood's `motion` tokens. Starts at `motion.SWIFT`.
+pub fn FloatingIndicator.speed(move b: FloatingIndicator, speed: motion.Token) -> FloatingIndicator { FloatingIndicator { speed, ..b } }
+
+/// It fills the `v.stack` it is drawn in.
+pub fn FloatingIndicator.build<M>(move b: FloatingIndicator, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let look = raikou.style.floating_indicator_recipe(t, b.hue, b.radius)
+    v.rect("indicator", ui.Box { h: .Fill, style: v.style(ui.Style { transition: .Curve(b.speed.enter), ..look }) })
+    v.decorative()
+    v.shared(b.name)
+}

@@ -5,36 +5,36 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 
 @derive(Copy, Eq)
 pub enum Page {
-    Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Autocomplete, Avatar, AvatarGroup, Badge
-    Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Checkbox, Chip
+    Accordion, ActionIcon, ActionIconGroup, Affix, Alert, Anchor, AppShell, Autocomplete, Avatar, AvatarGroup, Badge
+    Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Center, Checkbox, Chip
     CloseButton, Code, Collapse, ColorPicker, Combobox, Container, ContextMenu, CopyButton, DateInput
-    Drawer, FileInput, Flex, Grid, Group, Highlight, HoverCard, Image, Indicator
+    Drawer, FileInput, Flex, FloatingIndicator, Grid, Group, Highlight, HoverCard, Image, Indicator
     JsonInput, Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput
-    Menu, Modal, MultiSelect, NavigationProgress, NavLink, Notification, Pagination, Paper, Pill
-    PinInput, Popover, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
-    Select, SimpleGrid, Skeleton, Slider, Spoiler, Spotlight, StepInput, Stepper, Switch
+    Menu, Modal, MultiSelect, NavigationProgress, NavLink, Notification, Overlay, Pagination, Paper, Pill
+    PinInput, Popover, Portal, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
+    Select, SimpleGrid, Skeleton, Slider, Space, Spoiler, Spotlight, StepInput, Stepper, Switch
     Table, Tabs, TagsInput, Textarea, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
-    TreeSelect, UnstyledButton
+    TreeSelect, UnstyledButton, VisuallyHidden
 }
 
-pub const PAGES: [(str, Page); 85] = [
-    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
+pub const PAGES: [(str, Page); 92] = [
+    ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Affix", .Affix), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("AvatarGroup", .AvatarGroup), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
-    ("Carousel", .Carousel), ("Checkbox", .Checkbox), ("Chip", .Chip), ("CloseButton", .CloseButton), ("Code", .Code),
+    ("Carousel", .Carousel), ("Center", .Center), ("Checkbox", .Checkbox), ("Chip", .Chip), ("CloseButton", .CloseButton), ("Code", .Code),
     ("Collapse", .Collapse), ("ColorPicker", .ColorPicker), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
     ("CopyButton", .CopyButton), ("DateInput", .DateInput), ("Drawer", .Drawer), ("FileInput", .FileInput), ("Flex", .Flex),
-    ("Grid", .Grid), ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image),
+    ("FloatingIndicator", .FloatingIndicator), ("Grid", .Grid), ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image),
     ("Indicator", .Indicator), ("JsonInput", .JsonInput), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox),
     ("List", .List), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput),
     ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink),
-    ("Notification", .Notification), ("Pagination", .Pagination), ("Paper", .Paper), ("Pill", .Pill), ("PinInput", .PinInput),
-    ("Popover", .Popover), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("RangeSlider", .RangeSlider), ("Rating", .Rating),
+    ("Notification", .Notification), ("Overlay", .Overlay), ("Pagination", .Pagination), ("Paper", .Paper), ("Pill", .Pill), ("PinInput", .PinInput),
+    ("Popover", .Popover), ("Portal", .Portal), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("RangeSlider", .RangeSlider), ("Rating", .Rating),
     ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid),
-    ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput),
+    ("Skeleton", .Skeleton), ("Slider", .Slider), ("Space", .Space), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput),
     ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput),
     ("Textarea", .Textarea), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
-    ("Tree", .Tree), ("TreeSelect", .TreeSelect), ("UnstyledButton", .UnstyledButton),
+    ("Tree", .Tree), ("TreeSelect", .TreeSelect), ("UnstyledButton", .UnstyledButton), ("VisuallyHidden", .VisuallyHidden),
 ]
 
 @derive(Eq)
@@ -47,6 +47,7 @@ pub enum Msg {
     Accordion { msg: playground.accordion_panel.Msg }
     ActionIcon { msg: playground.action_icon_panel.Msg }
     ActionIconGroup { msg: playground.action_icon_group_panel.Msg }
+    Affix { msg: playground.affix_panel.Msg }
     Alert { msg: playground.alert_panel.Msg }
     Anchor { msg: playground.anchor_panel.Msg }
     AppShell { msg: playground.app_shell_panel.Msg }
@@ -61,6 +62,7 @@ pub enum Msg {
     Button { msg: playground.button_panel.Msg }
     Card { msg: playground.card_panel.Msg }
     Carousel { msg: playground.carousel_panel.Msg }
+    Center { msg: playground.center_panel.Msg }
     Checkbox { msg: playground.checkbox_panel.Msg }
     Chip { msg: playground.chip_panel.Msg }
     CloseButton { msg: playground.close_button_panel.Msg }
@@ -75,6 +77,7 @@ pub enum Msg {
     Drawer { msg: playground.drawer_panel.Msg }
     FileInput { msg: playground.file_input_panel.Msg }
     Flex { msg: playground.flex_panel.Msg }
+    FloatingIndicator { msg: playground.floating_indicator_panel.Msg }
     Grid { msg: playground.grid_panel.Msg }
     Group { msg: playground.group_panel.Msg }
     Highlight { msg: playground.highlight_panel.Msg }
@@ -96,11 +99,13 @@ pub enum Msg {
     NavigationProgress { msg: playground.navigation_progress_panel.Msg }
     NavLink { msg: playground.nav_link_panel.Msg }
     Notification { msg: playground.notification_panel.Msg }
+    Overlay { msg: playground.overlay_panel.Msg }
     Pagination { msg: playground.pagination_panel.Msg }
     Paper { msg: playground.paper_panel.Msg }
     Pill { msg: playground.pill_panel.Msg }
     PinInput { msg: playground.pin_input_panel.Msg }
     Popover { msg: playground.popover_panel.Msg }
+    Portal { msg: playground.portal_panel.Msg }
     ProgressBar { msg: playground.progress_bar_panel.Msg }
     Radio { msg: playground.radio_panel.Msg }
     RangeSlider { msg: playground.range_slider_panel.Msg }
@@ -112,6 +117,7 @@ pub enum Msg {
     SimpleGrid { msg: playground.simple_grid_panel.Msg }
     Skeleton { msg: playground.skeleton_panel.Msg }
     Slider { msg: playground.slider_panel.Msg }
+    Space { msg: playground.space_panel.Msg }
     Spoiler { msg: playground.spoiler_panel.Msg }
     Spotlight { msg: playground.spotlight_panel.Msg }
     StepInput { msg: playground.step_input_panel.Msg }
@@ -129,6 +135,7 @@ pub enum Msg {
     Tree { msg: playground.tree_panel.Msg }
     TreeSelect { msg: playground.tree_select_panel.Msg }
     UnstyledButton { msg: playground.unstyled_button_panel.Msg }
+    VisuallyHidden { msg: playground.visually_hidden_panel.Msg }
 }
 
 pub struct State {
@@ -142,6 +149,7 @@ pub struct State {
     pub accordion: playground.accordion_panel.State = playground.accordion_panel.State {}
     pub action_icon: playground.action_icon_panel.State = playground.action_icon_panel.State {}
     pub action_icon_group: playground.action_icon_group_panel.State = playground.action_icon_group_panel.State {}
+    pub affix: playground.affix_panel.State = playground.affix_panel.State {}
     pub alert: playground.alert_panel.State = playground.alert_panel.State {}
     pub anchor: playground.anchor_panel.State = playground.anchor_panel.State {}
     pub app_shell: playground.app_shell_panel.State = playground.app_shell_panel.State {}
@@ -156,6 +164,7 @@ pub struct State {
     pub button: playground.button_panel.State = playground.button_panel.State {}
     pub card: playground.card_panel.State = playground.card_panel.State {}
     pub carousel: playground.carousel_panel.State = playground.carousel_panel.State {}
+    pub center: playground.center_panel.State = playground.center_panel.State {}
     pub checkbox: playground.checkbox_panel.State = playground.checkbox_panel.State {}
     pub chip: playground.chip_panel.State = playground.chip_panel.State {}
     pub close_button: playground.close_button_panel.State = playground.close_button_panel.State {}
@@ -170,6 +179,7 @@ pub struct State {
     pub drawer: playground.drawer_panel.State = playground.drawer_panel.State {}
     pub file_input: playground.file_input_panel.State = playground.file_input_panel.State {}
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
+    pub floating_indicator: playground.floating_indicator_panel.State = playground.floating_indicator_panel.State {}
     pub grid: playground.grid_panel.State = playground.grid_panel.State {}
     pub group: playground.group_panel.State = playground.group_panel.State {}
     pub highlight: playground.highlight_panel.State = playground.highlight_panel.State {}
@@ -191,11 +201,13 @@ pub struct State {
     pub navigation_progress: playground.navigation_progress_panel.State = playground.navigation_progress_panel.State {}
     pub nav_link: playground.nav_link_panel.State = playground.nav_link_panel.State {}
     pub notification: playground.notification_panel.State = playground.notification_panel.State {}
+    pub overlay: playground.overlay_panel.State = playground.overlay_panel.State {}
     pub pagination: playground.pagination_panel.State = playground.pagination_panel.State {}
     pub paper: playground.paper_panel.State = playground.paper_panel.State {}
     pub pill: playground.pill_panel.State = playground.pill_panel.State {}
     pub pin_input: playground.pin_input_panel.State = playground.pin_input_panel.State {}
     pub popover: playground.popover_panel.State = playground.popover_panel.State {}
+    pub portal: playground.portal_panel.State = playground.portal_panel.State {}
     pub progress_bar: playground.progress_bar_panel.State = playground.progress_bar_panel.State {}
     pub radio: playground.radio_panel.State = playground.radio_panel.State {}
     pub range_slider: playground.range_slider_panel.State = playground.range_slider_panel.State {}
@@ -207,6 +219,7 @@ pub struct State {
     pub simple_grid: playground.simple_grid_panel.State = playground.simple_grid_panel.State {}
     pub skeleton: playground.skeleton_panel.State = playground.skeleton_panel.State {}
     pub slider: playground.slider_panel.State = playground.slider_panel.State {}
+    pub space: playground.space_panel.State = playground.space_panel.State {}
     pub spoiler: playground.spoiler_panel.State = playground.spoiler_panel.State {}
     pub spotlight: playground.spotlight_panel.State = playground.spotlight_panel.State {}
     pub step_input: playground.step_input_panel.State = playground.step_input_panel.State {}
@@ -224,6 +237,7 @@ pub struct State {
     pub tree: playground.tree_panel.State = playground.tree_panel.State {}
     pub tree_select: playground.tree_select_panel.State = playground.tree_select_panel.State {}
     pub unstyled_button: playground.unstyled_button_panel.State = playground.unstyled_button_panel.State {}
+    pub visually_hidden: playground.visually_hidden_panel.State = playground.visually_hidden_panel.State {}
 }
 
 pub fn State.page(s: State) -> Page { PAGES[s.sidebar.page].1 }
@@ -280,6 +294,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Accordion => show(s.accordion, mut v, t, part, { move msg => .Accordion { msg } })
         .ActionIcon => show(s.action_icon, mut v, t, part, { move msg => .ActionIcon { msg } })
         .ActionIconGroup => show(s.action_icon_group, mut v, t, part, { move msg => .ActionIconGroup { msg } })
+        .Affix => show(s.affix, mut v, t, part, { move msg => .Affix { msg } })
         .Alert => show(s.alert, mut v, t, part, { move msg => .Alert { msg } })
         .Anchor => show(s.anchor, mut v, t, part, { move msg => .Anchor { msg } })
         .AppShell => show(s.app_shell, mut v, t, part, { move msg => .AppShell { msg } })
@@ -294,6 +309,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Button => show(s.button, mut v, t, part, { move msg => .Button { msg } })
         .Card => show(s.card, mut v, t, part, { move msg => .Card { msg } })
         .Carousel => show(s.carousel, mut v, t, part, { move msg => .Carousel { msg } })
+        .Center => show(s.center, mut v, t, part, { move msg => .Center { msg } })
         .Checkbox => show(s.checkbox, mut v, t, part, { move msg => .Checkbox { msg } })
         .Chip => show(s.chip, mut v, t, part, { move msg => .Chip { msg } })
         .CloseButton => show(s.close_button, mut v, t, part, { move msg => .CloseButton { msg } })
@@ -308,6 +324,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Drawer => show(s.drawer, mut v, t, part, { move msg => .Drawer { msg } })
         .FileInput => show(s.file_input, mut v, t, part, { move msg => .FileInput { msg } })
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
+        .FloatingIndicator => show(s.floating_indicator, mut v, t, part, { move msg => .FloatingIndicator { msg } })
         .Grid => show(s.grid, mut v, t, part, { move msg => .Grid { msg } })
         .Group => show(s.group, mut v, t, part, { move msg => .Group { msg } })
         .Highlight => show(s.highlight, mut v, t, part, { move msg => .Highlight { msg } })
@@ -329,11 +346,13 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .NavigationProgress => show(s.navigation_progress, mut v, t, part, { move msg => .NavigationProgress { msg } })
         .NavLink => show(s.nav_link, mut v, t, part, { move msg => .NavLink { msg } })
         .Notification => show(s.notification, mut v, t, part, { move msg => .Notification { msg } })
+        .Overlay => show(s.overlay, mut v, t, part, { move msg => .Overlay { msg } })
         .Pagination => show(s.pagination, mut v, t, part, { move msg => .Pagination { msg } })
         .Paper => show(s.paper, mut v, t, part, { move msg => .Paper { msg } })
         .Pill => show(s.pill, mut v, t, part, { move msg => .Pill { msg } })
         .PinInput => show(s.pin_input, mut v, t, part, { move msg => .PinInput { msg } })
         .Popover => show(s.popover, mut v, t, part, { move msg => .Popover { msg } })
+        .Portal => show(s.portal, mut v, t, part, { move msg => .Portal { msg } })
         .ProgressBar => show(s.progress_bar, mut v, t, part, { move msg => .ProgressBar { msg } })
         .Radio => show(s.radio, mut v, t, part, { move msg => .Radio { msg } })
         .RangeSlider => show(s.range_slider, mut v, t, part, { move msg => .RangeSlider { msg } })
@@ -345,6 +364,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .SimpleGrid => show(s.simple_grid, mut v, t, part, { move msg => .SimpleGrid { msg } })
         .Skeleton => show(s.skeleton, mut v, t, part, { move msg => .Skeleton { msg } })
         .Slider => show(s.slider, mut v, t, part, { move msg => .Slider { msg } })
+        .Space => show(s.space, mut v, t, part, { move msg => .Space { msg } })
         .Spoiler => show(s.spoiler, mut v, t, part, { move msg => .Spoiler { msg } })
         .Spotlight => show(s.spotlight, mut v, t, part, { move msg => .Spotlight { msg } })
         .StepInput => show(s.step_input, mut v, t, part, { move msg => .StepInput { msg } })
@@ -362,6 +382,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Tree => show(s.tree, mut v, t, part, { move msg => .Tree { msg } })
         .TreeSelect => show(s.tree_select, mut v, t, part, { move msg => .TreeSelect { msg } })
         .UnstyledButton => show(s.unstyled_button, mut v, t, part, { move msg => .UnstyledButton { msg } })
+        .VisuallyHidden => show(s.visually_hidden, mut v, t, part, { move msg => .VisuallyHidden { msg } })
     }
 }
 
@@ -371,6 +392,7 @@ pub fn State.code(s: State) -> str {
         .Accordion => s.accordion.code()
         .ActionIcon => s.action_icon.code()
         .ActionIconGroup => s.action_icon_group.code()
+        .Affix => s.affix.code()
         .Alert => s.alert.code()
         .Anchor => s.anchor.code()
         .AppShell => s.app_shell.code()
@@ -385,6 +407,7 @@ pub fn State.code(s: State) -> str {
         .Button => s.button.code()
         .Card => s.card.code()
         .Carousel => s.carousel.code()
+        .Center => s.center.code()
         .Checkbox => s.checkbox.code()
         .Chip => s.chip.code()
         .CloseButton => s.close_button.code()
@@ -399,6 +422,7 @@ pub fn State.code(s: State) -> str {
         .Drawer => s.drawer.code()
         .FileInput => s.file_input.code()
         .Flex => s.flex.code()
+        .FloatingIndicator => s.floating_indicator.code()
         .Grid => s.grid.code()
         .Group => s.group.code()
         .Highlight => s.highlight.code()
@@ -420,11 +444,13 @@ pub fn State.code(s: State) -> str {
         .NavigationProgress => s.navigation_progress.code()
         .NavLink => s.nav_link.code()
         .Notification => s.notification.code()
+        .Overlay => s.overlay.code()
         .Pagination => s.pagination.code()
         .Paper => s.paper.code()
         .Pill => s.pill.code()
         .PinInput => s.pin_input.code()
         .Popover => s.popover.code()
+        .Portal => s.portal.code()
         .ProgressBar => s.progress_bar.code()
         .Radio => s.radio.code()
         .RangeSlider => s.range_slider.code()
@@ -436,6 +462,7 @@ pub fn State.code(s: State) -> str {
         .SimpleGrid => s.simple_grid.code()
         .Skeleton => s.skeleton.code()
         .Slider => s.slider.code()
+        .Space => s.space.code()
         .Spoiler => s.spoiler.code()
         .Spotlight => s.spotlight.code()
         .StepInput => s.step_input.code()
@@ -453,6 +480,7 @@ pub fn State.code(s: State) -> str {
         .Tree => s.tree.code()
         .TreeSelect => s.tree_select.code()
         .UnstyledButton => s.unstyled_button.code()
+        .VisuallyHidden => s.visually_hidden.code()
     }
 }
 
@@ -470,6 +498,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Accordion { msg } => raikou.playground.tell_panel(mut s.accordion, msg, mut cmds, { move msg => .Accordion { msg } })
         .ActionIcon { msg } => raikou.playground.tell_panel(mut s.action_icon, msg, mut cmds, { move msg => .ActionIcon { msg } })
         .ActionIconGroup { msg } => raikou.playground.tell_panel(mut s.action_icon_group, msg, mut cmds, { move msg => .ActionIconGroup { msg } })
+        .Affix { msg } => raikou.playground.tell_panel(mut s.affix, msg, mut cmds, { move msg => .Affix { msg } })
         .Alert { msg } => raikou.playground.tell_panel(mut s.alert, msg, mut cmds, { move msg => .Alert { msg } })
         .Anchor { msg } => raikou.playground.tell_panel(mut s.anchor, msg, mut cmds, { move msg => .Anchor { msg } })
         .AppShell { msg } => raikou.playground.tell_panel(mut s.app_shell, msg, mut cmds, { move msg => .AppShell { msg } })
@@ -484,6 +513,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Button { msg } => raikou.playground.tell_panel(mut s.button, msg, mut cmds, { move msg => .Button { msg } })
         .Card { msg } => raikou.playground.tell_panel(mut s.card, msg, mut cmds, { move msg => .Card { msg } })
         .Carousel { msg } => raikou.playground.tell_panel(mut s.carousel, msg, mut cmds, { move msg => .Carousel { msg } })
+        .Center { msg } => raikou.playground.tell_panel(mut s.center, msg, mut cmds, { move msg => .Center { msg } })
         .Checkbox { msg } => raikou.playground.tell_panel(mut s.checkbox, msg, mut cmds, { move msg => .Checkbox { msg } })
         .Chip { msg } => raikou.playground.tell_panel(mut s.chip, msg, mut cmds, { move msg => .Chip { msg } })
         .CloseButton { msg } => raikou.playground.tell_panel(mut s.close_button, msg, mut cmds, { move msg => .CloseButton { msg } })
@@ -498,6 +528,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Drawer { msg } => raikou.playground.tell_panel(mut s.drawer, msg, mut cmds, { move msg => .Drawer { msg } })
         .FileInput { msg } => raikou.playground.tell_panel(mut s.file_input, msg, mut cmds, { move msg => .FileInput { msg } })
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
+        .FloatingIndicator { msg } => raikou.playground.tell_panel(mut s.floating_indicator, msg, mut cmds, { move msg => .FloatingIndicator { msg } })
         .Grid { msg } => raikou.playground.tell_panel(mut s.grid, msg, mut cmds, { move msg => .Grid { msg } })
         .Group { msg } => raikou.playground.tell_panel(mut s.group, msg, mut cmds, { move msg => .Group { msg } })
         .Highlight { msg } => raikou.playground.tell_panel(mut s.highlight, msg, mut cmds, { move msg => .Highlight { msg } })
@@ -519,11 +550,13 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .NavigationProgress { msg } => raikou.playground.tell_panel(mut s.navigation_progress, msg, mut cmds, { move msg => .NavigationProgress { msg } })
         .NavLink { msg } => raikou.playground.tell_panel(mut s.nav_link, msg, mut cmds, { move msg => .NavLink { msg } })
         .Notification { msg } => raikou.playground.tell_panel(mut s.notification, msg, mut cmds, { move msg => .Notification { msg } })
+        .Overlay { msg } => raikou.playground.tell_panel(mut s.overlay, msg, mut cmds, { move msg => .Overlay { msg } })
         .Pagination { msg } => raikou.playground.tell_panel(mut s.pagination, msg, mut cmds, { move msg => .Pagination { msg } })
         .Paper { msg } => raikou.playground.tell_panel(mut s.paper, msg, mut cmds, { move msg => .Paper { msg } })
         .Pill { msg } => raikou.playground.tell_panel(mut s.pill, msg, mut cmds, { move msg => .Pill { msg } })
         .PinInput { msg } => raikou.playground.tell_panel(mut s.pin_input, msg, mut cmds, { move msg => .PinInput { msg } })
         .Popover { msg } => raikou.playground.tell_panel(mut s.popover, msg, mut cmds, { move msg => .Popover { msg } })
+        .Portal { msg } => raikou.playground.tell_panel(mut s.portal, msg, mut cmds, { move msg => .Portal { msg } })
         .ProgressBar { msg } => raikou.playground.tell_panel(mut s.progress_bar, msg, mut cmds, { move msg => .ProgressBar { msg } })
         .Radio { msg } => raikou.playground.tell_panel(mut s.radio, msg, mut cmds, { move msg => .Radio { msg } })
         .RangeSlider { msg } => raikou.playground.tell_panel(mut s.range_slider, msg, mut cmds, { move msg => .RangeSlider { msg } })
@@ -535,6 +568,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .SimpleGrid { msg } => raikou.playground.tell_panel(mut s.simple_grid, msg, mut cmds, { move msg => .SimpleGrid { msg } })
         .Skeleton { msg } => raikou.playground.tell_panel(mut s.skeleton, msg, mut cmds, { move msg => .Skeleton { msg } })
         .Slider { msg } => raikou.playground.tell_panel(mut s.slider, msg, mut cmds, { move msg => .Slider { msg } })
+        .Space { msg } => raikou.playground.tell_panel(mut s.space, msg, mut cmds, { move msg => .Space { msg } })
         .Spoiler { msg } => raikou.playground.tell_panel(mut s.spoiler, msg, mut cmds, { move msg => .Spoiler { msg } })
         .Spotlight { msg } => raikou.playground.tell_panel(mut s.spotlight, msg, mut cmds, { move msg => .Spotlight { msg } })
         .StepInput { msg } => raikou.playground.tell_panel(mut s.step_input, msg, mut cmds, { move msg => .StepInput { msg } })
@@ -552,5 +586,6 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Tree { msg } => raikou.playground.tell_panel(mut s.tree, msg, mut cmds, { move msg => .Tree { msg } })
         .TreeSelect { msg } => raikou.playground.tell_panel(mut s.tree_select, msg, mut cmds, { move msg => .TreeSelect { msg } })
         .UnstyledButton { msg } => raikou.playground.tell_panel(mut s.unstyled_button, msg, mut cmds, { move msg => .UnstyledButton { msg } })
+        .VisuallyHidden { msg } => raikou.playground.tell_panel(mut s.visually_hidden, msg, mut cmds, { move msg => .VisuallyHidden { msg } })
     }
 }

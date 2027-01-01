@@ -24,15 +24,15 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
-| 1. Primitives: layout, text and building blocks | 30 | 19 | 6 | 5 | 8 | 11 |
-| 2. Simple: buttons, indicators and basic inputs | 47 | 33 | 5 | 21 | 7 | 14 |
+| 1. Primitives: layout, text and building blocks | 30 | 25 | 8 | 9 | 8 | 5 |
+| 2. Simple: buttons, indicators and basic inputs | 47 | 34 | 5 | 22 | 7 | 13 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
-| 8. Other Mantine packages | 10 | 4 | 1 | 2 | 1 | 6 |
-| **Total** | **193** | **86** | **12** | **42** | **32** | **107** |
+| 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
+| **Total** | **193** | **94** | **14** | **47** | **33** | **99** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -51,16 +51,16 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Divider | Yes | Mostly: no dashed or dotted lines; label is text only |
 | Image | Yes | Partly: needs a size in points and a picture the app has uploaded; no fallback picture |
 | UnstyledButton | Yes | Yes |
-| Center | No | – |
-| Space | No | – |
+| Center | Yes | Yes |
+| Space | Yes | Yes |
 | AspectRatio | No | – |
 | BackgroundImage | No | – |
-| Overlay | No | – |
-| Portal | No | – |
+| Overlay | Yes | Mostly: blur is a strength from 0 to 1, on a Mac only; gradients run across or down |
+| Portal | Yes | Mostly: always over the whole window; no choice of target |
 | FocusTrap | No | – |
 | Transition | No | – |
-| VisuallyHidden | No | – |
-| FloatingIndicator | No | – |
+| VisuallyHidden | Yes | Mostly: takes one point of room; VoiceOver calls it a group |
+| FloatingIndicator | Yes | Mostly: drawn inside the chosen item; no messages when it starts or stops moving |
 | Typography | No | – |
 | Mark | Yes | Yes |
 | Highlight | Yes | Partly: needs its width in points to wrap; one colour for all words; accents and case can't be set |
@@ -119,7 +119,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | DataList | No | – |
 | Timeline | Yes | Mostly: line on the left only, always solid |
 | Spoiler | Yes | Mostly: doesn't slide open; needs the text's width in points |
-| Affix | No | – |
+| Affix | Yes | Mostly: has to be drawn after the page; no z-index, because later ones are on top |
 
 ## 3. Complex: composed inputs, overlays and navigation
 
@@ -269,8 +269,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 ## Notes on missing ones
 
-- **Center and Space** need no component of their own: Stack and Flex can centre, and gaps cover most spacing.
-- **Portal, FocusTrap and Overlay** have no public component, but raikou's Modal, Drawer and Popover already handle layering, dimming and keyboard focus themselves.
+- **PasswordInput, Transition and FocusTrap** are out of scope, and **AspectRatio and BackgroundImage** are waiting for Blood. The reasons are in the [main list](components/tbd.md).
 - **CodeHighlight:** the playground has its own code panel, but it isn't part of the widget library.
 
 ## Only in raikou

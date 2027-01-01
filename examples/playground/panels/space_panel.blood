@@ -1,0 +1,45 @@
+namespace playground.space_panel
+
+@derive(Copy)
+pub struct State {
+    pub height: raikou.core.ControlSize = .Md
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Height { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.label("Above").size(.Sm).build(mut v, "above", t)
+        let b = raikou.widgets.space()
+        b = b.height(s.height)
+        b.build(mut v, "gap")
+        raikou.widgets.label("Below").size(.Sm).build(mut v, "below", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "height", t, "Height", s.height) { value => Msg.Height { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Height { value } => s.height = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.label(\"Above\").size(.Sm).build(mut v, \"above\", t)")
+            .below("raikou.widgets.space()")
+            .variant(true, "height", raikou.playground.size_name(s.height))
+            .line(".build(mut v, \"gap\")")
+            .below("raikou.widgets.label(\"Below\").size(.Sm).build(mut v, \"below\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { height: .Xl } }
+}

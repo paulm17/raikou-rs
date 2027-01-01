@@ -1,0 +1,47 @@
+namespace playground.center_panel
+
+@derive(Copy)
+pub struct State {
+    pub inline: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Inline { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.center()
+        if s.inline { b = b.inline() }
+        b = b.height(.Fixed(120.0))
+        b.build(mut v, "center") { mut v =>
+            raikou.widgets.label("In the middle").size(.Sm).build(mut v, "words", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Inline", s.inline).on_change { on => .Inline { value: on } }.build(mut v, "inline", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Inline { value } => s.inline = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.center()")
+            .option(s.inline, "inline", "")
+            .line(".height(.Fixed(120.0))")
+            .line(".build(mut v, \"center\") { mut v =>")
+            .line("    raikou.widgets.label(\"In the middle\").size(.Sm).build(mut v, \"words\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { inline: true } }
+}

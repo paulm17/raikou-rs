@@ -1,0 +1,39 @@
+namespace playground.visually_hidden_panel
+
+@derive(Copy)
+pub struct State {
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Nothing
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.label("The next words are only for screen readers").size(.Sm).build(mut v, "words", t)
+        let b = raikou.widgets.visually_hidden("3 unread messages")
+        b.build(mut v, "unread")
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut _s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Nothing => {}
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.label(\"The next words are only for screen readers\").size(.Sm).build(mut v, \"words\", t)")
+            .below("raikou.widgets.visually_hidden(\"3 unread messages\")")
+            .line(".build(mut v, \"unread\")").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State {} }
+}

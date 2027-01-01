@@ -1,0 +1,23 @@
+/// Center: puts what is in it in the middle, both ways.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Center {
+    pub width: raikou.core.Length = .Fill
+    pub height: raikou.core.Length = .Hug
+}
+
+pub fn center() -> Center { Center {} }
+
+/// Only as wide as its content, to sit beside other things in a row.
+pub fn Center.inline(b: Center) -> Center { Center { width: .Hug, ..b } }
+
+pub fn Center.width(b: Center, width: raikou.core.Length) -> Center { Center { width, ..b } }
+
+/// Centring from top to bottom shows only when it is taller than its content.
+pub fn Center.height(b: Center, height: raikou.core.Length) -> Center { Center { height, ..b } }
+
+/// Several children sit side by side.
+pub fn Center.build<M>(b: Center, mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ()) {
+    v.row(key, ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), align: .Center, justify: .Center }, body)
+}

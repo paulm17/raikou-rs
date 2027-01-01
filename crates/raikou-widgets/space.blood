@@ -1,0 +1,19 @@
+/// Space: an empty gap between two things. For even gaps between many, use a Stack or Group.
+namespace raikou.widgets
+
+@derive(Copy)
+pub struct Space {
+    pub width: f32 = 0.0
+    pub height: f32 = 0.0
+}
+
+pub fn space() -> Space { Space {} }
+
+pub fn Space.width(b: Space, size: raikou.core.ControlSize) -> Space { Space { width: size.spacing(), ..b } }
+
+pub fn Space.height(b: Space, size: raikou.core.ControlSize) -> Space { Space { height: size.spacing(), ..b } }
+
+/// An exact width and height, in points.
+pub fn Space.points(b: Space, width: f32, height: f32) -> Space { Space { width, height, ..b } }
+
+pub fn Space.build<M>(b: Space, mut v: ui.View<M>, key: str) { v.spacer(key, .Fixed { pt: b.width }, .Fixed { pt: b.height }) }

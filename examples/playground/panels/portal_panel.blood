@@ -1,0 +1,47 @@
+namespace playground.portal_panel
+
+@derive(Copy)
+pub struct State {
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Nothing
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let root = v.open_stack("window", ui.Box { h: .Fixed(160.0) })
+        raikou.widgets.label("The page").build(mut v, "page", t)
+        let b = raikou.widgets.portal()
+        b.build(mut v, "portal") { mut v =>
+            raikou.widgets.badge("Over the page").build(mut v, "badge", t)
+        }
+        v.end(move root)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut _s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Nothing => {}
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("let root = v.open_stack(\"window\", ui.Box { h: .Fixed(160.0) })")
+            .below("raikou.widgets.label(\"The page\").build(mut v, \"page\", t)")
+            .below("raikou.widgets.portal()")
+            .line(".build(mut v, \"portal\") { mut v =>")
+            .line("    raikou.widgets.badge(\"Over the page\").build(mut v, \"badge\", t)")
+            .line("}")
+            .below("v.end(move root)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State {} }
+}

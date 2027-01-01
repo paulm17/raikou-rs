@@ -1,0 +1,13 @@
+/// VisuallyHidden: words that only a screen reader gets.
+namespace raikou.widgets
+
+pub struct VisuallyHidden { pub text: str }
+
+pub fn visually_hidden(text: str) -> VisuallyHidden { VisuallyHidden { text: text.clone() } }
+
+/// It takes one point, because `ui` hides anything smaller from screen readers. A Stack or Group
+/// also leaves its gap beside it.
+pub fn VisuallyHidden.build<M>(move b: VisuallyHidden, mut v: ui.View<M>, key: str) {
+    v.spacer(key, .Fixed { pt: 1.0 }, .Fixed { pt: 1.0 })
+    v.describe_label(b.text)
+}

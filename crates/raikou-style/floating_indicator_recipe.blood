@@ -1,0 +1,8 @@
+/// How a FloatingIndicator looks.
+namespace raikou.style
+
+/// `.None` for `hue` is the raised, neutral shape of a SegmentedControl.
+pub fn floating_indicator_recipe(t: Theme, hue: Option<Hue>, radius: Option<raikou.core.ControlSize>) -> ui.Style {
+    let r = match radius { .Some(size) => size.radius(), .None => t.radius }
+    ui.Style { radius: r, ..segmented_control_recipe(t, hue, radius).indicator }
+}
