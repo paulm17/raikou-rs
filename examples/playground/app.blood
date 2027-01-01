@@ -5,7 +5,7 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 
 @derive(Copy, Eq)
 pub enum Page {
-    Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Autocomplete, Avatar, Badge
+    Accordion, ActionIcon, ActionIconGroup, Alert, Anchor, AppShell, Autocomplete, Avatar, AvatarGroup, Badge
     Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Checkbox, Chip
     CloseButton, Code, Collapse, ColorPicker, Combobox, Container, ContextMenu, CopyButton, DateInput
     Drawer, FileInput, Flex, Grid, Group, Highlight, HoverCard, Image, Indicator
@@ -17,9 +17,9 @@ pub enum Page {
     TreeSelect, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 84] = [
+pub const PAGES: [(str, Page); 85] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
-    ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
+    ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("AvatarGroup", .AvatarGroup), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
     ("Carousel", .Carousel), ("Checkbox", .Checkbox), ("Chip", .Chip), ("CloseButton", .CloseButton), ("Code", .Code),
     ("Collapse", .Collapse), ("ColorPicker", .ColorPicker), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
@@ -52,6 +52,7 @@ pub enum Msg {
     AppShell { msg: playground.app_shell_panel.Msg }
     Autocomplete { msg: playground.autocomplete_panel.Msg }
     Avatar { msg: playground.avatar_panel.Msg }
+    AvatarGroup { msg: playground.avatar_group_panel.Msg }
     Badge { msg: playground.badge_panel.Msg }
     Blockquote { msg: playground.blockquote_panel.Msg }
     Box { msg: playground.box_panel.Msg }
@@ -146,6 +147,7 @@ pub struct State {
     pub app_shell: playground.app_shell_panel.State = playground.app_shell_panel.State {}
     pub autocomplete: playground.autocomplete_panel.State = playground.autocomplete_panel.State {}
     pub avatar: playground.avatar_panel.State = playground.avatar_panel.State {}
+    pub avatar_group: playground.avatar_group_panel.State = playground.avatar_group_panel.State {}
     pub badge: playground.badge_panel.State = playground.badge_panel.State {}
     pub blockquote: playground.blockquote_panel.State = playground.blockquote_panel.State {}
     pub box: playground.box_panel.State = playground.box_panel.State {}
@@ -283,6 +285,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .AppShell => show(s.app_shell, mut v, t, part, { move msg => .AppShell { msg } })
         .Autocomplete => show(s.autocomplete, mut v, t, part, { move msg => .Autocomplete { msg } })
         .Avatar => show(s.avatar, mut v, t, part, { move msg => .Avatar { msg } })
+        .AvatarGroup => show(s.avatar_group, mut v, t, part, { move msg => .AvatarGroup { msg } })
         .Badge => show(s.badge, mut v, t, part, { move msg => .Badge { msg } })
         .Blockquote => show(s.blockquote, mut v, t, part, { move msg => .Blockquote { msg } })
         .Box => show(s.box, mut v, t, part, { move msg => .Box { msg } })
@@ -373,6 +376,7 @@ pub fn State.code(s: State) -> str {
         .AppShell => s.app_shell.code()
         .Autocomplete => s.autocomplete.code()
         .Avatar => s.avatar.code()
+        .AvatarGroup => s.avatar_group.code()
         .Badge => s.badge.code()
         .Blockquote => s.blockquote.code()
         .Box => s.box.code()
@@ -471,6 +475,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .AppShell { msg } => raikou.playground.tell_panel(mut s.app_shell, msg, mut cmds, { move msg => .AppShell { msg } })
         .Autocomplete { msg } => raikou.playground.tell_panel(mut s.autocomplete, msg, mut cmds, { move msg => .Autocomplete { msg } })
         .Avatar { msg } => raikou.playground.tell_panel(mut s.avatar, msg, mut cmds, { move msg => .Avatar { msg } })
+        .AvatarGroup { msg } => raikou.playground.tell_panel(mut s.avatar_group, msg, mut cmds, { move msg => .AvatarGroup { msg } })
         .Badge { msg } => raikou.playground.tell_panel(mut s.badge, msg, mut cmds, { move msg => .Badge { msg } })
         .Blockquote { msg } => raikou.playground.tell_panel(mut s.blockquote, msg, mut cmds, { move msg => .Blockquote { msg } })
         .Box { msg } => raikou.playground.tell_panel(mut s.box, msg, mut cmds, { move msg => .Box { msg } })

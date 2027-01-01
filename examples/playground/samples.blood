@@ -15,6 +15,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.app_shell_panel", s.app_shell, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.autocomplete_panel", s.autocomplete, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.avatar_panel", s.avatar, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.avatar_group_panel", s.avatar_group, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.badge_panel", s.badge, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.blockquote_panel", s.blockquote, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.box_panel", s.box, raikou.playground.PanelKind { plain_messages: true }))

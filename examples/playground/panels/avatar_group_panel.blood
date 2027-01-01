@@ -1,0 +1,64 @@
+namespace playground.avatar_group_panel
+
+const NAMES: [str; 3] = ["Ada Lovelace", "Grace Hopper", "Alan Turing"]
+
+@derive(Copy)
+pub struct State {
+    pub overlap: raikou.core.ControlSize = .Sm
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Xl
+    pub more: bool = true
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Overlap { value: raikou.core.ControlSize }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    More { on: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let people: Vec<raikou.widgets.Avatar> = []
+        for name in NAMES { people.push(raikou.widgets.avatar(name).color_from_name().size(s.size).radius(s.radius)) }
+        raikou.widgets.avatar_group(people)
+            .overlap(s.overlap)
+            .more(if s.more { 5 } else { 0 })
+            .build(mut v, "people", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "overlap", t, "Overlap", s.overlap) { value => Msg.Overlap { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("More people", s.more).on_change { on => .More { on } }.build(mut v, "more", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Overlap { value } => s.overlap = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .More { on } => s.more = on
+        }
+    }
+
+    fn code(s: State) -> str {
+        let c = raikou.playground.code("let people: Vec<raikou.widgets.Avatar> = [")
+        for name in NAMES {
+            c = c.below("    raikou.widgets.avatar(${raikou.playground.quoted(name)}).color_from_name().size(.${raikou.playground.size_name(s.size)}).radius(.${raikou.playground.size_name(s.radius)})")
+        }
+        c.below("]")
+            .below("raikou.widgets.avatar_group(people)")
+            .variant(s.overlap != .Sm, "overlap", raikou.playground.size_name(s.overlap))
+            .option(s.more, "more", "5")
+            .line(".build(mut v, \"people\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { overlap: .Lg, size: .Lg, radius: .Md, more: false } }
+}

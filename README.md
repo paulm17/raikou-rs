@@ -28,7 +28,7 @@ To see the components together on one page, run `blood run gallery.main`.
 - **Finding your way:** Breadcrumbs, MenuBar, NavLink, Pagination, Spotlight, Stepper, Tabs
 - **Messages and progress:** Alert, LoadingIndicator, LoadingOverlay, NavigationProgress, Notification, ProgressBar, RingProgress, Skeleton
 - **Things that open:** Accordion, Collapse, ContextMenu, Drawer, HoverCard, Menu, Modal, Popover, Tooltip
-- **Showing things:** Avatar, Badge, Carousel, Icon, Image, Indicator, Lightbox, Pill, Table, ThemeIcon, Timeline, Tree
+- **Showing things:** Avatar, AvatarGroup, Badge, Carousel, Icon, Image, Indicator, Lightbox, Pill, Table, ThemeIcon, Timeline, Tree
 - **Small helpers:** Divider, InputLabel, ThemeScope, TitleBar, Trigger
 
 ## Learn more

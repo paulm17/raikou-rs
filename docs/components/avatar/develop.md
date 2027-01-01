@@ -18,12 +18,12 @@ None.
 
 ## Used by
 
-None.
+- [AvatarGroup](../avatar_group/develop.md): `Avatar`, `avatar`, `draw_avatar`, `initials`
 
 ## Looks and sums it calls
 
 - `crates/raikou-core/fit.blood`: `Fit`. Also used by image, lightbox
-- `crates/raikou-style/avatar_recipe.blood`: `avatar_recipe`, `avatar_size`, `hue_for_name`. Also used by theme_icon. Its functions are also called by the recipes of alert
+- `crates/raikou-style/avatar_recipe.blood`: `avatar_recipe`, `avatar_size`, `hue_for_name`. Also used by avatar_group, theme_icon. Its functions are also called by the recipes of alert
 - `crates/raikou-style/button_recipe.blood`: `Variant`. Also used by action_icon, alert, button, copy_button, nav_link, theme_icon. Its functions are also called by the recipes of action_icon, avatar, badge, chip, nav_link, pagination
 
 ## Watch out for
@@ -32,6 +32,7 @@ None.
 
 ## Inside the file
 
+- `draw_avatar`: Draws an avatar a little smaller than its size, so that an AvatarGroup can put an edge around it.
 - `initials`: The first letters of the first two words, or the first two letters of a single word, in capitals.
 
 ## After a change

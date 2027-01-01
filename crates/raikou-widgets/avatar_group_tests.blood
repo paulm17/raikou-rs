@@ -1,0 +1,75 @@
+namespace raikou.widgets.avatar_group_tests
+
+@derive(Copy, Eq)
+priv enum Msg { None }
+
+@derive(Copy)
+priv struct App {}
+
+impl ui.App<Msg> for App {
+    fn draw(_s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.avatar_group([
+                raikou.widgets.avatar("Ada Lovelace")
+                raikou.widgets.avatar("Grace Hopper")
+                raikou.widgets.avatar("")
+            ]).more(12).build(mut v, "people", t)
+            raikou.widgets.avatar_group([raikou.widgets.avatar("Ada Lovelace").size(.Lg), raikou.widgets.avatar("Alan Turing").size(.Lg)])
+                .overlap(.Lg).more(1).build(mut v, "large", t)
+            raikou.widgets.avatar_group([raikou.widgets.avatar("Ada Lovelace")]).build(mut v, "alone", t)
+            raikou.widgets.avatar_group([]).build(mut v, "nobody", t)
+        }
+    }
+    fn on(mut _s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+priv fn opened() -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 400.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(App {}, mut shell, ui.OutlineText {})
+    w
+}
+
+priv fn id(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split("/") { id = id.child(key) }
+    id
+}
+
+priv fn at(w: ui.Scene<Msg>, path: str) -> ui.Rect {
+    let .Some(r) = w.rect_of(id(path)) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+test "each avatar reaches over the one before" {
+    let w = opened()
+    let start = at(w, "people").x
+    for i in 0..4 { assert at(w, "people/$i").x == start + 26.0 * i.to_f32() }
+    // No wider than what it shows.
+    assert at(w, "people").w == 26.0 * 3.0 + 38.0
+    assert at(w, "people").h == 38.0
+    assert at(w, "large/1").x == at(w, "large/0").x + 56.0 - raikou.core.ControlSize.Lg.spacing()
+}
+
+test "an edge keeps each one apart from the next" {
+    let w = opened()
+    let outer = at(w, "people/1")
+    let inner = at(w, "people/1/avatar")
+    assert inner.x == outer.x + 2.0 && inner.y == outer.y + 2.0
+    assert inner.w == 34.0 && inner.h == 34.0
+}
+
+test "the rest are counted at the end, as large as the others" {
+    let w = opened()
+    assert w.a11y.speak(id("people/3/avatar/initials")).contains("12 more")
+    assert at(w, "large/2").w == 56.0
+    assert w.rect_of(id("alone/1")).is_none()
+    assert w.rect_of(id("nobody/0")).is_none()
+}
+
+test "a screen reader hears each person's name" {
+    let w = opened()
+    assert w.a11y.speak(id("people/0/avatar/initials")).contains("Ada Lovelace")
+    assert w.a11y.speak(id("people/1/avatar/initials")).contains("Grace Hopper")
+}

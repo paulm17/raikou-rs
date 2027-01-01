@@ -849,6 +849,17 @@ priv fn small_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
             raikou.widgets.avatar("").build(mut v, "unknown", t)
             raikou.widgets.avatar("").icon("star.fill").variant(.Outline).color(.Yellow).size(.Lg).build(mut v, "star", t)
         }
+        raikou.widgets.group().build(mut v, "avatar groups") { mut v =>
+            raikou.widgets.avatar_group([
+                raikou.widgets.avatar("Ada Lovelace").color_from_name()
+                raikou.widgets.avatar("Grace Hopper").color_from_name()
+                raikou.widgets.avatar("Alan Turing").color_from_name()
+            ]).more(5).build(mut v, "people", t)
+            raikou.widgets.avatar_group([
+                raikou.widgets.avatar("Ada Lovelace").variant(.Filled).color(.Grape).radius(.Md).size(.Lg)
+                raikou.widgets.avatar("").variant(.Outline).radius(.Md).size(.Lg)
+            ]).overlap(.Lg).more(120).build(mut v, "square", t)
+        }
         raikou.widgets.group().gap(.Xs).build(mut v, "badges") { mut v =>
             for i in 0..7 {
                 let (name, variant) = badges[i]

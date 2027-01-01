@@ -1,0 +1,46 @@
+/// AvatarGroup: Avatars in a row, each partly over the one before.
+namespace raikou.widgets
+
+/// The line around each avatar, in the page's colour, that keeps it apart from the next.
+const AVATAR_EDGE: f32 = 2.0
+
+pub struct AvatarGroup {
+    pub avatars: Vec<Avatar>
+    pub overlap: raikou.core.ControlSize = .Sm
+    /// How many people aren't shown.
+    pub more: u64 = 0
+}
+
+/// Give the avatars the same size and radius.
+pub fn avatar_group(move avatars: Vec<Avatar>) -> AvatarGroup { AvatarGroup { avatars: move avatars } }
+
+/// How far each avatar reaches over the one before: 10, 12, 16, 20 or 32 points.
+pub fn AvatarGroup.overlap(move b: AvatarGroup, size: raikou.core.ControlSize) -> AvatarGroup { AvatarGroup { overlap: size, ..b } }
+
+/// Ends the row with how many more people there are, such as "+5". Nothing for 0.
+pub fn AvatarGroup.more(move b: AvatarGroup, count: u64) -> AvatarGroup { AvatarGroup { more: count, ..b } }
+
+/// Each avatar's key is its index.
+pub fn AvatarGroup.build<M>(move b: AvatarGroup, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let AvatarGroup { avatars, overlap, more } = move b
+    let count = avatars.len()
+    let root = v.open_row(key, ui.Box { w: .Hug, h: .Hug })
+    for i in 0..count { draw_member(avatars[i], initials(avatars[i].name), i, overlap, mut v, t) }
+    if more > 0 {
+        let rest = avatar("$more more")
+        if count > 0 { rest = Avatar { size: avatars[count - 1].size, radius: avatars[count - 1].radius, variant: avatars[count - 1].variant, ..rest } }
+        draw_member(rest, "+$more", count, overlap, mut v, t)
+    }
+    v.end(move root)
+}
+
+priv fn draw_member<M>(a: Avatar, short: str, index: u64, overlap: raikou.core.ControlSize, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let side = raikou.style.avatar_size(a.size)
+    let radius = match a.radius { .Some(r) => std.num.min<f32>(r.radius(), side / 2.0), .None => side / 2.0 }
+    // Filled, so that the avatar below doesn't show through a transparent one.
+    let back = v.style(ui.Style { bg: .Some(t.bg), radius })
+    let slot = v.open_row("$index", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: back })
+    draw_avatar(a, short, side - AVATAR_EDGE * 2.0, mut v, "avatar", t)
+    v.end(move slot)
+    if index > 0 { v.margin_x(-overlap.spacing(), 0.0) }
+}

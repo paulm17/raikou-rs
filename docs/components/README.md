@@ -68,7 +68,8 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Anchor](anchor/README.md) | `anchor.blood` | Knitted | label, unstyled_button | breadcrumbs, spoiler |
 | [ThemeIcon](theme_icon/README.md) | `theme_icon.blood` | Knitted | icon |  |
 | [Badge](badge/README.md) | `badge.blood` | Knitted | icon | tabs |
-| [Avatar](avatar/README.md) | `avatar.blood` | Standalone |  |  |
+| [Avatar](avatar/README.md) | `avatar.blood` | Standalone |  | avatar_group |
+| [AvatarGroup](avatar_group/README.md) | `avatar_group.blood` | Knitted | avatar |  |
 | [LoadingIndicator](loading_indicator/README.md) | `loading_indicator.blood` | Standalone |  | action_icon, button, loading_overlay, notification, stepper |
 | [ProgressBar](progress_bar/README.md) | `progress_bar.blood` | Standalone |  | navigation_progress |
 | [LoadingOverlay](loading_overlay/README.md) | `loading_overlay.blood` | Knitted | loading_indicator |  |

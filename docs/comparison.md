@@ -79,7 +79,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Anchor | Yes | Mostly: one line only; screen readers call it a button |
 | ThemeIcon | Yes | Yes |
 | Badge | Yes | Yes |
-| Avatar | Yes | Mostly: no Avatar.Group |
+| Avatar | Yes | Mostly: the avatars in a group must be given together |
 | Loader | Yes, as `LoadingIndicator` | Partly: only the spinning arc; no bars or dots |
 | Progress | Yes, as `ProgressBar` | Partly: one plain bar; no sections, labels, stripes, animation, or vertical form |
 | LoadingOverlay | Yes | Mostly: dimming and indicator type can't be changed |

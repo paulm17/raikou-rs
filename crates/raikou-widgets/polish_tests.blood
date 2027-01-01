@@ -84,6 +84,7 @@ priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.theme_icon("bell").label("Alerts").build(mut v, "theme icon", t)
         raikou.widgets.avatar("Ada Lovelace").build(mut v, "avatar", t)
         raikou.widgets.avatar("Grace Hopper").color_from_name().variant(.Filled).build(mut v, "avatar2", t)
+        raikou.widgets.avatar_group([raikou.widgets.avatar("Ada Lovelace"), raikou.widgets.avatar("Grace Hopper")]).more(3).build(mut v, "avatars", t)
         raikou.widgets.card([raikou.widgets.card_section().border().padded(), raikou.widgets.card_content()]).border().width(.Fixed(100.0))
             .build(mut v, "card", t) { mut v, i => raikou.widgets.label("Part $i").build(mut v, "in", t) }
         raikou.widgets.carousel(3, 90.0, 60.0).indicators(true).build(mut v, t, raikou.widgets.slides("slides")) { move slide, mut v =>

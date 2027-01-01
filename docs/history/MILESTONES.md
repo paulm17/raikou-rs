@@ -561,6 +561,22 @@ Commit `Upgrade to Blood 0.0.30`
 - Blood is pinned to 0.0.30, up from 0.0.29. Its `ui` packages are the same; only the compiler and packages raikou doesn't use changed. No code of ours changed.
 - On a Mac, building now needs Apple Clang 17 or newer, or Clang 18 or newer.
 
+## Using Blood 0.0.29, and AvatarGroup
+
+Six commits, from `Name icon buttons with describe_label` to `Add AvatarGroup`
+
+**Changed**
+- Icon buttons give screen readers their names with `v.describe_label`, not with tiny invisible text.
+- Links and buttons show a hand, as in Mantine, unless they are disabled. Tabs, NavLink and other clickable rows don't.
+- A Textarea can send its text when Enter is pressed, with `on_enter`.
+- A Blockquote's icon hangs over its left edge, so apps must leave 20 points free there. This mostly ends the issue "A Blockquote with an icon" above.
+- AvatarGroup is new. Its `more` is ours: in Mantine you add an Avatar that says "+5".
+- The `unwired_export` lint rule is back on and finds nothing. What `blood lint --dead` finds is in the [main list](../components/tbd.md).
+
+**Checked**
+- Tests cover each change. The gallery was rendered before and after: only what was meant to change did, and what is below it moved down.
+- Not tried in a real window or with VoiceOver, nor was `on_enter` with an input method such as Japanese.
+
 ## Checking a milestone
 
 ```sh

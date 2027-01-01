@@ -1,8 +1,8 @@
 # Avatar
 
-A person's picture, or their initials, or an icon when neither is known.
+A person's picture, or their initials, or an icon when neither is known. An [AvatarGroup](../avatar_group/README.md) overlaps several.
 
-**Source:** `crates/raikou-widgets/avatar.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/avatar.blood` · **Standalone:** uses no other widget files, used by 1
 
 ## Example
 
