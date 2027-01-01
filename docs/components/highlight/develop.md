@@ -14,29 +14,26 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-None.
+- [text_lines](../_shared/text_lines.md): `TextPlan`, `TextRun`, `count_run_lines`, `draw_runs`
 
 ## Used by
 
-- [Indicator](../indicator/develop.md): `whole_text`
 - [Spoiler](../spoiler/develop.md): `Highlight.count_lines`, `highlight`
 
 ## Looks and sums it calls
 
-- `crates/raikou-core/highlight.blood`: `Span`, `find_words`, `mark_pieces`, `split_words`, `wrap_words`
+- `crates/raikou-core/highlight.blood`: `WordSearch`, `find_words`
 - `crates/raikou-style/label_recipe.blood`: `TextShape`, `TextTone`, `label_recipe`. Also used by anchor, icon, label, title. Its functions are also called by the recipes of anchor, icon, title
 - `crates/raikou-style/mark_recipe.blood`: `mark_recipe`. Also used by mark
 
 ## Watch out for
 
-- What is drawn is in pieces, so `whole_text` gives screen readers the text once. Indicator uses it too.
-- Pieces are measured from the start of the line, so that the letters stand as they would in one piece.
-- Finding words and breaking lines is done in `crates/raikou-core/highlight.blood`, which has its own tests.
+- It turns the text into runs, and [text_lines](../_shared/text_lines.md) breaks them into lines and draws them.
+- Finding words is done in `crates/raikou-core/highlight.blood`, which has its own tests.
 
 ## Inside the file
 
 - `Highlight.count_lines`: How many lines the text makes in its width.
-- `whole_text`: Text for screen readers alone, where what is drawn is in pieces. It is too small and faint to see, and takes no room in a stack.
 
 ## After a change
 

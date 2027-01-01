@@ -1,15 +1,16 @@
 namespace playground.list_panel
 
 @derive(Copy, Eq)
-pub enum Marker { Dots, Numbers, Icons }
+pub enum Marker { Dots, Numbers, Countdown, Icons }
 
-const MARKERS: [(str, Marker); 3] = [("Dots", .Dots), ("Numbers", .Numbers), ("Icons", .Icons)]
+const MARKERS: [(str, Marker); 4] = [("Dots", .Dots), ("Numbers", .Numbers), ("Countdown", .Countdown), ("Icons", .Icons)]
 
 @derive(Copy)
 pub struct State {
     pub marker: Marker = .Dots
     pub size: raikou.core.ControlSize = .Md
     pub gap: Option<raikou.core.ControlSize> = .None
+    pub padded: bool = false
 }
 
 @derive(Copy, Eq)
@@ -17,6 +18,7 @@ pub enum Msg {
     Marker { value: Marker, id: ui.Id }
     Size { value: raikou.core.ControlSize }
     Gap { on: bool }
+    Padded { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -32,9 +34,11 @@ impl raikou.playground.Panel<Msg> for State {
         match s.marker {
             .Dots => {}
             .Numbers => b = b.ordered()
+            .Countdown => b = b.ordered().reversed()
             .Icons => b = b.icon("checkmark.circle.fill").color(.Teal)
         }
         if s.gap is .Some(gap) { b = b.gap(gap) }
+        if s.padded { b = b.padded() }
         b.build(mut v, "list", t)
     }
 
@@ -42,6 +46,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.choice_control(mut v, "marker", t, "Markers", MARKERS, s.marker) { value, id => Msg.Marker { value, id } }
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.widgets.switch<Msg>("Space between items", s.gap.is_some()).on_change { on => .Gap { on } }.build(mut v, "gap", t)
+        raikou.widgets.switch<Msg>("Padded", s.padded).on_change { on => .Padded { value: on } }.build(mut v, "padded", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -54,6 +59,7 @@ impl raikou.playground.Panel<Msg> for State {
             }
             .Size { value } => s.size = value
             .Gap { on } => s.gap = if on { .Some(.Sm) } else { .None }
+            .Padded { value } => s.padded = value
         }
     }
 
@@ -66,14 +72,16 @@ impl raikou.playground.Panel<Msg> for State {
             .line("raikou.widgets.list_item(\"Run it\")")
             .below("]").below("raikou.widgets.list(move steps)")
             .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
-            .option(s.marker == .Numbers, "ordered", "")
+            .option(s.marker == .Numbers || s.marker == .Countdown, "ordered", "")
+            .option(s.marker == .Countdown, "reversed", "")
             .words(s.marker == .Icons, "icon", "checkmark.circle.fill")
             .variant(s.marker == .Icons, "color", "Teal")
             .variant(s.gap.is_some(), "gap", "Sm")
+            .option(s.padded, "padded", "")
         c.line(".build(mut v, \"list\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { marker: .Icons, size: .Lg, gap: .Some(.Sm) } }
+    fn changed(_s: State) -> State { State { marker: .Icons, size: .Lg, gap: .Some(.Sm), padded: true } }
 }

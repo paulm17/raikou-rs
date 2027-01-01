@@ -1,0 +1,70 @@
+namespace playground.divider_panel
+
+const LINES: [(str, raikou.widgets.LineStyle); 3] = [("Solid", .Solid), ("Dashed", .Dashed), ("Dotted", .Dotted)]
+const POSITIONS: [(str, raikou.widgets.LabelPosition); 3] = [("Left", .Left), ("Center", .Center), ("Right", .Right)]
+
+@derive(Copy)
+pub struct State {
+    pub line: raikou.widgets.LineStyle = .Solid
+    pub size: raikou.core.ControlSize = .Xs
+    pub color: raikou.style.Hue = .Blue
+    pub label_position: raikou.widgets.LabelPosition = .Center
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Line { value: raikou.widgets.LineStyle, id: ui.Id }
+    Size { value: raikou.core.ControlSize }
+    Color { value: raikou.style.Hue }
+    LabelPosition { value: raikou.widgets.LabelPosition, id: ui.Id }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.divider()
+        b = b.line(s.line)
+        b = b.size(s.size)
+        b = b.color(s.color)
+        b = b.label_position(s.label_position)
+        b = b.label("Account")
+        b.build(mut v, "line", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "line", t, "Line", LINES, s.line) { value, id => Msg.Line { value, id } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.color_control(mut v, "color", t, s.color) { value => Msg.Color { value } }
+        raikou.playground.choice_control(mut v, "label_position", t, "Label position", POSITIONS, s.label_position) { value, id => Msg.LabelPosition { value, id } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Line { value, id } => {
+                s.line = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Size { value } => s.size = value
+            .Color { value } => s.color = value
+            .LabelPosition { value, id } => {
+                s.label_position = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.divider()")
+            .variant(true, "line", raikou.playground.name_of(LINES, s.line))
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .variant(true, "color", raikou.playground.hue_name(s.color))
+            .variant(true, "label_position", raikou.playground.name_of(POSITIONS, s.label_position))
+            .line(".label(\"Account\")")
+            .line(".build(mut v, \"line\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { line: .Dotted, size: .Xl, color: .Red, label_position: .Left } }
+}

@@ -11,6 +11,8 @@ pub struct Image {
     pub radius: f32 = 0.0
     /// What a screen reader says. Empty means the picture is decoration and is skipped.
     pub label: str = ""
+    /// Drawn while `id` is `ui.ImageId.none()`, and its size.
+    pub fallback: Option<(ui.ImageId, ui.Size)> = .None
 }
 
 /// `picture` is the uploaded picture's size. Without `width` or `height` it draws at that size.
@@ -31,9 +33,18 @@ pub fn Image.radius(move b: Image, size: raikou.core.ControlSize) -> Image {
 
 pub fn Image.label(move b: Image, label: str) -> Image { Image { label: label.clone(), ..b } }
 
+/// The picture to draw while there is none, which is when the image's own id is `ui.ImageId.none()`.
+/// `picture` is its size.
+pub fn Image.fallback(move b: Image, id: ui.ImageId, picture: ui.Size) -> Image { Image { fallback: .Some((id, picture)), ..b } }
+
+/// The picture that is drawn, and its size.
+priv fn Image.shown(b: Image) -> (ui.ImageId, ui.Size) {
+    if b.id.is_none() && b.fallback is .Some(other) { other } else { (b.id, b.picture) }
+}
+
 /// The space the image takes up.
 pub fn Image.area(b: Image) -> ui.Size {
-    let p = b.picture
+    let (_, p) = b.shown()
     let known = p.w > 0.0 && p.h > 0.0
     match (b.width, b.height) {
         (.Some(w), .Some(h)) => ui.Size { w, h }
@@ -45,12 +56,13 @@ pub fn Image.area(b: Image) -> ui.Size {
 
 pub fn Image.build<M>(move b: Image, mut v: ui.View<M>, key: str) {
     let area = b.area()
-    let drawn = b.fit.size(b.picture, area)
+    let (id, picture) = b.shown()
+    let drawn = b.fit.size(picture, area)
     let st = v.style(ui.Style { radius: b.radius, clip_children: true })
     v.col(key, ui.Box {
         w: .Fixed(area.w), h: .Fixed(area.h), align: .Center, justify: .Center, style: st
     }) { mut v =>
-        v.image("picture", drawn, b.id)
+        v.image("picture", drawn, id)
         if b.label.is_empty() { v.decorative() } else { v.describe_image(b.label) }
     }
 }

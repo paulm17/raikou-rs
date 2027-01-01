@@ -1,4 +1,6 @@
 /// Label: a run of text. It wraps when its container is narrower than one line.
+///
+/// Text in several styles, or in a gradient, needs its `width` to wrap. Without it, it is one line.
 namespace raikou.widgets
 
 pub struct Label {
@@ -10,9 +12,17 @@ pub struct Label {
     pub capitals: bool = false
     /// Most lines to show. 0 means all of them.
     pub lines: u64 = 0
+    /// Parts with looks of their own, in place of `text`.
+    pub runs: Vec<TextRun> = []
+    pub gradient: Option<(raikou.style.Hue, raikou.style.Hue)> = .None
+    /// In points. 0 is as wide as its parent lets it be.
+    pub width: f32 = 0.0
 }
 
 pub fn label(text: str) -> Label { Label { text: text.clone() } }
+
+/// Text in several styles, such as `[text_run("Press "), text_run("Enter").weight(.Bold)]`.
+pub fn label_runs(move runs: Vec<TextRun>) -> Label { Label { text: "", runs: move runs } }
 
 /// Draws the text in one of the theme's colours. Replaces `muted`.
 pub fn Label.color(move b: Label, hue: raikou.style.Hue) -> Label {
@@ -50,26 +60,25 @@ pub fn Label.align(move b: Label, align: ui.TextAlign) -> Label {
 /// Keeps the text on one line, ending in "…" where it doesn't fit. Screen readers hear all of it.
 pub fn Label.truncate(move b: Label) -> Label { Label { lines: 1, ..b } }
 
-/// Shows at most this many lines. With 2 or more the rest is cut off without "…", which `ui` adds
+/// Shows at most this many lines. Two or more end in "…" only with a `width`, because `ui` adds it
 /// only to a single line. Screen readers hear all of it.
 pub fn Label.max_lines(move b: Label, lines: u64) -> Label { Label { lines, ..b } }
 
+/// Goes from one colour to the other, from left to right. Replaces `color` and `muted`.
+pub fn Label.gradient(move b: Label, from: raikou.style.Hue, to: raikou.style.Hue) -> Label { Label { gradient: .Some((from, to)), ..b } }
+
+/// Wraps the text to this many points.
+pub fn Label.width(move b: Label, pt: f32) -> Label { Label { width: pt, ..b } }
+
 pub fn Label.build<M>(move b: Label, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let look = raikou.style.label_recipe(t, b.tone, b.size, b.shape)
-    let words = if b.capitals { std.text.upper(b.text) } else { b.text.clone() }
-    let width: ui.Sizing = if b.shape.align == .Left { .Hug } else { .Fill }
-    if b.lines < 2 {
-        let height: ui.Sizing = if b.lines == 1 { .Fixed { pt: b.size.font_size() * b.size.line_height() } } else { .Hug }
-        let st = v.style(look)
-        v.text_box(key, words, width, height, st)
+    let line = b.size.font_size() * b.size.line_height()
+    let Label { text, runs, capitals, lines, gradient, width, shape, .. } = move b
+    if runs.is_empty() && gradient.is_none() && width <= 0.0 {
+        draw_plain(mut v, key, if capitals { std.text.upper(text) } else { move text }, look, line, lines, shape.align, false)
         return
     }
-    // The space above and below stays outside the part that is cut off, or the next line would show in it.
-    let clip = v.style(ui.Style { clip_children: true })
-    let st = v.style(ui.Style { pad: ui.Insets.unset(), ..look })
-    let outer = v.open_col(key, ui.Box { w: width, pad: look.pad })
-    let window = v.open_col("lines", ui.Box { w: width, max_h: raikou.style.text_height(b.size, b.lines), style: clip })
-    v.text_box("text", words, width, .Hug, st)
-    v.end(move window)
-    v.end(move outer)
+    if runs.is_empty() { runs.push(TextRun { text: move text, gradient }) }
+    if capitals { for run in mut runs { run.text = std.text.upper(run.text) } }
+    draw_runs(mut v, key, t, runs, TextPlan { look, line, width, align: shape.align, lines })
 }

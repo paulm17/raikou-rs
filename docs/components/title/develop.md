@@ -14,7 +14,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-None.
+- [text_lines](../_shared/text_lines.md): `TextPlan`, `TextRun`, `draw_plain`, `draw_runs`
 
 ## Used by
 

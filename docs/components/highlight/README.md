@@ -4,7 +4,7 @@ Text with some of its words marked, such as the results of a search.
 
 `ui` doesn't say where it breaks lines, so this breaks them itself and must be told its width. Without `width` the text is one line, cut off where it doesn't fit.
 
-**Source:** `crates/raikou-widgets/highlight.blood` · **Standalone:** uses no other widget files, used by 2
+**Source:** `crates/raikou-widgets/highlight.blood` · **Knitted:** uses 1 other widget file, used by 1
 
 ## Example
 
@@ -24,10 +24,13 @@ raikou.widgets.highlight("The theme is there to be themed: change the colours, a
 
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
+| `word` | `word: str, hue: Hue` | none | Marks this word too, in a colour of its own. |
 | `color` | `hue: Hue` | `.Yellow` | The colour of the marks. |
 | `size` | `size: ControlSize` | `.Md` | The size. |
 | `muted` | nothing | `.Body` | Draws the text itself quieter than body text. |
 | `whole_words` | nothing | off | Marks "the" but not the start of "there". |
+| `match_case` | nothing | off | "the" doesn't mark "The". |
+| `match_accents` | nothing | off | "cafe" doesn't mark "café". |
 | `width` | `pt: f32` | one line | Wraps the text to this many points. |
 
 ## Drawing it

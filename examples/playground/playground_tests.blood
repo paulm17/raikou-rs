@@ -146,6 +146,8 @@ priv fn unseen(setting: str) -> bool {
     if setting.starts_with("RingProgress:") && setting.contains(", selected") { return true }
     if setting.starts_with("SemiCircleProgress:") && (setting.contains(", selected") || setting.contains("From right")) { return true }
     if setting.starts_with("Burger: Line") || (setting.starts_with("Burger:") && setting.contains(", selected")) { return true }
+    // A canvas again, and a picture that no test has uploaded.
+    if setting.starts_with("Image: Missing") { return true }
     // Another symbol in the same place.
     if setting.starts_with("Rating: Hearts") { return true }
     // The starting variant has no corners to round.

@@ -9,7 +9,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 - Tests: `crates/raikou-widgets/primitives_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
 - Tests of its look and sums: `crates/raikou-style/surface_recipe_tests.blood`
 - Gallery: `examples/gallery/gallery.blood`
-- Playground: no page of its own
+- Playground: `examples/playground/panels/divider_panel.blood`
 
 ## Uses
 
@@ -27,8 +27,10 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Watch out for
 
 - A vertical divider shows no label.
+- A dashed line is drawn 4000 points long and cut off, because `ui` doesn't say how long it is. It starts in a box of one point, or everything around it would be as long.
 
 ## After a change
 
 - Run `blood check`, `blood test`, `blood lint`, `scripts/check_layers.sh` and `scripts/check_docs.sh`.
+- If its playground page's code changed, run `blood run playground.write_samples.main`.
 - Update this folder and its row in the [map](../README.md).

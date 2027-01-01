@@ -34,8 +34,8 @@ test "a divider is faint unless given a colour" {
 
 test "titles and icons take their colour from the theme" {
     let t = raikou.style.Theme.dark()
-    assert raikou.style.title_recipe(t, .Muted, .H2).color == .Some(t.text_muted)
-    assert raikou.style.title_recipe(t, .Body, .H2).font.size_pt == 26.0
+    assert raikou.style.title_recipe(t, .Muted, .H2, .None, .Left).color == .Some(t.text_muted)
+    assert raikou.style.title_recipe(t, .Body, .H2, .None, .Left).font.size_pt == 26.0
     assert raikou.style.icon_recipe(t, .Colored { hue: .Green }).color == .Some(t.tones(.Green).text)
 }
 

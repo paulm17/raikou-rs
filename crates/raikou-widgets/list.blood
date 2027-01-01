@@ -4,6 +4,8 @@ namespace raikou.widgets
 
 pub struct ListItem {
     pub text: str
+    /// Parts with looks of their own, in place of `text`.
+    pub runs: Vec<TextRun> = []
     /// Replaces the list's own marker.
     pub symbol: str = ""
     pub hue: Option<raikou.style.Hue> = .None
@@ -12,6 +14,9 @@ pub struct ListItem {
 }
 
 pub fn list_item(text: str) -> ListItem { ListItem { text: text.clone() } }
+
+/// An item in several styles. To wrap, it needs the `width` of its list.
+pub fn list_item_runs(move runs: Vec<TextRun>) -> ListItem { ListItem { text: "", runs: move runs } }
 
 /// An SF Symbol in place of the list's marker.
 pub fn ListItem.icon(move b: ListItem, symbol: str) -> ListItem { ListItem { symbol: symbol.clone(), ..b } }
@@ -31,6 +36,11 @@ pub struct List {
     pub size: raikou.core.ControlSize = .Md
     /// Points between items.
     pub gap: f32 = 0.0
+    /// In points, for items in several styles. 0 draws each of those on one line.
+    pub width: f32 = 0.0
+    pub reversed: bool = false
+    pub padded: bool = false
+    pub centered: bool = false
 }
 
 pub fn list(move items: Vec<ListItem>) -> List { List { items: move items } }
@@ -52,16 +62,31 @@ pub fn List.size(move b: List, size: raikou.core.ControlSize) -> List { List { s
 /// Space between items. Starts at none.
 pub fn List.gap(move b: List, size: raikou.core.ControlSize) -> List { List { gap: size.spacing(), ..b } }
 
+/// How wide the list is, in points. Items in several styles need it to wrap.
+pub fn List.width(move b: List, pt: f32) -> List { List { width: pt, ..b } }
+
+/// Counts down. The last item then has the number given to `start`.
+pub fn List.reversed(move b: List) -> List { List { reversed: true, ..b } }
+
+/// More space on the left.
+pub fn List.padded(move b: List) -> List { List { padded: true, ..b } }
+
+/// Puts each marker halfway down its item, instead of level with its first line.
+pub fn List.centered(move b: List) -> List { List { centered: true, ..b } }
+
 pub fn List.build<M>(move b: List, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let numbers = b.numbers()
     let line = b.size.font_size() * b.size.line_height()
     let root = v.open_col(key, ui.Box { gap: b.gap })
     for i in 0..b.items.len() {
         let item = b.items[i]
-        let row = v.open_row("$i", ui.Box { gap: raikou.core.ControlSize.Xs.spacing(), pad: ui.Insets { left: item.depth.to_f32() * raikou.core.ControlSize.Lg.spacing() * 1.5 } })
+        let gap = raikou.core.ControlSize.Xs.spacing()
+        let left = item.depth.to_f32() * raikou.core.ControlSize.Lg.spacing() * 1.5 + if b.padded { raikou.core.ControlSize.Md.spacing() } else { 0.0 }
+        let row = v.open_row("$i", ui.Box { gap, pad: ui.Insets { left }, align: if b.centered { .Center } else { .Start } })
         let symbol = if item.symbol.is_empty() { b.symbol } else { item.symbol }
+        let marked = if symbol.is_empty() { line } else { b.size.icon_size() }
         // As tall as the first line, so that the marker is level with it.
-        let marker = v.open_row("marker", ui.Box { w: if symbol.is_empty() { .Fixed(line) } else { .Hug }, h: .Fixed(line), align: .Center, justify: .End })
+        let marker = v.open_row("marker", ui.Box { w: .Fixed(marked), h: .Fixed(line), align: .Center, justify: .End })
         if !symbol.is_empty() {
             let mark = icon(symbol).points(b.size.icon_size())
             let hue = item.hue ?? (b.hue ?? .Primary)
@@ -78,7 +103,9 @@ pub fn List.build<M>(move b: List, mut v: ui.View<M>, key: str, t: raikou.style.
         }
         v.end(move marker)
         let words = v.open_col("words", ui.Box {})
-        label(item.text).size(b.size).build(mut v, "text", t)
+        let words_width = if b.width > 0.0 { std.num.max<f32>(b.width - left - marked - gap, 1.0) } else { 0.0 }
+        if item.runs.is_empty() { label(item.text).size(b.size).build(mut v, "text", t) }
+        else { label_runs(item.runs.clone()).size(b.size).width(words_width).build(mut v, "text", t) }
         v.end(move words)
         v.end(move row)
     }
@@ -95,6 +122,12 @@ fn List.numbers(b: List) -> Vec<u64> {
         while next.len() <= depth { next.push(if next.is_empty() { b.start } else { 1 }) }
         out.push(next[depth])
         next[depth] += 1
+    }
+    if b.reversed {
+        // Only the outermost list counts down.
+        let count: u64 = 0
+        for item in b.items { if item.depth == 0 { count += 1 } }
+        for i in 0..out.len() { if b.items[i].depth == 0 { out[i] = b.start + b.start + count - 1 - out[i] } }
     }
     out
 }

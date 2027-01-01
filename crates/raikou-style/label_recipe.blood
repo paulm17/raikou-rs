@@ -24,6 +24,13 @@ pub struct TextShape {
     pub align: ui.TextAlign = .Left
 }
 
+/// Part of a text that has `base` as its look. What is `.None` stays as it is there.
+pub fn run_recipe(t: Theme, base: ui.Style, tone: Option<TextTone>, weight: Option<TextWeight>, mono: bool, mark: Option<Hue>) -> ui.Style {
+    let face = if mono { ui.FACE_MONO } else if weight is .Some(w) { w.face() } else { base.font.face }
+    let color: Option<ui.Color> = if mark is .Some(hue) { .Some(mark_recipe(t, hue).1) } else if tone is .Some(own) { .Some(tone_color(t, own)) } else { base.color }
+    ui.Style { color, font: ui.Font { face, explicit_face: true, ..base.font }, pad: ui.Insets.unset(), text_align: .None, ..base }
+}
+
 pub fn label_recipe(t: Theme, tone: TextTone, size: raikou.core.ControlSize, shape: TextShape) -> ui.Style {
     let face = if shape.mono { ui.FACE_MONO } else { shape.weight.face() }
     let plain = text_style(tone_color(t, tone), size.font_size(), size.line_height(), face)
@@ -45,6 +52,9 @@ pub fn text_height(size: raikou.core.ControlSize, lines: u64) -> f32 {
     let more = if lines > 1 { lines - 1 } else { 0 }
     size.font_size() * (NATURAL_LINE + size.line_height() * more.to_f32())
 }
+
+/// Height of one line of text at a font size, without padding.
+pub fn natural_height(size_pt: f32) -> f32 { size_pt * NATURAL_LINE }
 
 pub fn tone_color(t: Theme, tone: TextTone) -> ui.Color {
     match tone {

@@ -2,7 +2,7 @@
 
 A piece of code, in letters of one width. Inside a line, or as a block of several lines.
 
-**Source:** `crates/raikou-widgets/code.blood` · **Standalone:** uses no other widget files, used by 1
+**Source:** `crates/raikou-widgets/code.blood` · **Knitted:** uses 1 other widget file, used by 1
 
 ## Example
 
@@ -27,6 +27,7 @@ raikou.widgets.code("let name = \"Ada\"\nlet born = 1815")
 ## Drawing it
 
 - `build(mut v: ui.View<M>, key: str, t: Theme)`
+- `build_scrolling(mut v: ui.View<M>, key: str, t: Theme, moved: f32, on_scroll: |f32| -> M)`: A block whose long lines go on past its edge. Scrolling sideways over it, or pressing the arrow keys after a click, sends how far to move the text. The app keeps that and passes it as `moved`, which starts at 0.
 
 ## Screen readers
 

@@ -9,6 +9,8 @@ pub const PICTURE_H: u64 = 48
 
 @derive(Eq)
 pub enum Msg {
+    /// The long line of code was scrolled.
+    MoveCode { far: f32 }
     /// Something in one of the newer inputs changed.
     More { change: MoreMsg }
     /// Something in the sample form changed.
@@ -93,6 +95,7 @@ pub fn Form.ready(f: Form) -> bool {
 pub enum Answer { Waiting, Confirmed, Cancelled }
 
 pub struct State {
+    pub code_moved: f32 = 0.0
     /// What floats over the light page, and over the dark one.
     pub light: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("light floats")
     pub dark: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("dark floats")
@@ -204,6 +207,7 @@ priv fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.w
 
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
+        .MoveCode { far } => s.code_moved = far
         .Float { dark, change } => if dark { s.dark.apply(change, mut cmds) } else { s.light.apply(change, mut cmds) }
         .ShowTab { index, id } => {
             s.tab = index
@@ -356,6 +360,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 placing_section(mut v, t)
                 raikou.widgets.divider().label("Margins, equal widths, reversed and moved").build(mut v, "d1j", t)
                 moving_section(mut v, t)
+                raikou.widgets.divider().label("Mixed styles, gradients and dashed lines").build(mut v, "d1k", t)
+                words_section(s, mut v, t)
                 raikou.widgets.divider().label("ColorSwatch, NumberFormatter, SemiCircleProgress and Stat").build(mut v, "d1f", t)
                 value_section(mut v, t)
                 raikou.widgets.divider().label("Persona, DataList and EmptyState").build(mut v, "d1g", t)

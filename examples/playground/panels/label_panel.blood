@@ -14,6 +14,8 @@ pub struct State {
     pub mono: bool = false
     /// 0 shows them all.
     pub lines: f32 = 0.0
+    pub width: f32 = 0.0
+    pub gradient: bool = false
     pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("label floats")
 }
 
@@ -28,6 +30,8 @@ pub enum Msg {
     Capitals { on: bool }
     Mono { on: bool }
     Lines { value: f32 }
+    Width { value: f32 }
+    Gradient { value: bool }
     Float { change: raikou.widgets.OverlayChange<Msg> }
 }
 
@@ -43,6 +47,8 @@ impl raikou.playground.Panel<Msg> for State {
         if s.muted { b = b.muted() }
         if s.capitals { b = b.capitals() }
         if s.mono { b = b.mono() }
+        b = b.width(s.width)
+        if s.gradient { b = b.gradient(.Blue, .Grape) }
         b.build(mut v, "label", t)
     }
 
@@ -56,6 +62,8 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.number_control(mut v, "lines", t, "Max lines", s.lines, raikou.playground.Range { min: 0.0, max: 4.0 }) { value => Msg.Lines { value } }
         raikou.widgets.switch<Msg>("Capitals", s.capitals).on_change { on => .Capitals { on } }.build(mut v, "capitals", t)
         raikou.widgets.switch<Msg>("Monospace", s.mono).on_change { on => .Mono { on } }.build(mut v, "mono", t)
+        raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 0.0, max: 400.0, step: 50.0 }) { value => Msg.Width { value } }
+        raikou.widgets.switch<Msg>("Gradient", s.gradient).on_change { on => .Gradient { value: on } }.build(mut v, "gradient", t)
     }
 
     fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
@@ -80,6 +88,8 @@ impl raikou.playground.Panel<Msg> for State {
             .Capitals { on } => s.capitals = on
             .Mono { on } => s.mono = on
             .Lines { value } => s.lines = value
+            .Width { value } => s.width = value
+            .Gradient { value } => s.gradient = value
             .Float { change } => s.floats.apply(change, mut cmds)
         }
     }
@@ -95,10 +105,12 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.lines > 1.0, "max_lines", "${s.lines.to_u64()}")
             .option(s.capitals, "capitals", "")
             .option(s.mono, "mono", "")
+            .option(true, "width", "${raikou.playground.number(s.width)}")
+            .option(s.gradient, "gradient", ".Blue, .Grape")
             .line(".build(mut v, \"label\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fill }
 
-    fn changed(_s: State) -> State { State { text: "Something else", size: .Lg, hue: .Some(.Teal), weight: .Bold, align: .Right, capitals: true, lines: 1.0 } }
+    fn changed(_s: State) -> State { State { text: "Something else", size: .Lg, hue: .Some(.Teal), weight: .Bold, align: .Right, capitals: true, lines: 1.0, width: 200.0, gradient: true } }
 }

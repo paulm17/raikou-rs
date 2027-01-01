@@ -13,7 +13,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-None.
+- [text_lines](../_shared/text_lines.md): `whole_text`
 
 ## Used by
 
@@ -27,6 +27,7 @@ None.
 
 - `ui` paints no background behind text, so the box around it has the fill.
 - JsonInput shows its tidied JSON with a Code block.
+- `build_scrolling` paints its lines, because `ui` can't move a box sideways. The app keeps how far they are moved.
 
 ## After a change
 

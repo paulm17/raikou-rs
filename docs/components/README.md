@@ -26,6 +26,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
    - Panel over a dimmed window: [dialog](_shared/dialog.md)
    - Long scrolling list: [list_state](_shared/list_state.md)
    - Slides: [slide_track](_shared/slide_track.md)
+   - Text in several styles: [text_lines](_shared/text_lines.md)
 4. Give it a folder here with `README.md`, `develop.md` and `tbd.md`, and a row below.
 5. Update "Used by" on the pages of everything it uses, and run `scripts/check_docs.sh`.
 
@@ -45,17 +46,17 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [SimpleGrid](simple_grid/README.md) | `simple_grid.blood` | Standalone |  |  |
 | [Grid](grid/README.md) | `grid.blood` | Knitted | group |  |
 | [Paper](paper/README.md) | `paper.blood` | Standalone |  |  |
-| [Label](label/README.md) | `label.blood` | Standalone |  | anchor, blockquote, data_list, dialog, divider, dropzone, fieldset, list, mark, number_formatter, typography |
-| [Title](title/README.md) | `title.blood` | Standalone |  | typography |
+| [Label](label/README.md) | `label.blood` | Knitted | text_lines | anchor, blockquote, data_list, dialog, divider, dropzone, fieldset, list, mark, number_formatter, typography |
+| [Title](title/README.md) | `title.blood` | Knitted | text_lines | typography |
 | [Divider](divider/README.md) | `divider.blood` | Knitted | label | data_list, typography |
 | [Image](image/README.md) | `image.blood` | Standalone |  | typography |
 | [UnstyledButton](unstyled_button/README.md) | `unstyled_button.blood` | Standalone |  | anchor |
 | [Mark](mark/README.md) | `mark.blood` | Knitted | label |  |
-| [Highlight](highlight/README.md) | `highlight.blood` | Standalone |  | indicator, spoiler |
-| [Code](code/README.md) | `code.blood` | Standalone |  | typography |
+| [Highlight](highlight/README.md) | `highlight.blood` | Knitted | text_lines | spoiler |
+| [Code](code/README.md) | `code.blood` | Knitted | text_lines | typography |
 | [Kbd](kbd/README.md) | `kbd.blood` | Standalone |  |  |
 | [Blockquote](blockquote/README.md) | `blockquote.blood` | Knitted | icon, label | typography |
-| [List](list/README.md) | `list.blood` | Knitted | icon, label | typography |
+| [List](list/README.md) | `list.blood` | Knitted | icon, label, text_lines | typography |
 | [Center](center/README.md) | `center.blood` | Standalone |  |  |
 | [Space](space/README.md) | `space.blood` | Standalone |  |  |
 | [VisuallyHidden](visually_hidden/README.md) | `visually_hidden.blood` | Standalone |  |  |
@@ -99,7 +100,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Pill](pill/README.md) | `pill.blood` | Knitted | icon, overlay_list | multi_select, tags_input |
 | [CopyButton](copy_button/README.md) | `copy_button.blood` | Knitted | action_icon, button |  |
 | [Burger](burger/README.md) | `burger.blood` | Knitted | accordion |  |
-| [Indicator](indicator/README.md) | `indicator.blood` | Knitted | highlight |  |
+| [Indicator](indicator/README.md) | `indicator.blood` | Knitted | text_lines |  |
 | [RingProgress](ring_progress/README.md) | `ring_progress.blood` | Standalone |  |  |
 | [Rating](rating/README.md) | `rating.blood` | Knitted | icon |  |
 | [Breadcrumbs](breadcrumbs/README.md) | `breadcrumbs.blood` | Knitted | anchor, icon |  |
@@ -198,3 +199,4 @@ These aren't components, but the components are knitted together through them.
 | [overlay_layers](_shared/overlay_layers.md) | `overlay_layers.blood` | Knitted | overlay_list, overlays | dialog, hover_card, overlay_list, overlays, popover, spotlight |
 | [overlay_list](_shared/overlay_list.md) | `overlay_list.blood` | Knitted | icon, overlay_layers, overlays, tree_select | autocomplete, file_input, overlay_layers, pill, select, sortable, spotlight, tree, tree_select |
 | [slide_track](_shared/slide_track.md) | `slide_track.blood` | Standalone |  | carousel, lightbox |
+| [text_lines](_shared/text_lines.md) | `text_lines.blood` | Standalone |  | code, highlight, indicator, label, list, title |

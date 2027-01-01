@@ -123,3 +123,26 @@ fn moving_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.simple_grid().cols(4).gap(.Lg).row_gap(.Xs).build_each(mut v, "cells", 6) { mut v, i => spot(mut v, t, "$i", "${i + 1}") }
     raikou.widgets.grid([raikou.widgets.grid_cell(4).offset(2), raikou.widgets.grid_cell(4), raikou.widgets.grid_cell(4).order(-1), raikou.widgets.grid_cell_auto(), raikou.widgets.grid_cell(3)]).gap(.Xs).build(mut v, "grid") { mut v, i => spot(mut v, t, "in", "Cell ${i + 1}") }
 }
+
+fn words_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.title("From one colour to the other").level(.H2).gradient(.Blue, .Grape).build(mut v, "title", t)
+    raikou.widgets.title_runs([raikou.widgets.text_run("A heading with a "), raikou.widgets.text_run("bright").gradient(.Orange, .Red), raikou.widgets.text_run(" word")]).level(.H4).align(.Center).width(500.0).build(mut v, "part", t)
+    raikou.widgets.label_runs([
+        raikou.widgets.text_run("One text can be "), raikou.widgets.text_run("bold").weight(.Bold), raikou.widgets.text_run(", "), raikou.widgets.text_run("coloured").color(.Red),
+        raikou.widgets.text_run(", "), raikou.widgets.text_run("underlined").underline(), raikou.widgets.text_run(", "), raikou.widgets.text_run("struck out").strike(),
+        raikou.widgets.text_run(", "), raikou.widgets.text_run("marked").mark(.Yellow), raikou.widgets.text_run(" or "), raikou.widgets.text_run("code()").mono(), raikou.widgets.text_run(", and it still wraps where the line ends."),
+    ]).width(420.0).build(mut v, "runs", t)
+    raikou.widgets.label("A gradient over a text of several lines goes from the left edge of the text to the right edge, on every line of it.").gradient(.Teal, .Blue).width(420.0).build(mut v, "long", t)
+    raikou.widgets.label("A text that is cut off after two lines ends in three dots once it knows its width, and the last word is shortened to have room for them.").size(.Sm).width(300.0).max_lines(2).build(mut v, "short", t)
+    raikou.widgets.highlight("A café, a cafe and a cake, each in its own colour", ["cafe"]).word("cake", .Lime).build(mut v, "found", t)
+    raikou.widgets.list([raikou.widgets.list_item("Counts down"), raikou.widgets.list_item_runs([raikou.widgets.text_run("And has a "), raikou.widgets.text_run("bold").weight(.Bold), raikou.widgets.text_run(" word, in an item long enough to wrap onto a second line")])]).ordered().reversed().width(300.0).build(mut v, "list", t)
+    raikou.widgets.divider().line(.Dashed).build(mut v, "dashed", t)
+    raikou.widgets.divider().line(.Dotted).size(.Md).color(.Blue).build(mut v, "dotted", t)
+    raikou.widgets.divider().line(.Dashed).build_around(mut v, "around", t) { mut v => raikou.widgets.icon("star.fill").color(.Yellow).build(mut v, "star", t) }
+    raikou.widgets.group().build(mut v, "upright") { mut v =>
+        raikou.widgets.label("Left").build(mut v, "left", t)
+        raikou.widgets.divider().vertical().line(.Dashed).size(.Sm).build(mut v, "line", t)
+        raikou.widgets.label("Right").build(mut v, "right", t)
+    }
+    raikou.widgets.code("let message = \"This line is longer than the block is wide, so it goes on past the edge until it is scrolled\"\nlet next = 2").build_scrolling(mut v, "code", t, s.code_moved) { far => .MoveCode { far } }
+}

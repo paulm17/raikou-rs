@@ -13,7 +13,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-- [Highlight](../highlight/develop.md): `whole_text`
+- [text_lines](../_shared/text_lines.md): `whole_text`
 
 ## Used by
 

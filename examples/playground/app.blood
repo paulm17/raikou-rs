@@ -8,7 +8,7 @@ pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Affix, Alert, Anchor, AppShell, Autocomplete, Avatar, AvatarGroup, Badge
     Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Center, Checkbox, Chip
     CloseButton, Code, Collapse, ColorPicker, ColorSwatch, Combobox, Container, ContextMenu, CopyButton, DataList, DateInput
-    DownloadTrigger, Drawer, EmptyState, Fieldset, FileButton, FileInput, Flex, FloatingIndicator, Grid, Group, Highlight, HoverCard, Image, Indicator
+    Divider, DownloadTrigger, Drawer, EmptyState, Fieldset, FileButton, FileInput, Flex, FloatingIndicator, Grid, Group, Highlight, HoverCard, Image, Indicator
     JsonInput, Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput
     Menu, Modal, MultiSelect, NativeSelect, NavigationProgress, NavLink, Notification, NumberFormatter, Overlay, Pagination, Paper, Persona, Pill
     PinInput, Popover, Portal, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
@@ -17,13 +17,13 @@ pub enum Page {
     TreeSelect, Typography, UnstyledButton, VisuallyHidden
 }
 
-pub const PAGES: [(str, Page); 105] = [
+pub const PAGES: [(str, Page); 106] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Affix", .Affix), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("AvatarGroup", .AvatarGroup), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
     ("Carousel", .Carousel), ("Center", .Center), ("Checkbox", .Checkbox), ("Chip", .Chip), ("CloseButton", .CloseButton), ("Code", .Code),
     ("Collapse", .Collapse), ("ColorPicker", .ColorPicker), ("ColorSwatch", .ColorSwatch), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
-    ("CopyButton", .CopyButton), ("DataList", .DataList), ("DateInput", .DateInput), ("DownloadTrigger", .DownloadTrigger), ("Drawer", .Drawer), ("EmptyState", .EmptyState), ("Fieldset", .Fieldset), ("FileButton", .FileButton), ("FileInput", .FileInput), ("Flex", .Flex),
+    ("CopyButton", .CopyButton), ("DataList", .DataList), ("DateInput", .DateInput), ("Divider", .Divider), ("DownloadTrigger", .DownloadTrigger), ("Drawer", .Drawer), ("EmptyState", .EmptyState), ("Fieldset", .Fieldset), ("FileButton", .FileButton), ("FileInput", .FileInput), ("Flex", .Flex),
     ("FloatingIndicator", .FloatingIndicator), ("Grid", .Grid), ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image),
     ("Indicator", .Indicator), ("JsonInput", .JsonInput), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox),
     ("List", .List), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput),
@@ -76,6 +76,7 @@ pub enum Msg {
     CopyButton { msg: playground.copy_button_panel.Msg }
     DataList { msg: playground.data_list_panel.Msg }
     DateInput { msg: playground.date_input_panel.Msg }
+    Divider { msg: playground.divider_panel.Msg }
     DownloadTrigger { msg: playground.download_trigger_panel.Msg }
     Drawer { msg: playground.drawer_panel.Msg }
     EmptyState { msg: playground.empty_state_panel.Msg }
@@ -191,6 +192,7 @@ pub struct State {
     pub copy_button: playground.copy_button_panel.State = playground.copy_button_panel.State {}
     pub data_list: playground.data_list_panel.State = playground.data_list_panel.State {}
     pub date_input: playground.date_input_panel.State = playground.date_input_panel.State {}
+    pub divider: playground.divider_panel.State = playground.divider_panel.State {}
     pub download_trigger: playground.download_trigger_panel.State = playground.download_trigger_panel.State {}
     pub drawer: playground.drawer_panel.State = playground.drawer_panel.State {}
     pub empty_state: playground.empty_state_panel.State = playground.empty_state_panel.State {}
@@ -349,6 +351,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .CopyButton => show(s.copy_button, mut v, t, part, { move msg => .CopyButton { msg } })
         .DataList => show(s.data_list, mut v, t, part, { move msg => .DataList { msg } })
         .DateInput => show(s.date_input, mut v, t, part, { move msg => .DateInput { msg } })
+        .Divider => show(s.divider, mut v, t, part, { move msg => .Divider { msg } })
         .DownloadTrigger => show(s.download_trigger, mut v, t, part, { move msg => .DownloadTrigger { msg } })
         .Drawer => show(s.drawer, mut v, t, part, { move msg => .Drawer { msg } })
         .EmptyState => show(s.empty_state, mut v, t, part, { move msg => .EmptyState { msg } })
@@ -460,6 +463,7 @@ pub fn State.code(s: State) -> str {
         .CopyButton => s.copy_button.code()
         .DataList => s.data_list.code()
         .DateInput => s.date_input.code()
+        .Divider => s.divider.code()
         .DownloadTrigger => s.download_trigger.code()
         .Drawer => s.drawer.code()
         .EmptyState => s.empty_state.code()
@@ -579,6 +583,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .CopyButton { msg } => raikou.playground.tell_panel(mut s.copy_button, msg, mut cmds, { move msg => .CopyButton { msg } })
         .DataList { msg } => raikou.playground.tell_panel(mut s.data_list, msg, mut cmds, { move msg => .DataList { msg } })
         .DateInput { msg } => raikou.playground.tell_panel(mut s.date_input, msg, mut cmds, { move msg => .DateInput { msg } })
+        .Divider { msg } => raikou.playground.tell_panel(mut s.divider, msg, mut cmds, { move msg => .Divider { msg } })
         .DownloadTrigger { msg } => raikou.playground.tell_panel(mut s.download_trigger, msg, mut cmds, { move msg => .DownloadTrigger { msg } })
         .Drawer { msg } => raikou.playground.tell_panel(mut s.drawer, msg, mut cmds, { move msg => .Drawer { msg } })
         .EmptyState { msg } => raikou.playground.tell_panel(mut s.empty_state, msg, mut cmds, { move msg => .EmptyState { msg } })

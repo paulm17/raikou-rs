@@ -1,12 +1,16 @@
 namespace playground.title_panel
 
 const LEVELS: [(str, raikou.core.Heading); 6] = [("H1", .H1), ("H2", .H2), ("H3", .H3), ("H4", .H4), ("H5", .H5), ("H6", .H6)]
+const ALIGNS: [(str, ui.TextAlign); 3] = [("Left", .Left), ("Center", .Center), ("Right", .Right)]
 
 pub struct State {
     pub level: raikou.core.Heading = .H1
     pub text: str = "A clear heading"
     pub hue: Option<raikou.style.Hue> = .None
     pub muted: bool = false
+    pub points: f32 = 0.0
+    pub align: ui.TextAlign = .Left
+    pub gradient: bool = false
     pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("title floats")
 }
 
@@ -16,6 +20,9 @@ pub enum Msg {
     SetText { text: str }
     Color { value: Option<raikou.style.Hue> }
     Muted { on: bool }
+    Points { value: f32 }
+    Align { value: ui.TextAlign, id: ui.Id }
+    Gradient { value: bool }
     Float { change: raikou.widgets.OverlayChange<Msg> }
 }
 
@@ -29,6 +36,9 @@ impl raikou.playground.Panel<Msg> for State {
             .level(s.level)
         if s.hue is .Some(hue) { b = b.color(hue) }
         if s.muted { b = b.muted() }
+        if s.points != 0.0 { b = b.points(s.points) }
+        b = b.align(s.align)
+        if s.gradient { b = b.gradient(.Blue, .Grape) }
         b.build(mut v, "title", t)
     }
 
@@ -37,6 +47,9 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.widgets.text_input<Msg>("Text", s.text).build(mut v, "text", t) { move text => .SetText { text } }
         raikou.playground.optional_color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
         raikou.widgets.switch<Msg>("Muted", s.muted).on_change { on => .Muted { on } }.build(mut v, "muted", t)
+        raikou.playground.number_control(mut v, "points", t, "Font size (0 is the level's)", s.points, raikou.playground.Range { min: 0.0, max: 60.0, step: 4.0 }) { value => Msg.Points { value } }
+        raikou.playground.choice_control(mut v, "align", t, "Align", ALIGNS, s.align) { value, id => Msg.Align { value, id } }
+        raikou.widgets.switch<Msg>("Gradient", s.gradient).on_change { on => .Gradient { value: on } }.build(mut v, "gradient", t)
     }
 
     fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
@@ -53,6 +66,12 @@ impl raikou.playground.Panel<Msg> for State {
                 s.muted = on
                 if on { s.hue = .None }
             }
+            .Points { value } => s.points = value
+            .Align { value, id } => {
+                s.align = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Gradient { value } => s.gradient = value
             .Float { change } => s.floats.apply(change, mut cmds)
         }
     }
@@ -62,10 +81,13 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.level != .H1, "level", raikou.playground.name_of(LEVELS, s.level))
             .variant(s.hue.is_some(), "color", raikou.playground.hue_name(s.hue ?? .Blue))
             .option(s.muted, "muted", "")
+            .option(s.points != 0.0, "points", "${raikou.playground.number(s.points)}")
+            .variant(true, "align", raikou.playground.name_of(ALIGNS, s.align))
+            .option(s.gradient, "gradient", ".Blue, .Grape")
             .line(".build(mut v, \"title\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { level: .H3, text: "Something else", hue: .Some(.Teal) } }
+    fn changed(_s: State) -> State { State { level: .H3, text: "Something else", hue: .Some(.Teal), points: 20.0, align: .Center, gradient: true } }
 }

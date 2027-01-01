@@ -1,0 +1,156 @@
+namespace raikou.widgets.text_lines_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Scrolled { to: f32 } }
+
+@derive(Copy)
+priv struct App { moved: f32 = 0.0 }
+
+priv const LONG: str = "A text that goes on for long enough to need three or four lines of its own"
+
+priv fn mixed() -> Vec<raikou.widgets.TextRun> {
+    [raikou.widgets.text_run("One "), raikou.widgets.text_run("bold").weight(.Bold), raikou.widgets.text_run(" and "), raikou.widgets.text_run("red").color(.Red), raikou.widgets.text_run(" word in a longer line")]
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            raikou.widgets.label_runs(mixed()).build(mut v, "one line", t)
+            raikou.widgets.label_runs(mixed()).width(120.0).build(mut v, "wrapped", t)
+            raikou.widgets.label(LONG).width(150.0).max_lines(2).build(mut v, "short", t)
+            raikou.widgets.label(LONG).width(150.0).align(.Right).build(mut v, "right", t)
+            raikou.widgets.title("Heading").size(.H6).build(mut v, "small", t)
+            raikou.widgets.title("Heading").points(40.0).build(mut v, "large", t)
+            raikou.widgets.title("Heading").gradient(.Blue, .Red).build(mut v, "blend", t)
+            raikou.widgets.list([raikou.widgets.list_item("a"), raikou.widgets.list_item("b").depth(1), raikou.widgets.list_item_runs(mixed())]).width(150.0).ordered().reversed().start(5).build(mut v, "list", t)
+            raikou.widgets.group().build(mut v, "row") { mut v =>
+                raikou.widgets.label("x").build(mut v, "x", t)
+                raikou.widgets.divider().vertical().line(.Dashed).build(mut v, "line", t)
+            }
+            raikou.widgets.divider().line(.Dotted).size(.Md).build(mut v, "dots", t)
+            raikou.widgets.divider().build_around(mut v, "around", t) { mut v => v.spacer("mine", .Fixed(20.0), .Fixed(20.0)) }
+            raikou.widgets.image(ui.ImageId.none(), ui.Size { w: 50.0, h: 50.0 }).fallback(ui.ImageId.none(), ui.Size { w: 80.0, h: 40.0 }).build(mut v, "image")
+            raikou.widgets.code("short\n$LONG $LONG").build_scrolling(mut v, "code", t, s.moved) { to => .Scrolled { to } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Scrolled { to } => s.moved = to } }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 900.0)
+    for _ in 0..2 {
+        let shell = ui.FakeShell {}
+        w.invalidate()
+        let _ = w.step(app, mut shell, ui.OutlineText {})
+    }
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect { w.rect_of(id) ?? ui.Rect.zero() }
+
+priv fn lines(w: ui.Scene<Msg>, key: str) -> u64 {
+    let n: u64 = 0
+    while w.rect_of(id(key).child("lines").child("$n")) is .Some(_) { n += 1 }
+    n
+}
+
+test "runs follow one another and wrap where the width ends" {
+    let w = opened(App {})
+    assert lines(w, "one line") == 1
+    let line = id("one line").child("lines").child("0")
+    let (first, second) = (rect(w, line.child("0")), rect(w, line.child("1")))
+    assert (first.x + first.w - second.x).abs() < 0.6
+    assert lines(w, "wrapped") > 1
+    for i in 0..lines(w, "wrapped") { assert rect(w, id("wrapped").child("lines").child("$i")).w <= 120.5 }
+}
+
+test "screen readers hear runs as one text, and a gradient heading as a heading" {
+    let w = opened(App {})
+    assert w.a11y.speak(id("wrapped").child("whole")).contains("One bold and red word in a longer line")
+    assert w.a11y.speak(id("blend").child("whole")).contains("heading")
+    assert w.a11y.speak(id("short").child("whole")).contains(LONG)
+}
+
+test "a text cut off after two lines ends in dots that fit" {
+    let w = opened(App {})
+    assert lines(w, "short") == 2
+    let last = id("short").child("lines").child("1")
+    let dots = rect(w, last.child("more"))
+    assert dots.w > 0.0 && dots.x + dots.w <= rect(w, id("short")).x + 150.5
+    assert w.rect_of(id("right").child("lines").child("0").child("more")) is .None
+}
+
+test "lines can sit at the right edge" {
+    let w = opened(App {})
+    let box = rect(w, id("right"))
+    for i in 0..lines(w, "right") {
+        let piece = rect(w, id("right").child("lines").child("$i").child("0"))
+        assert (piece.x + piece.w - box.x - box.w).abs() < 0.6
+    }
+}
+
+test "a title's size is separate from its level" {
+    let w = opened(App {})
+    assert (rect(w, id("small")).h - 21.0).abs() < 1.0
+    assert rect(w, id("large")).h > 50.0
+}
+
+test "a list counts down to its start, and its runs wrap" {
+    let w = opened(App {})
+    assert w.a11y.speak(id("list").child("0").child("marker").child("number")).contains("6.")
+    assert w.a11y.speak(id("list").child("1").child("marker").child("number")).contains("1.")
+    assert w.a11y.speak(id("list").child("2").child("marker").child("number")).contains("5.")
+    assert rect(w, id("list").child("2")).h > rect(w, id("list").child("0")).h * 1.5
+}
+
+test "a dashed line doesn't stretch what it is in" {
+    let w = opened(App {})
+    assert rect(w, id("row")).h < 40.0
+    assert rect(w, id("row").child("line")).h == rect(w, id("row")).h
+    assert rect(w, id("dots")).h == 3.0 && rect(w, id("dots")).w == 400.0
+    assert rect(w, id("around").child("before")).w == rect(w, id("around").child("after")).w
+}
+
+test "a fallback picture sets the size when there is no other" {
+    assert rect(opened(App {}), id("image")).w == 80.0
+}
+
+test "a block of code scrolls sideways as far as its longest line" {
+    let app = App {}
+    let w = opened(app)
+    let r = rect(w, id("code"))
+    w.input(mut app, .Wheel { x: r.x + 20.0, y: r.y + 10.0, dx: 30.0, dy: 0.0 })
+    assert app.moved == 30.0
+    w.input(mut app, .Wheel { x: r.x + 20.0, y: r.y + 10.0, dx: -90.0, dy: 0.0 })
+    assert app.moved == 0.0
+    w.input(mut app, .Wheel { x: r.x + 20.0, y: r.y + 10.0, dx: 100000.0, dy: 0.0 })
+    assert app.moved > 100.0 && app.moved < 5000.0
+}
+
+@derive(Copy)
+priv struct Painted {}
+
+impl ui.App<Msg> for Painted {
+    fn draw(_s: Painted, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box {}) { mut v =>
+            let before = v.decl.paints.len()
+            raikou.widgets.label_runs([raikou.widgets.text_run("a").underline(), raikou.widgets.text_run("b").strike(), raikou.widgets.text_run("c")]).build(mut v, "lines", t)
+            assert v.decl.paints.len() == before + 2
+            let letters = v.decl.paint_texts.len()
+            raikou.widgets.label("Blend").gradient(.Blue, .Red).build(mut v, "letters", t)
+            assert v.decl.paint_texts.len() == letters + 5
+        }
+    }
+    fn on(mut _s: Painted, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+test "underlines, strikes and every letter of a gradient are painted" {
+    let w = ui.Scene.open<Msg>(64, 400.0, 300.0)
+    let shell = ui.FakeShell {}
+    let _ = w.step(Painted {}, mut shell, ui.OutlineText {})
+    assert w.rect_of(id("letters")) is .Some(_)
+}

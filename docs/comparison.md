@@ -24,7 +24,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
-| 1. Primitives: layout, text and building blocks | 30 | 26 | 8 | 13 | 5 | 4 |
+| 1. Primitives: layout, text and building blocks | 30 | 26 | 10 | 15 | 1 | 4 |
 | 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 9 | 30 | 7 | 1 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
@@ -32,7 +32,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
-| **Total** | **193** | **107** | **18** | **59** | **30** | **86** |
+| **Total** | **193** | **107** | **20** | **61** | **26** | **86** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -46,10 +46,10 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | SimpleGrid | Yes | Mostly: a least column width needs the width there is; no parent-width breakpoints |
 | Grid | Yes | Mostly: no cells as wide as their content; no parent-width breakpoints |
 | Paper | Yes | Yes |
-| Text | Yes, as `Label` | Partly: no gradient, mixed styles in one text, or selecting; "…" only on one line |
-| Title | Yes | Partly: no alignment, line limit, or size separate from its level |
-| Divider | Yes | Mostly: no dashed or dotted lines; label is text only |
-| Image | Yes | Partly: needs a size in points and a picture the app has uploaded; no fallback picture |
+| Text | Yes, as `Label` | Mostly: mixed styles and gradients need a width to wrap; no italic, and no selecting |
+| Title | Yes | Mostly: a gradient or mixed styles need its width to wrap |
+| Divider | Yes | Yes |
+| Image | Yes | Mostly: needs a size in points and a picture the app has uploaded |
 | UnstyledButton | Yes | Yes |
 | Center | Yes | Yes |
 | Space | Yes | Yes |
@@ -63,11 +63,11 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | FloatingIndicator | Yes | Mostly: drawn inside the chosen item; no messages when it starts or stops moving |
 | Typography | Yes | Partly: takes parts instead of HTML; no bold words, links or tables inside text |
 | Mark | Yes | Yes |
-| Highlight | Yes | Partly: needs its width in points to wrap; one colour for all words; accents and case can't be set |
-| Code | Yes | Mostly: long lines wrap instead of scrolling |
+| Highlight | Yes | Mostly: needs its width in points to wrap |
+| Code | Yes | Mostly: no scrollbar for long lines |
 | Kbd | Yes | Yes |
 | Blockquote | Yes | Mostly: the icon's circle takes up room above the quote instead of hanging outside |
-| List | Yes | Mostly: items are plain text in one style |
+| List | Yes | Yes |
 
 ## 2. Simple: buttons, indicators and basic inputs
 

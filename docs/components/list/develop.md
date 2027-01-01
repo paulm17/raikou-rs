@@ -12,7 +12,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Uses
 
 - [Icon](../icon/develop.md): `icon`
-- [Label](../label/develop.md): `label`
+- [Label](../label/develop.md): `label`, `label_runs`
+- [text_lines](../_shared/text_lines.md): `TextRun`
 
 ## Used by
 

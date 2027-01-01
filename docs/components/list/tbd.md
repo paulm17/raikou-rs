@@ -2,6 +2,10 @@
 
 What the marks mean, and what applies to every component, is in the [main list](../tbd.md).
 
+## Blocked by Blood
+
+- Items with runs must be told the list's width to wrap.
+
 ## Ignored
 
-- An item is plain text in one style. Mixed styles were left out of M14.
+- Of the kinds of marker in CSS there are dots, numbers and icons, not letters or Roman numerals.

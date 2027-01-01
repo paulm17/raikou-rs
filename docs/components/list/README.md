@@ -2,7 +2,7 @@
 
 Lines of text with a dot, a number or an icon before each one. For rows that can be picked use Table or Tree.
 
-**Source:** `crates/raikou-widgets/list.blood` · **Knitted:** uses 2 other widget files, used by 1
+**Source:** `crates/raikou-widgets/list.blood` · **Knitted:** uses 3 other widget files, used by 1
 
 ## Example
 
@@ -24,6 +24,9 @@ raikou.widgets.list(move steps)
 
 - `list_item(text: str) -> ListItem`
 - `list(move items: Vec<ListItem>) -> List`
+- `list_item_runs(move runs: Vec<TextRun>) -> ListItem`: An item in several styles. To wrap, it needs the `width` of its list.
+
+Parts with styles of their own are made with [`text_run`](../_shared/text_lines.md#what-apps-can-call).
 
 ## Options of ListItem
 
@@ -43,6 +46,10 @@ raikou.widgets.list(move steps)
 | `color` | `hue: Hue` | none | The colour of the icons. |
 | `size` | `size: ControlSize` | `.Md` | The size. |
 | `gap` | `size: ControlSize` | none | Space between items. Starts at none. |
+| `width` | `pt: f32` | none | How wide the list is, in points. Items in several styles need it to wrap. |
+| `reversed` | nothing | off | Counts down. The last item then has the number given to `start`. |
+| `padded` | nothing | off | More space on the left. |
+| `centered` | nothing | off | Puts each marker halfway down its item, instead of level with its first line. |
 
 ## Drawing it
 

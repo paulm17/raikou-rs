@@ -34,6 +34,7 @@ raikou.widgets.image(s.picture, ui.Size { w: 480.0, h: 240.0 })
 | `fit` | `fit: Fit` | `.Cover` | Matters only when both `width` and `height` are set. |
 | `radius` | `size: ControlSize` | `0.0` | Rounding of the corners. |
 | `label` | `label: str` | none | What a screen reader says. Empty means the picture is decoration and is skipped. |
+| `fallback` | `id: ui.ImageId, picture: ui.Size` | none | The picture to draw while there is none, which is when the image's own id is `ui.ImageId.none()`. `picture` is its size. |
 | `area` | nothing | – | The space the image takes up. |
 
 ## Drawing it

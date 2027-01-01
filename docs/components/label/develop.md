@@ -13,7 +13,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-None.
+- [text_lines](../_shared/text_lines.md): `TextPlan`, `TextRun`, `draw_plain`, `draw_runs`
 
 ## Used by
 
@@ -37,6 +37,7 @@ None.
 
 - The space above and below a line stays outside the part that is cut off, or the next line would show in it.
 - `label_recipe` is also used by Highlight, and `tone_color` by many recipes. Check them all after a colour change.
+- With a `width`, a gradient or runs, [text_lines](../_shared/text_lines.md) breaks the lines. Without, `ui` does.
 
 ## After a change
 

@@ -1,0 +1,225 @@
+/// Text in several styles, which this breaks into lines itself. `ui` draws each text in one style
+/// and doesn't say where it breaks its lines. Label, Title, Highlight, List and Spoiler use this.
+namespace raikou.widgets
+
+/// Part of a text, with a look of its own. What isn't set is as in the rest of the text.
+pub struct TextRun {
+    pub text: str
+    pub tone: Option<raikou.style.TextTone> = .None
+    pub weight: Option<raikou.style.TextWeight> = .None
+    pub mono: bool = false
+    pub underline: bool = false
+    pub strike: bool = false
+    /// The colour of a fill behind it.
+    pub mark: Option<raikou.style.Hue> = .None
+    pub gradient: Option<(raikou.style.Hue, raikou.style.Hue)> = .None
+}
+
+pub fn text_run(text: str) -> TextRun { TextRun { text: text.clone() } }
+
+/// Draws it in one of the theme's colours. Replaces `muted`.
+pub fn TextRun.color(move b: TextRun, hue: raikou.style.Hue) -> TextRun { TextRun { tone: .Some(.Colored { hue }), ..b } }
+
+/// Draws it quieter than body text. Replaces `color`.
+pub fn TextRun.muted(move b: TextRun) -> TextRun { TextRun { tone: .Some(.Muted), ..b } }
+
+pub fn TextRun.weight(move b: TextRun, weight: raikou.style.TextWeight) -> TextRun { TextRun { weight: .Some(weight), ..b } }
+
+/// Every letter as wide as the others. Replaces `weight`.
+pub fn TextRun.mono(move b: TextRun) -> TextRun { TextRun { mono: true, ..b } }
+
+pub fn TextRun.underline(move b: TextRun) -> TextRun { TextRun { underline: true, ..b } }
+
+/// Draws a line through it.
+pub fn TextRun.strike(move b: TextRun) -> TextRun { TextRun { strike: true, ..b } }
+
+/// A coloured fill behind it, like a highlighter pen.
+pub fn TextRun.mark(move b: TextRun, hue: raikou.style.Hue) -> TextRun { TextRun { mark: .Some(hue), ..b } }
+
+/// Goes from one colour to the other, from left to right. Replaces `color` and `muted`.
+pub fn TextRun.gradient(move b: TextRun, from: raikou.style.Hue, to: raikou.style.Hue) -> TextRun { TextRun { gradient: .Some((from, to)), ..b } }
+
+/// How runs are laid out.
+struct TextPlan {
+    /// The look of what isn't set in a run.
+    look: ui.Style
+    /// Height of a line.
+    line: f32
+    /// In points. 0 is one line, cut off where it doesn't fit.
+    width: f32
+    align: ui.TextAlign = .Left
+    /// Most lines to show. 0 means all of them.
+    lines: u64 = 0
+    /// Fills its parent when it has no width.
+    fill: bool = false
+    heading: bool = false
+}
+
+/// The runs as one text, and where each of them ends in it.
+struct TextWhole {
+    text: str
+    ends: Vec<u64>
+    looks: Vec<ui.Style>
+}
+
+priv fn join_runs(t: raikou.style.Theme, runs: [TextRun], look: ui.Style) -> TextWhole {
+    let whole = TextWhole { text: "", ends: [], looks: [] }
+    for i in 0..runs.len() {
+        let run = runs[i]
+        whole.text.push(run.text)
+        whole.ends.push(whole.text.len())
+        whole.looks.push(raikou.style.run_recipe(t, look, run.tone, run.weight, run.mono, run.mark))
+    }
+    whole
+}
+
+/// The run that byte `at` is in.
+priv fn TextWhole.run_at(w: TextWhole, at: u64) -> u64 {
+    let i: u64 = 0
+    while i + 1 < w.ends.len() && w.ends[i] <= at { i += 1 }
+    i
+}
+
+/// Width of part of the text. Runs in one font are measured together, so that the letters stand as
+/// they would in one piece.
+priv fn TextWhole.measure<M>(w: TextWhole, mut v: ui.View<M>, from: u64, to: u64) -> f32 {
+    let sum: f32 = 0.0
+    let at = from
+    while at < to {
+        let i = w.run_at(at)
+        let font = w.looks[i].font
+        while i + 1 < w.ends.len() && w.ends[i] < to && w.looks[i + 1].font == font { i += 1 }
+        let end = std.num.min(w.ends[i], to)
+        sum += v.measure_text(w.text[at..end], font)
+        at = end
+    }
+    sum
+}
+
+priv fn TextWhole.wrap<M>(w: TextWhole, mut v: ui.View<M>, width: f32) -> Vec<raikou.core.Span> {
+    if width <= 0.0 { return [raikou.core.Span { start: 0, end: w.text.len() }] }
+    let words = raikou.core.split_words(w.text)
+    for word in mut words {
+        word.width = w.measure(mut v, word.span.start, word.span.end)
+        word.full = w.measure(mut v, word.span.start, if word.breaks { word.next - 1 } else { word.next })
+    }
+    raikou.core.wrap_words(words, width)
+}
+
+/// How many lines the runs make.
+fn count_run_lines<M>(mut v: ui.View<M>, t: raikou.style.Theme, runs: [TextRun], plan: TextPlan) -> u64 {
+    join_runs(t, runs, plan.look).wrap(mut v, plan.width).len()
+}
+
+/// Leaves only the first `most` lines, the last of them shortened to have room for "…".
+priv fn TextWhole.shorten<M>(w: TextWhole, mut v: ui.View<M>, mut lines: Vec<raikou.core.Span>, most: u64, width: f32) {
+    let last = lines[most - 1]
+    let next = lines[most]
+    lines.truncate(most)
+    // The next line begins with the word that didn't fit, so part of it may.
+    let end = last.end
+    while end < next.end && w.text.byte(end) != '\n' { end += 1 }
+    let room = width - v.measure_text("…", w.looks[w.run_at(last.start)].font)
+    while end > last.start && (!w.text.is_char_boundary(end) || w.text.byte(end - 1) == ' ' || w.measure(mut v, last.start, end) > room) { end -= 1 }
+    lines[most - 1] = raikou.core.Span { start: last.start, end }
+}
+
+/// Draws the runs one after another, as one text.
+fn draw_runs<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, runs: [TextRun], plan: TextPlan) {
+    let whole = join_runs(t, runs, plan.look)
+    let lines = whole.wrap(mut v, plan.width)
+    let short = plan.width > 0.0 && plan.lines > 0 && lines.len() > plan.lines
+    if short { whole.shorten(mut v, mut lines, plan.lines, plan.width) }
+    let widest: f32 = 0.0
+    for s in lines { widest = std.num.max(widest, whole.measure(mut v, s.start, s.end)) }
+    let clip = v.style(ui.Style { clip_children: true })
+    let room: ui.Sizing = if plan.width > 0.0 { .Fixed(plan.width) } else if plan.fill { .Fill } else { .Hug }
+    let root = v.open_stack(key, ui.Box { w: room, h: .Fixed(plan.line * lines.len().to_f32()), style: clip })
+    whole_text(mut v, whole.text)
+    if plan.heading { v.describe_heading() }
+    let page = v.open_col("lines", ui.Box { w: if room is .Hug { .Hug } else { .Fill } })
+    v.decorative()
+    let justify: ui.Justify = match plan.align { .Left => .Start, .Center => .Center, .Right => .End }
+    for i in 0..lines.len() {
+        let row = v.open_row("$i", ui.Box { w: if room is .Hug { .Hug } else { .Fill }, h: .Fixed(plan.line), align: .Center, justify })
+        let s = lines[i]
+        let at = s.start
+        let piece: u64 = 0
+        while at < s.end {
+            let n = whole.run_at(at)
+            let end = std.num.min(whole.ends[n], s.end)
+            let x = whole.measure(mut v, s.start, at)
+            let w = whole.measure(mut v, s.start, end) - x
+            // A gradient over the whole text is as wide as its longest line.
+            let (shift, across): (f32, f32) = if runs.len() == 1 { (x, widest) } else { (0.0, w) }
+            draw_piece(mut v, "$piece", t, runs[n], whole.looks[n], whole.text[at..end], w, plan.line, shift, across)
+            at = end
+            piece += 1
+        }
+        if short && i + 1 == lines.len() {
+            let n = whole.run_at(if s.end > s.start { s.end - 1 } else { s.start })
+            let ink = if runs[n].gradient is .Some((_, to)) { ui.Style { color: .Some(t.tones(to).text), ..whole.looks[n] } } else { whole.looks[n] }
+            v.text("more", "…", v.style(ui.Style { bg: .None, ..ink }))
+        }
+        v.end(move row)
+    }
+    v.end(move page)
+    v.end(move root)
+}
+
+/// One run, or the part of it that is on one line.
+priv fn draw_piece<M>(mut v: ui.View<M>, key: str, t: raikou.style.Theme, run: TextRun, look: ui.Style, words: str, w: f32, line: f32, shift: f32, across: f32) {
+    let box = v.open_row(key, ui.Box { w: .Fixed(w), h: if run.gradient.is_some() { .Fixed(line) } else { .Hug }, style: if run.mark is .Some(hue) { v.style(raikou.style.mark_recipe(t, hue).0) } else { ui.StyleId.none() } })
+    let font = look.font
+    // `ui` takes these only before what is in the box.
+    let ink = if run.gradient is .Some((from, _)) { t.tones(from).text } else { look.color ?? t.text }
+    let tall = if run.gradient.is_some() { line } else { raikou.style.natural_height(font.size_pt) }
+    if run.underline { draw_rule(mut v, ink, w, tall, 0.43 * font.size_pt, font.size_pt) }
+    if run.strike { draw_rule(mut v, ink, w, tall, 0.06 * font.size_pt, font.size_pt) }
+    if run.gradient is .Some((from, to)) {
+        // `ui` has no gradient for letters, so each has its own colour.
+        let (start, end) = (t.tones(from).text, t.tones(to).text)
+        let at: u64 = 0
+        while at < words.len() {
+            let next = at + std.text.decode_char(words, at).len
+            let x = v.measure_text(words[0..at], font)
+            let wide = v.measure_text(words[0..next], font) - x
+            let color = ui.Color.mix_srgb(start, end, if across > 0.0 { (shift + x + wide / 2.0) / across } else { 0.0 })
+            let _ = v.paint_text(words[at..next], ui.PaintText { at: ui.Rect { x, y: 0.0, w: wide + 1.0, h: line }, color, font: ui.Font { line_height: 0.0, ..font } })
+            at = next
+        }
+    } else { v.text("text", words, v.style(ui.Style { bg: .None, ..look })) }
+    v.end(move box)
+}
+
+/// A line under or through text, `down` points below its middle.
+priv fn draw_rule<M>(mut v: ui.View<M>, ink: ui.Color, w: f32, tall: f32, down: f32, size: f32) {
+    let thick = std.num.max<f32>((size / 14.0).round(), 1.0)
+    let _ = v.paint_rect(ui.PaintRect { at: ui.Rect { x: 0.0, y: tall / 2.0 + down, w, h: thick }, fill: ink })
+}
+
+/// Text for screen readers alone, where what is drawn is in pieces. It is too small and faint to
+/// see, and takes no room in a stack.
+fn whole_text<M>(mut v: ui.View<M>, words: str) {
+    let st = v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) })
+    v.text_box("whole", words, .Fill, .Fixed { pt: 1.0 }, st)
+}
+
+/// Draws text in one style, which `ui` breaks into lines. `lines` is the most to show, or 0.
+fn draw_plain<M>(mut v: ui.View<M>, key: str, words: str, look: ui.Style, line: f32, lines: u64, align: ui.TextAlign, heading: bool) {
+    let width: ui.Sizing = if align == .Left { .Hug } else { .Fill }
+    if lines < 2 {
+        v.text_box(key, words, width, if lines == 1 { .Fixed { pt: line } } else { .Hug }, v.style(look))
+        if heading { v.describe_heading() }
+        return
+    }
+    // The space above and below stays outside the part that is cut off, or the next line would show in it.
+    let clip = v.style(ui.Style { clip_children: true })
+    let st = v.style(ui.Style { pad: ui.Insets.unset(), ..look })
+    let outer = v.open_col(key, ui.Box { w: width, pad: look.pad })
+    let window = v.open_col("lines", ui.Box { w: width, max_h: raikou.style.natural_height(look.font.size_pt) + line * (lines - 1).to_f32(), style: clip })
+    v.text_box("text", words, width, .Hug, st)
+    if heading { v.describe_heading() }
+    v.end(move window)
+    v.end(move outer)
+}

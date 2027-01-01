@@ -1135,15 +1135,14 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.code("let name = \"Ada\"\nlet born = 1815")
+    raikou.widgets.code("let name = \"Ada Lovelace, who wrote the first program for a machine that was never built\"\nlet born = 1815")
         .build(mut v, "code", t)
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.code("let name = \"Ada\"\nlet born = 1815")
-        .block()
+    raikou.widgets.code("let name = \"Ada Lovelace, who wrote the first program for a machine that was never built\"\nlet born = 1815")
         .color(.Teal)
-        .build(mut v, "code", t)
+        .build_scrolling(mut v, "code", t, s.moved) { to => Msg.Scroll { to } }
 }
 
 
@@ -1598,6 +1597,55 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 
 test "the code shown for playground.date_input_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.divider_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.divider()
+        .line(.Solid)
+        .size(.Xs)
+        .color(.Blue)
+        .label_position(.Center)
+        .label("Account")
+        .build(mut v, "line", t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.divider()
+        .line(.Dotted)
+        .size(.Xl)
+        .color(.Red)
+        .label_position(.Left)
+        .label("Account")
+        .build(mut v, "line", t)
+}
+
+
+test "the code shown for playground.divider_panel draws its preview" {
     assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
     let a = Page { s: State {}.changed(), shown: "preview" }
     let b = Page { s: State {}.changed(), shown: "changed" }
@@ -2146,6 +2194,8 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .width(200.0)
         .whole_words()
         .muted()
+        .match_case()
+        .word("colours", .Lime)
         .build(mut v, "highlight", t)
 }
 
@@ -2245,11 +2295,12 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.image(s.picture, ui.Size { w: 480.0, h: 240.0 })
+    raikou.widgets.image(ui.ImageId.none(), ui.Size { w: 480.0, h: 240.0 })
         .fit(.Stretch)
         .width(120.0)
         .height(200.0)
         .radius(.Xl)
+        .fallback(s.picture, ui.Size { w: 480.0, h: 240.0 })
         .label("A white disc on a blend of blue and pink")
         .build(mut v, "image")
 }
@@ -2428,6 +2479,7 @@ impl ui.App<Msg> for Page {
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.label("Raikou is a set of interface parts for Blood. It copies the look of Mantine, and keeps the code short.")
+        .width(0.0)
         .build(mut v, "label", t)
     s.floats.build(mut v, t)
 }
@@ -2440,6 +2492,8 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .align(.Right)
         .truncate()
         .capitals()
+        .width(200.0)
+        .gradient(.Blue, .Grape)
         .build(mut v, "label", t)
     s.floats.build(mut v, t)
 }
@@ -2551,6 +2605,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .icon("checkmark.circle.fill")
         .color(.Teal)
         .gap(.Sm)
+        .padded()
         .build(mut v, "list", t)
 }
 
@@ -4893,6 +4948,7 @@ impl ui.App<Msg> for Page {
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.title("A clear heading")
+        .align(.Left)
         .build(mut v, "title", t)
     s.floats.build(mut v, t)
 }
@@ -4901,6 +4957,9 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.title("Something else")
         .level(.H3)
         .color(.Teal)
+        .points(20.0)
+        .align(.Center)
+        .gradient(.Blue, .Grape)
         .build(mut v, "title", t)
     s.floats.build(mut v, t)
 }

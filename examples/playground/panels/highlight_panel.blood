@@ -9,6 +9,8 @@ pub struct State {
     pub whole: bool = false
     pub muted: bool = false
     pub width: f32 = 300.0
+    pub match_case: bool = false
+    pub own: bool = false
 }
 
 @derive(Eq)
@@ -19,6 +21,8 @@ pub enum Msg {
     Whole { on: bool }
     Muted { on: bool }
     Width { value: f32 }
+    MatchCase { value: bool }
+    Own { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -26,6 +30,8 @@ impl raikou.playground.Panel<Msg> for State {
         let b = raikou.widgets.highlight(TEXT, [s.words.clone()]).color(s.hue).size(s.size).width(s.width)
         if s.whole { b = b.whole_words() }
         if s.muted { b = b.muted() }
+        if s.match_case { b = b.match_case() }
+        if s.own { b = b.word("colours", .Lime) }
         b.build(mut v, "highlight", t)
     }
 
@@ -36,6 +42,8 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.number_control(mut v, "width", t, "Width", s.width, raikou.playground.Range { min: 100.0, max: 400.0, step: 50.0 }) { value => Msg.Width { value } }
         raikou.widgets.switch<Msg>("Whole words", s.whole).on_change { on => .Whole { on } }.build(mut v, "whole", t)
         raikou.widgets.switch<Msg>("Muted", s.muted).on_change { on => .Muted { on } }.build(mut v, "muted", t)
+        raikou.widgets.switch<Msg>("Match case", s.match_case).on_change { on => .MatchCase { value: on } }.build(mut v, "match_case", t)
+        raikou.widgets.switch<Msg>("A second word in lime", s.own).on_change { on => .Own { value: on } }.build(mut v, "own", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -48,6 +56,8 @@ impl raikou.playground.Panel<Msg> for State {
             .Whole { on } => s.whole = on
             .Muted { on } => s.muted = on
             .Width { value } => s.width = value
+            .MatchCase { value } => s.match_case = value
+            .Own { value } => s.own = value
         }
     }
 
@@ -58,10 +68,12 @@ impl raikou.playground.Panel<Msg> for State {
             .option(true, "width", raikou.playground.number(s.width))
             .option(s.whole, "whole_words", "")
             .option(s.muted, "muted", "")
+            .option(s.match_case, "match_case", "")
+            .option(s.own, "word", "\"colours\", .Lime")
             .line(".build(mut v, \"highlight\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { words: "colours", hue: .Pink, size: .Sm, whole: true, muted: true, width: 200.0 } }
+    fn changed(_s: State) -> State { State { words: "colours", hue: .Pink, size: .Sm, whole: true, muted: true, width: 200.0, match_case: true, own: true } }
 }

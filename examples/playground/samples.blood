@@ -39,6 +39,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.copy_button_panel", s.copy_button, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.data_list_panel", s.data_list, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.date_input_panel", s.date_input, raikou.playground.PanelKind {}))
+    out.push(raikou.playground.sample_tests("playground.divider_panel", s.divider, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.download_trigger_panel", s.download_trigger, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.drawer_panel", s.drawer, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.empty_state_panel", s.empty_state, raikou.playground.PanelKind { plain_messages: true }))

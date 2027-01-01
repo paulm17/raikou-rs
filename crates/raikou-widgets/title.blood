@@ -5,9 +5,23 @@ pub struct Title {
     pub text: str
     pub level: raikou.core.Heading = .H1
     pub tone: raikou.style.TextTone = .Body
+    /// Looks like this level instead of its own.
+    pub size: Option<raikou.core.Heading> = .None
+    pub points: Option<f32> = .None
+    pub align: ui.TextAlign = .Left
+    /// Most lines to show. 0 means all of them.
+    pub lines: u64 = 0
+    /// Parts with looks of their own, in place of `text`.
+    pub runs: Vec<TextRun> = []
+    pub gradient: Option<(raikou.style.Hue, raikou.style.Hue)> = .None
+    /// In points. 0 is as wide as its parent lets it be.
+    pub width: f32 = 0.0
 }
 
 pub fn title(text: str) -> Title { Title { text: text.clone() } }
+
+/// A heading in several styles. It needs its `width` to wrap.
+pub fn title_runs(move runs: Vec<TextRun>) -> Title { Title { text: "", runs: move runs } }
 
 pub fn Title.level(move b: Title, level: raikou.core.Heading) -> Title { Title { level, ..b } }
 
@@ -19,8 +33,35 @@ pub fn Title.color(move b: Title, hue: raikou.style.Hue) -> Title {
 /// Draws the text quieter than body text. Replaces `color`.
 pub fn Title.muted(move b: Title) -> Title { Title { tone: .Muted, ..b } }
 
+/// As large as another level. The level itself stays the same.
+pub fn Title.size(move b: Title, like: raikou.core.Heading) -> Title { Title { size: .Some(like), ..b } }
+
+/// Font size in points. Replaces the one of its level or `size`.
+pub fn Title.points(move b: Title, pt: f32) -> Title { Title { points: .Some(pt), ..b } }
+
+/// Where each line sits. Except for `.Left`, the title then fills the width it is given.
+pub fn Title.align(move b: Title, align: ui.TextAlign) -> Title { Title { align, ..b } }
+
+/// Shows at most this many lines. Two or more end in "…" only with a `width`. Screen readers hear all
+/// of it.
+pub fn Title.max_lines(move b: Title, lines: u64) -> Title { Title { lines, ..b } }
+
+/// Goes from one colour to the other, from left to right. Replaces `color` and `muted`. It needs its
+/// `width` to wrap.
+pub fn Title.gradient(move b: Title, from: raikou.style.Hue, to: raikou.style.Hue) -> Title { Title { gradient: .Some((from, to)), ..b } }
+
+/// Wraps the text to this many points.
+pub fn Title.width(move b: Title, pt: f32) -> Title { Title { width: pt, ..b } }
+
 pub fn Title.build<M>(move b: Title, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let st = v.style(raikou.style.title_recipe(t, b.tone, b.level))
-    v.text(key, b.text, st)
-    v.describe_heading()
+    let Title { text, level, tone, size, points, align, lines, runs, gradient, width } = move b
+    let like = size ?? level
+    let look = raikou.style.title_recipe(t, tone, like, points, align)
+    let line = look.font.size_pt * like.line_height()
+    if runs.is_empty() && gradient.is_none() && width <= 0.0 {
+        draw_plain(mut v, key, text, look, line, lines, align, true)
+        return
+    }
+    if runs.is_empty() { runs.push(TextRun { text: move text, gradient }) }
+    draw_runs(mut v, key, t, runs, TextPlan { look, line, width, align, lines, heading: true })
 }
