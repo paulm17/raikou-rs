@@ -68,7 +68,7 @@ pub fn FileInput.disabled<M>(move b: FileInput<M>, disabled: bool) -> FileInput<
 pub fn FileInput.on_clear<M>(move b: FileInput<M>, move msg: M) -> FileInput<M> { FileInput { clear: .Some(move msg), ..b } }
 
 /// `open` is sent when the field is clicked, or Enter or Space is pressed. The app then opens the picker.
-pub fn FileInput.build<M: std.Clone>(move b: FileInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, move open: M) {
+pub fn FileInput.build<M: std.Clone + std.Storable>(move b: FileInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, move open: M) {
     let FileInput { label, files, clear, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width } = move b
     let names: Vec<str> = []
     for i in 0..files.len() { names.push(file_name(files[i])) }

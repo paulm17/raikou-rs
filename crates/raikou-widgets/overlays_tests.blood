@@ -416,7 +416,8 @@ priv fn right_click(mut w: ui.Scene<Msg>, mut app: App, x: f32, y: f32) {
             .On { msg } => {
                 let cmds = ui.dispatch_prepare(mut w)
                 app.on(msg, mut cmds)
-                ui.dispatch_commit(mut w, move cmds)
+                ui.dispatch_enqueue(mut w, move cmds)
+                ui.start_refresh_draft(mut w)
                 pump = .Draw
             }
         }

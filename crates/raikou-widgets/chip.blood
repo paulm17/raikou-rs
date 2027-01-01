@@ -113,7 +113,7 @@ pub fn ChipGroup.on_change<M>(move b: ChipGroup<M>, message: |u64| -> M) -> Chip
     ChipGroup { clicks: move clicks, ..b }
 }
 
-pub fn ChipGroup.build<M: std.Clone>(move b: ChipGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+pub fn ChipGroup.build<M: std.Clone + std.Storable>(move b: ChipGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let widths: Vec<f32> = []
     for i in 0..b.options.len() { widths.push(chip_width(b.options[i], b.size, mut v)) }
     let room = if b.width > 0.0 { b.width } else { 1000000.0 }

@@ -46,7 +46,7 @@ pub fn MaskState.apply(mut s: MaskState, edit: MaskEdit) -> bool {
         return false
     }
     s.field.value = fitted.text
-    s.field.selection = ui.FieldSelection { anchor: fitted.caret, caret: fitted.caret }
+    s.field.selection = ui.doc.Selection { anchor: fitted.caret, caret: fitted.caret }
     !was && s.complete()
 }
 

@@ -508,6 +508,20 @@ One commit for each step
 - **JsonInput is one line,** for the same reason there is no TextArea: typing doesn't reach longer fields in `ui`. Pasted line breaks become spaces, and the tidied JSON can be read but not edited.
 - **A TreeSelect** doesn't remember which branches were open, has a width in points, and picking a parent doesn't pick what is inside it.
 
+## Blood 0.0.29
+
+Commit `Upgrade to Blood 0.0.29`
+
+**Changed**
+- Blood is pinned to 0.0.29, up from 0.0.25. No component was added, and no option changed.
+- Builders and helpers that take the app's message type now ask for `std.Storable` as well as `std.Clone`. An app with a generic helper of its own around one of them must add it too. Ordinary message types need nothing.
+- `raikou.widgets` names `motion` and `ui.doc` as dependencies, because Blood now refuses packages that aren't declared.
+
+**Checked**
+- All 532 tests, check, lint, and the layer and docs scripts.
+- The first 8,000 points of the gallery, rendered with both versions of Blood and compared: nothing moved or changed colour.
+- Not tried in a real window.
+
 ## Checking a milestone
 
 ```sh

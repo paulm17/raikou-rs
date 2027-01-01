@@ -72,7 +72,7 @@ priv fn Carousel.layout(b: Carousel) -> raikou.core.SlideLayout {
 }
 
 /// Draws it under the state's name. `body` draws one slide, which is as large as the slide's place.
-pub fn Carousel.build<M: std.Clone + SlideMsg>(
+pub fn Carousel.build<M: std.Clone + std.Storable + SlideMsg>(
     move b: Carousel, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, body: |move Slide, mut ui.View<M>| -> (),
 ) {
     let l = b.layout()
@@ -104,7 +104,7 @@ fn slide_news<M>(run: SlideRun, count: u64, mut v: ui.View<M>) {
 /// Text for screen readers only.
 fn quiet_text<M>(mut v: ui.View<M>) -> ui.StyleId { v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) }) }
 
-priv fn slide_controls<M: std.Clone + SlideMsg>(b: Carousel, run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
+priv fn slide_controls<M: std.Clone + std.Storable + SlideMsg>(b: Carousel, run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
     let look = raikou.style.carousel_control_recipe(t, b.control_size)
     let pad = b.controls_offset.spacing()
     let side = ui.Sizing.Fixed(b.control_size)
@@ -134,7 +134,7 @@ priv fn slide_controls<M: std.Clone + SlideMsg>(b: Carousel, run: SlideRun, s: S
 priv const DOT: f32 = 5.0
 priv const DOT_CLICK: f32 = 17.0
 
-priv fn slide_dots<M: std.Clone + SlideMsg>(b: Carousel, run: SlideRun, s: SlideState, mut v: ui.View<M>) {
+priv fn slide_dots<M: std.Clone + std.Storable + SlideMsg>(b: Carousel, run: SlideRun, s: SlideState, mut v: ui.View<M>) {
     let edge = raikou.core.ControlSize.Md.spacing() - (DOT_CLICK - DOT) / 2.0
     let row = if b.vertical { v.open_row("dots", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { right: edge } }) }
         else { v.open_col("dots", ui.Box { h: .Fill, align: .Center, justify: .End, pad: ui.Insets { bottom: edge } }) }

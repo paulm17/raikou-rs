@@ -23,7 +23,7 @@ const TEXT_SIZE: f32 = 13.0
 const TEXT_PAD: f32 = 16.0
 const LINE_H: f32 = 22.0
 
-pub fn CodePanel.build<M: std.Clone>(move b: CodePanel<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+pub fn CodePanel.build<M: std.Clone + std.Storable>(move b: CodePanel<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let CodePanel { code, width, copied, folded, copy, fold } = move b
     let (bg, tab) = match t.scheme {
         .Light => (raikou.style.Palette.gray().shade(0), ui.Color.from_rgb(0xffffff, 1.0))

@@ -32,7 +32,7 @@ pub fn HoverCard.expected_height(move b: HoverCard, height: f32) -> HoverCard { 
 pub fn HoverCard.arrow(move b: HoverCard) -> HoverCard { HoverCard { panel: (move b.panel).arrow() } }
 
 /// Draws nothing while closed.
-pub fn HoverCard.build<M: std.Clone + OverlayMsg>(move b: HoverCard, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
+pub fn HoverCard.build<M: std.Clone + std.Storable + OverlayMsg>(move b: HoverCard, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
     let .Some(card) = o.card else { return }
     if !card.shown || card.name != b.panel.name { return }
     // Clicks beside the panel go straight through to the page.

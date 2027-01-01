@@ -181,7 +181,7 @@ pub fn Spotlight.build<M: std.Clone + OverlayMsg + std.Storable>(move b: Spotlig
 priv const SPOTLIGHT_TOP: f32 = 80.0
 
 /// The layer with a row for each action that matches, and for the headings above them.
-priv fn Spotlight.rows<M: std.Clone>(b: Spotlight<M>, move layer: Layer<M>) -> Layer<M> {
+priv fn Spotlight.rows<M: std.Clone + std.Storable>(b: Spotlight<M>, move layer: Layer<M>) -> Layer<M> {
     let found = find_actions(b.actions, layer.query, b.limit)
     let items: Vec<MenuItem<M>> = []
     let group = ""
@@ -226,7 +226,7 @@ priv fn spotlight_line<M>(mut v: ui.View<M>, t: raikou.style.Theme) {
 }
 
 /// Draws a row and returns whether it can be picked.
-priv fn spotlight_row<M: std.Clone>(layer: Layer<M>, index: u64, mark: bool, mut v: ui.View<M>, t: raikou.style.Theme) -> bool {
+priv fn spotlight_row<M: std.Clone + std.Storable>(layer: Layer<M>, index: u64, mark: bool, mut v: ui.View<M>, t: raikou.style.Theme) -> bool {
     let item = layer.items[index].clone()
     let gap = raikou.style.SPOTLIGHT_GAP
     let height = raikou.style.spotlight_row_height(item.kind, !item.description.is_empty())

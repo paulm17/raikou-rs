@@ -356,7 +356,7 @@ No components are built here. Each question ends with a short written answer in 
 
 **Goal:** an area, or the whole window, that takes files dragged from Finder and also opens the file picker on a click. Based on Mantine's `dropzone` package.
 
-**Waiting for:** Blood's `ui` to tell an app when files are dragged in, moved, taken away or dropped, with their position and paths. Blood 0.0.25 only reserves a slot for this (`CAP_FILE_DROP`); nothing is connected. We won't write our own Objective-C for it.
+**Waiting for:** [Blood issue 166](https://github.com/anomalyco/blood/issues/166), which is still open at 0.0.29. Blood's `ui` to tell an app when files are dragged in, moved, taken away or dropped, with their position and paths. Blood 0.0.25 only reserves a slot for this (`CAP_FILE_DROP`); nothing is connected. We won't write our own Objective-C for it.
 
 **When to look again:** at each Blood upgrade. Test a real drop from Finder in a small app first, then plan the steps properly.
 
@@ -367,7 +367,7 @@ No components are built here. Each question ends with a short written answer in 
 - Dropping onto FileInput.
 
 ## Risks
-- **Blood is pre-alpha.** Pin the workspace to toolchain 0.0.25 and upgrade only between milestones.
+- **Blood is pre-alpha.** Pin the workspace to one toolchain (now 0.0.29) and upgrade only between milestones.
 - **`ui.kit` already has many of these controls**, but its theme is only `.Dark` or `.Light`. Reuse its state helpers (such as `MenuState`) and study its drawing, but draw ours with our recipes.
 - **`v.on_click` does nothing on scroll containers or text fields.** Wrap those when they need a click.
 - **Only small prototypes have been run**, all headless. A real window, overlays and text entry are untested until M0, M5 and M6.

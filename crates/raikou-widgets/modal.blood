@@ -30,7 +30,7 @@ pub fn Modal.gap(move b: Modal, size: raikou.core.ControlSize) -> Modal { Modal 
 pub fn Modal.centered(move b: Modal) -> Modal { Modal { centered: true, ..b } }
 
 /// Draws nothing while closed.
-pub fn Modal.build<M: std.Clone + OverlayMsg>(move b: Modal, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
+pub fn Modal.build<M: std.Clone + std.Storable + OverlayMsg>(move b: Modal, mut v: ui.View<M>, t: raikou.style.Theme, o: Overlays<M>, body: |mut ui.View<M>| -> ()) {
     if !o.is_open(b.name) { return }
     let window = v.vp()
     let room = window.w - raikou.core.WINDOW_MARGIN * 2.0

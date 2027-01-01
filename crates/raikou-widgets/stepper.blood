@@ -54,7 +54,7 @@ pub fn Stepper.on_change<M>(move b: Stepper<M>, message: |u64| -> M) -> Stepper<
     Stepper { clicks: move clicks, ..b }
 }
 
-pub fn Stepper.build<M: std.Clone>(move b: Stepper<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+pub fn Stepper.build<M: std.Clone + std.Storable>(move b: Stepper<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let side = raikou.style.step_icon_size(b.size)
     let count = b.steps.len()
     let root = if b.vertical { v.open_col(key, ui.Box { h: .Hug }) } else { v.open_row(key, ui.Box { h: .Hug, align: .Center }) }

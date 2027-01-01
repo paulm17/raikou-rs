@@ -71,12 +71,12 @@ pub fn Lightbox.on_fullscreen<M>(move b: Lightbox<M>, move message: M) -> Lightb
 pub fn Lightbox.on_download<M>(move b: Lightbox<M>, move message: M) -> Lightbox<M> { Lightbox { download: .Some(message), ..b } }
 
 /// Draws nothing while closed.
-pub fn Lightbox.build<M: std.Clone + OverlayMsg + SlideMsg>(move b: Lightbox<M>, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, o: Overlays<M>) {
+pub fn Lightbox.build<M: std.Clone + std.Storable + OverlayMsg + SlideMsg>(move b: Lightbox<M>, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, o: Overlays<M>) {
     b.build_custom(mut v, t, s, o) { move _slide, mut _v => }
 }
 
 /// Like `build`. `body` draws each slide made with `lightbox_custom`, in the whole of its place.
-pub fn Lightbox.build_custom<M: std.Clone + OverlayMsg + SlideMsg>(
+pub fn Lightbox.build_custom<M: std.Clone + std.Storable + OverlayMsg + SlideMsg>(
     move b: Lightbox<M>, mut v: ui.View<M>, t: raikou.style.Theme, s: SlideState, o: Overlays<M>, body: |move Slide, mut ui.View<M>| -> (),
 ) {
     if !o.is_open(b.name) || b.slides.is_empty() { return }
@@ -159,7 +159,7 @@ priv fn toggled(zoom: raikou.core.Zoom, most: f32) -> raikou.core.Zoom {
     if zoom.is_zoomed() { raikou.core.Zoom {} } else { raikou.core.Zoom { scale: std.num.min(2.0, most) } }
 }
 
-priv fn lightbox_keys<M: std.Clone + OverlayMsg + SlideMsg>(
+priv fn lightbox_keys<M: std.Clone + std.Storable + OverlayMsg + SlideMsg>(
     b: Lightbox<M>, run: SlideRun, s: SlideState, o: Overlays<M>, zoom: raikou.core.Zoom, fitted: ui.Size, mut v: ui.View<M>,
 ) {
     let plain = ui.Mods {}
@@ -205,7 +205,7 @@ priv fn lightbox_reply<M: SlideMsg>(
     if zoom.is_zoomed() { .Pass } else { run.reply(s, ev) }
 }
 
-priv fn lightbox_toolbar<M: std.Clone + OverlayMsg + SlideMsg>(
+priv fn lightbox_toolbar<M: std.Clone + std.Storable + OverlayMsg + SlideMsg>(
     b: Lightbox<M>, run: SlideRun, s: SlideState, o: Overlays<M>, zoom: raikou.core.Zoom, mut v: ui.View<M>, t: raikou.style.Theme,
 ) {
     let bar = v.open_stack("toolbar", ui.Box { h: .Fixed(raikou.style.LIGHTBOX_TOOLBAR_H) })
@@ -231,7 +231,7 @@ priv fn lightbox_toolbar<M: std.Clone + OverlayMsg + SlideMsg>(
     v.end(move bar)
 }
 
-priv fn dark_button<M: std.Clone>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, name: str, move message: M) {
+priv fn dark_button<M: std.Clone + std.Storable>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, name: str, move message: M) {
     icon_button(mut v, t, key, symbol, 20.0, name, raikou.style.LIGHTBOX_TOOL, raikou.style.lightbox_tool_recipe(t))
     v.on_click(move message)
 }
@@ -246,7 +246,7 @@ priv fn icon_button<M>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbo
     v.end(move button)
 }
 
-priv fn lightbox_arrows<M: std.Clone + SlideMsg>(run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
+priv fn lightbox_arrows<M: std.Clone + std.Storable + SlideMsg>(run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
     let row = v.open_row("arrows", ui.Box { h: .Fill, align: .Center, pad: ui.Insets.xy(16.0, 0.0) })
     let ends: [(str, str, u64); 2] = [("previous", "Previous slide", run.back()), ("next", "Next slide", run.forward())]
     for i in 0..2 {
@@ -259,7 +259,7 @@ priv fn lightbox_arrows<M: std.Clone + SlideMsg>(run: SlideRun, s: SlideState, m
     v.end(move row)
 }
 
-priv fn lightbox_thumbs<M: std.Clone + SlideMsg>(b: Lightbox<M>, run: SlideRun, s: SlideState, w: f32, mut v: ui.View<M>, t: raikou.style.Theme) {
+priv fn lightbox_thumbs<M: std.Clone + std.Storable + SlideMsg>(b: Lightbox<M>, run: SlideRun, s: SlideState, w: f32, mut v: ui.View<M>, t: raikou.style.Theme) {
     let side = raikou.style.LIGHTBOX_THUMB
     let whole = raikou.core.SlideLayout { count: b.slides.len(), frame: 0.0, slide: side, gap: raikou.core.ControlSize.Xs.spacing() }
     let l = raikou.core.SlideLayout { frame: std.num.min(whole.length(), std.num.max(w - 32.0, 0.0)), ..whole }

@@ -95,7 +95,7 @@ pub fn choice_control<M, V: std.Eq + std.Copy>(
 }
 
 /// A dropdown, for longer lists. `o` is the panel's own overlays.
-pub fn list_control<M: std.Clone + raikou.widgets.OverlayMsg, V: std.Eq + std.Copy>(
+pub fn list_control<M: std.Clone + std.Storable + raikou.widgets.OverlayMsg, V: std.Eq + std.Copy>(
     mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: raikou.widgets.Overlays<M>, label: str, options: [(str, V)], current: V, send: |V| -> M,
 ) {
     let (names, at) = split_options(options, current)

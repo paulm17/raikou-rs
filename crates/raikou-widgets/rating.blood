@@ -69,7 +69,7 @@ fn stop_at(x: f32, wide: f32, stops: u64) -> u64 {
     std.num.clamp((x / wide * stops.to_f32()).floor() + 1.0, 1.0, stops.to_f32()).to_u64()
 }
 
-pub fn Rating.build<M: std.Clone>(move b: Rating<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+pub fn Rating.build<M: std.Clone + std.Storable>(move b: Rating<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let side = raikou.style.rating_size(b.size)
     let wide = side * b.count.to_f32()
     let words = ""
@@ -94,7 +94,7 @@ pub fn Rating.build<M: std.Clone>(move b: Rating<M>, mut v: ui.View<M>, key: str
 }
 
 /// The keys, the mouse, and what a click would pick.
-priv fn Rating.listen<M: std.Clone>(b: Rating<M>, mut v: ui.View<M>, at: u64) {
+priv fn Rating.listen<M: std.Clone + std.Storable>(b: Rating<M>, mut v: ui.View<M>, at: u64) {
     let stops = b.stops()
     let rtl = v.rtl()
     let up = b.picks[if at < stops { at + 1 } else { stops }].clone()

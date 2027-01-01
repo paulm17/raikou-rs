@@ -57,9 +57,9 @@ priv const NATURAL_LINE: f32 = 1.193
 
 /// Text whose single line is `line_height` times `size_pt` tall, as in CSS.
 ///
-/// The extra height is padding, not `ui.Font.line_height`: in Blood 0.0.25 the Mac host ignores
-/// that field when it draws wrapped text, which leaves a gap under the last line. So wrapped lines
-/// sit closer together than Mantine's.
+/// The extra height is padding, not `ui.Font.line_height`: Blood 0.0.25 ignored that field
+/// on the Mac when it drew wrapped text, so wrapped lines sit closer together than Mantine's.
+/// Blood 0.0.26 fixed it, and this hasn't been changed since.
 priv fn text_style(color: ui.Color, size_pt: f32, line_height: f32, face: u8) -> ui.Style {
     ui.Style {
         color: .Some(color)

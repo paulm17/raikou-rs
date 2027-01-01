@@ -3,7 +3,7 @@ namespace raikou.playground
 
 /// Draws both, then presses Tab, Enter and Shift+F10 in both, so that whatever they open is
 /// compared as well. Returns the first difference, or nothing.
-pub fn difference<M: std.Clone, A: ui.App<M>>(move a: A, move b: A) -> str {
+pub fn difference<M: std.Clone + std.Storable, A: ui.App<M>>(move a: A, move b: A) -> str {
     let one = ui.Scene.open<M>(1024, 900.0, 700.0)
     let two = ui.Scene.open<M>(1024, 900.0, 700.0)
     one.prefer(.Instant)
@@ -23,7 +23,7 @@ pub fn difference<M: std.Clone, A: ui.App<M>>(move a: A, move b: A) -> str {
     ""
 }
 
-priv fn settle<M: std.Clone, A: ui.App<M>>(mut w: ui.Scene<M>, app: A) {
+priv fn settle<M: std.Clone + std.Storable, A: ui.App<M>>(mut w: ui.Scene<M>, app: A) {
     for _ in 0..2 {
         let shell = ui.FakeShell {}
         w.invalidate()

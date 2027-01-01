@@ -73,7 +73,7 @@ pub fn CopyButton.disabled<M>(move b: CopyButton<M>, disabled: bool) -> CopyButt
 
 pub fn CopyButton.on_copy<M>(move b: CopyButton<M>, move msg: M) -> CopyButton<M> { CopyButton { click: .Some(move msg), ..b } }
 
-pub fn CopyButton.build<M: std.Clone>(move b: CopyButton<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+pub fn CopyButton.build<M: std.Clone + std.Storable>(move b: CopyButton<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let CopyButton { copied, label, copied_label, icon_only, variant, hue, size, radius, disabled, click } = move b
     let words = if copied { copied_label } else { label }
     let symbol = if copied { "checkmark" } else { "doc.on.doc" }

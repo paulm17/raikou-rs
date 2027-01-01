@@ -10,7 +10,7 @@ struct OpenDialog {
 
 /// Starts a panel over a dimmed window. Nothing behind it can be used until it closes. `place` says
 /// where in the window `panel` goes.
-fn open_dialog<M: std.Clone + OverlayMsg>(
+fn open_dialog<M: std.Clone + std.Storable + OverlayMsg>(
     o: Overlays<M>, mut v: ui.View<M>, key: str, title: str, t: raikou.style.Theme, place: ui.Box, panel: ui.Box, look: ui.Style,
 ) -> OpenDialog {
     let cover = open_cover(o, mut v, key, raikou.style.modal_dim())

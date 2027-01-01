@@ -69,7 +69,7 @@ priv fn Accordion.after<M>(b: Accordion<M>, index: u64) -> Vec<u64> {
 
 /// `on_move` is given an id for `move_focus` when an arrow key is pressed on a heading. `body`
 /// draws what is inside the item with the given index, and is called only for open ones.
-pub fn Accordion.build<M: std.Clone>(
+pub fn Accordion.build<M: std.Clone + std.Storable>(
     move b: Accordion<M>,
     mut v: ui.View<M>,
     key: str,

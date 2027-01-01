@@ -76,7 +76,7 @@ priv fn Stage.rests_at(s: Stage, index: u64) -> bool {
 }
 
 /// Presses at `from` and moves by `by` in ten steps, without letting go.
-priv fn Stage.drag(mut s: Stage, from: ui.app.Point, by: f32) {
+priv fn Stage.drag(mut s: Stage, from: Point, by: f32) {
     s.w.input(mut s.app, .Move { x: from.x, y: from.y })
     s.w.input(mut s.app, .Down { x: from.x, y: from.y })
     for i in 1..=10 {
@@ -88,9 +88,9 @@ priv fn Stage.drag(mut s: Stage, from: ui.app.Point, by: f32) {
 
 priv fn Stage.drop(mut s: Stage, x: f32, y: f32) { s.w.input(mut s.app, .Up { x, y }) }
 
-const BUTTON: ui.app.Point = ui.app.Point { x: 30.0, y: 15.0 }
+const BUTTON: Point = Point { x: 30.0, y: 15.0 }
 
-const EMPTY: ui.app.Point = ui.app.Point { x: 100.0, y: 150.0 }
+const EMPTY: Point = Point { x: 100.0, y: 150.0 }
 
 test "a drag moves the row under the finger, and lets go without a jump" {
     for from in [BUTTON, EMPTY] {
@@ -184,4 +184,10 @@ test "an index past the end means the last slide" {
     s.app.slides.go_to(99)
     s.tick(1)
     assert s.rests_at(3)
+}
+
+@derive(Copy)
+priv struct Point {
+    x: f32
+    y: f32
 }

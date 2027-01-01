@@ -96,7 +96,7 @@ pub struct Slide {
 /// Makes the control just drawn send `message` when it is clicked, and move the slides when it is
 /// dragged. Use it for a button in a slide in place of the button's own `on_click`, which would keep
 /// drags to itself.
-pub fn Slide.on_click<M: std.Clone + SlideMsg>(s: Slide, mut v: ui.View<M>, message: M) {
+pub fn Slide.on_click<M: std.Clone + std.Storable + SlideMsg>(s: Slide, mut v: ui.View<M>, message: M) {
     // For the keyboard. `ui` leaves out the mouse's clicks on anything that can be dragged.
     v.on_click(message.clone())
     let run = s.run
