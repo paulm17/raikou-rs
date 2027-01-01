@@ -11,8 +11,13 @@ pub fn main() -> u8 needs { std.sys.Fs } {
         let spec = ui.app.WindowSpec { motion: raikou.system.motion_pref(), ..ui.app.WindowSpec.standard(800.0, 640.0) }
         while r.next(mut s, { _s, mut sh => sh.window_with(ui.app.MAIN, "Open a file", spec) }, { _w, s, mut v => draw(s, mut v) }, on) {
             if !r.is_open(ui.app.MAIN) { return 2 }
-            if s.asked {
-                pick(mut s)
+            if std.mem.replace(mut s.asked, .None) is .Some(wish) {
+                pick(mut s, wish)
+                raikou.system.take_keyboard()
+                r.invalidate(ui.app.MAIN)
+            }
+            if s.copy.take() is .Some(file) {
+                save(mut s, file)
                 raikou.system.take_keyboard()
                 r.invalidate(ui.app.MAIN)
             }

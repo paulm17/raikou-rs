@@ -75,9 +75,8 @@ Paul put all of these out of scope for now, in M13-pre. The work is an estimate.
 | Auto height | The carousel fits each slide | Large: `ui` can't measure content before drawing it |
 
 ### Components raikou doesn't have
-Mantine has 91 that raikou lacks, counting the ones above. Nobody has decided on the rest:
+Mantine has 86 that raikou lacks, counting the ones above. Nobody has decided on the rest:
 
-- **Simple: buttons, indicators and basic inputs:** NativeSelect, FileButton, Fieldset, Toggle, DownloadTrigger
 - **Complex: composed inputs, overlays and navigation:** AngleSlider, HueSlider, AlphaSlider, PillsInput, PhoneInput, ComboboxPopover, Dialog, ActionBar, Toolbar, Scroller, OverflowList, TableOfContents, Marquee, CompareSlider, RollingNumber, Tilt, QRCode
 - **Advanced: data, app structure and rich interaction:** Cascader, Mentions, Splitter, FloatingWindow, Tour
 - **Dates (@mantine/dates):** Calendar, MiniCalendar, DatePicker, DatePickerInput, DateTimePicker, InlineDateTimePicker, MaskedDateInput, MonthPicker, MonthPickerInput, QuarterPicker, QuarterPickerInput, WeekPicker, WeekPickerInput, YearPicker, YearPickerInput, TimeInput, TimePicker, TimeGrid, TimeValue

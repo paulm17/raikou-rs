@@ -1,0 +1,56 @@
+namespace playground.file_button_panel
+
+pub struct State {
+    /// The button was clicked. `main` opens the picker, because only the window loop can.
+    pub asked: Option<raikou.widgets.FileWish> = .None
+    pub multiple: bool = false
+    pub folders: bool = false
+    pub only_pictures: bool = false
+}
+
+@derive(Eq)
+pub enum Msg {
+    Pick { wish: raikou.widgets.FileWish }
+    Multiple { value: bool }
+    Folders { value: bool }
+    OnlyPictures { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Upload"))
+        if s.multiple { b = b.multiple() }
+        if s.folders { b = b.folders() }
+        if s.only_pictures { b = b.accept(["png", "jpg"]) }
+        b.build(mut v, "upload", t) { move wish => .Pick { wish } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Multiple", s.multiple).on_change { on => .Multiple { value: on } }.build(mut v, "multiple", t)
+        raikou.widgets.switch<Msg>("Folders", s.folders).on_change { on => .Folders { value: on } }.build(mut v, "folders", t)
+        raikou.widgets.switch<Msg>("Only pictures", s.only_pictures).on_change { on => .OnlyPictures { value: on } }.build(mut v, "only_pictures", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Pick { wish } => s.asked = .Some(wish)
+            .Multiple { value } => s.multiple = value
+            .Folders { value } => s.folders = value
+            .OnlyPictures { value } => s.only_pictures = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>(\"Upload\"))")
+            .option(s.multiple, "multiple", "")
+            .option(s.folders, "folders", "")
+            .option(s.only_pictures, "accept", "[\"png\", \"jpg\"]")
+            .line(".build(mut v, \"upload\", t) { move wish => .Pick { wish } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { multiple: true, folders: true, only_pictures: true } }
+}

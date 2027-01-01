@@ -82,3 +82,31 @@ fn article_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.paragraph_part("Its ideas came back a century later.")
     ]).size(.Sm).build(mut v, "article", t)
 }
+
+fn input_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
+    raikou.widgets.fieldset("Delivery").gap(.Md).build(mut v, "delivery", t) { mut v =>
+        raikou.widgets.native_select_groups<Msg>("Size", [
+            raikou.widgets.native_heading("In stock")
+            raikou.widgets.native_option(SIZES[0])
+            raikou.widgets.native_option(SIZES[1])
+            raikou.widgets.native_heading("Later")
+            raikou.widgets.native_option(SIZES[2]).disabled(true)
+        ], s.size ?? 0).on_change { option => .PickSize { option } }.build(mut v, "size", t, o)
+        raikou.widgets.native_select<Msg>("Any size", SIZES, s.size ?? 0).variant(.Filled).on_change { option => .PickSize { option } }.build(mut v, "any", t, o)
+    }
+    raikou.widgets.fieldset("Filled").variant(.Filled).radius(.Lg).build(mut v, "filled", t) { mut v => raikou.widgets.label("Inside").size(.Sm).build(mut v, "in", t) }
+    raikou.widgets.fieldset("Unstyled").variant(.Unstyled).build(mut v, "unstyled", t) { mut v => raikou.widgets.label("Inside").size(.Sm).build(mut v, "in", t) }
+    raikou.widgets.group().gap(.Xs).build(mut v, "toggles") { mut v =>
+        let looks: [(str, raikou.style.Variant, raikou.style.Hue); 4] = [("bold", .Filled, .Primary), ("italic", .Light, .Grape), ("underline", .Outline, .Teal), ("strikethrough", .Gradient { from: .Indigo, to: .Cyan }, .Primary)]
+        for (symbol, variant, hue) in looks { raikou.widgets.toggle<Msg>(symbol, true).icon(symbol).variant(variant).color(hue).on_change { on => .SetWifi { on } }.build(mut v, symbol, t) }
+        raikou.widgets.toggle<Msg>("Wi-Fi", s.wifi).icon("wifi").size(.Lg).on_change { on => .SetWifi { on } }.build(mut v, "wifi", t)
+        raikou.widgets.toggle<Msg>("Wi-Fi", s.wifi).auto_width().on_change { on => .SetWifi { on } }.build(mut v, "words", t)
+        raikou.widgets.toggle<Msg>("Off", false).icon("bold").disabled(true).on_change { on => .SetWifi { on } }.build(mut v, "off", t)
+        raikou.widgets.toggle<Msg>("Off but on", true).icon("bold").disabled(true).on_change { on => .SetWifi { on } }.build(mut v, "off on", t)
+    }
+    raikou.widgets.group().gap(.Sm).build(mut v, "files") { mut v =>
+        raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Upload").left_icon("arrow.up")).multiple().build(mut v, "upload", t) { move _wish => .Fill { change: .PickFiles } }
+        raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Save").left_icon("arrow.down").variant(.Default).on_click(.NotConnected), raikou.widgets.DownloadState {}).build(mut v, "save", t)
+        raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Getting it ready").variant(.Light).on_click(.NotConnected), raikou.widgets.DownloadState { loading: true }).build(mut v, "busy", t)
+    }
+}

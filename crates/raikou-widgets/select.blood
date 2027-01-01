@@ -24,6 +24,9 @@ pub struct Select<M> {
     /// The message for each option, in order. Empty until `on_change`.
     pub clicks: Vec<M>
     pub clear: Option<M> = .None
+    /// Options that are headings, and ones that can't be chosen. For a NativeSelect.
+    headings: Vec<u64> = []
+    off: Vec<u64> = []
     /// For a TreeSelect.
     tree: Option<TreeShape> = .None
 }
@@ -105,7 +108,7 @@ pub fn Select.on_clear<M>(move b: Select<M>, move msg: M) -> Select<M> { Select 
 pub fn Select.messages<M>(move b: Select<M>, move clicks: Vec<M>) -> Select<M> { Select { clicks, ..b } }
 
 pub fn Select.build<M: std.Clone + std.Storable + OverlayMsg>(move b: Select<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, o: Overlays<M>) {
-    let Select { label, options, selected, searchable, clicks, clear, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width, tree } = move b
+    let Select { label, options, selected, searchable, clicks, clear, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width, headings, off, tree } = move b
     let chosen: str = match selected { .Some(i) if i < options.len() => options[i].clone(), _ => "" }
     let hint = placeholder.clone()
     let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width }
@@ -117,7 +120,8 @@ pub fn Select.build<M: std.Clone + std.Storable + OverlayMsg>(move b: Select<M>,
     let owner = v.scope_id().child("input")
     let items: Vec<MenuItem<M>> = []
     for i in 0..options.len() {
-        items.push(MenuItem { label: options[i].clone(), selected: selected == .Some(i), click: clicks.get_cloned(i) })
+        let kind: raikou.style.RowKind = if headings.contains(i) { .Heading } else { .Action }
+        items.push(MenuItem { label: options[i].clone(), kind, disabled: off.contains(i), selected: selected == .Some(i), click: clicks.get_cloned(i) })
     }
     let list: raikou.style.ListStyle = if searchable { .Search } else { .Options }
     let first = first_match(items.view_of(), "")

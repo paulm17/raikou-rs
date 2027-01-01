@@ -1,0 +1,67 @@
+/// Toggle: a small square button that stays pressed, such as the one for bold text.
+namespace raikou.widgets
+
+pub struct Toggle<M> {
+    /// What a screen reader says. It is drawn too if there is no icon.
+    pub label: str
+    pub active: bool
+    pub symbol: str = ""
+    pub variant: raikou.style.Variant = .Filled
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Md
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub auto_width: bool = false
+    pub disabled: bool = false
+    pub click: Option<M> = .None
+}
+
+/// `label` names it, such as "Bold". It is drawn if there is no icon.
+pub fn toggle<M>(label: str, active: bool) -> Toggle<M> { Toggle { label: label.clone(), active } }
+
+/// An SF Symbol to draw instead of the label.
+pub fn Toggle.icon<M>(move b: Toggle<M>, symbol: str) -> Toggle<M> { Toggle { symbol: symbol.clone(), ..b } }
+
+/// The look while it is on.
+pub fn Toggle.variant<M>(move b: Toggle<M>, variant: raikou.style.Variant) -> Toggle<M> { Toggle { variant, ..b } }
+
+/// The colour while it is on.
+pub fn Toggle.color<M>(move b: Toggle<M>, hue: raikou.style.Hue) -> Toggle<M> { Toggle { hue, ..b } }
+
+pub fn Toggle.size<M>(move b: Toggle<M>, size: raikou.core.ControlSize) -> Toggle<M> { Toggle { size, ..b } }
+
+pub fn Toggle.radius<M>(move b: Toggle<M>, size: raikou.core.ControlSize) -> Toggle<M> { Toggle { radius: .Some(size), ..b } }
+
+/// As wide as what is in it, instead of square. Use it for words.
+pub fn Toggle.auto_width<M>(move b: Toggle<M>) -> Toggle<M> { Toggle { auto_width: true, ..b } }
+
+pub fn Toggle.disabled<M>(move b: Toggle<M>, disabled: bool) -> Toggle<M> { Toggle { disabled, ..b } }
+
+/// `message` is given the new state and returns what to send.
+pub fn Toggle.on_change<M>(move b: Toggle<M>, message: |bool| -> M) -> Toggle<M> { Toggle { click: .Some(message(!b.active)), ..b } }
+
+pub fn Toggle.build<M>(move b: Toggle<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.build_content(mut v, key, t) { mut _v, move _ink => }
+}
+
+/// `body` is drawn after the icon or the label, in the colour it is given.
+pub fn Toggle.build_content<M>(move b: Toggle<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>, move ui.Color| -> ()) {
+    let Toggle { label, active, symbol, variant, hue, size, radius, auto_width, disabled, click } = move b
+    let look = raikou.style.toggle_recipe(t, variant, hue, radius, raikou.style.ChoiceState { on: active, disabled })
+    let side = raikou.style.toggle_size(size)
+    let width: ui.Sizing = if auto_width { .Hug } else { .Fixed(side) }
+    let st = v.style(ui.Style { transition: .Curve(motion.INSTANT.enter), ..look.frame })
+    let root = v.open_stack(key, ui.Box { w: width, h: .Fixed(side), style: st })
+    let face = v.open_row("face", ui.Box { w: width, h: .Fill, align: .Center, justify: .Center, gap: side / 5.0, pad: ui.Insets.xy(if auto_width { side / 4.0 } else { 0.0 }, 0.0) })
+    v.decorative()
+    if !symbol.is_empty() { icon(symbol).points(side * 0.5).ink(look.ink).build(mut v, "icon", t) }
+    else if !label.is_empty() { v.text("label", label, v.style(look.label)) }
+    body(mut v, look.ink)
+    v.end(move face)
+    v.end(move root)
+    v.describe_label(label)
+    let .Some(msg) = move click else { return }
+    v.on_click(move msg)
+    v.describe_switch(active)
+    if disabled { v.describe(ui.DISABLED, "") } else { v.cursor(.Pointer) }
+}

@@ -4,7 +4,7 @@ Picks one of a list of options. For one that can be searched, see [Combobox](../
 
 The list is drawn by `Overlays`, so it is never cut off by a scroll area.
 
-**Source:** `crates/raikou-widgets/select.blood` · **Knitted:** uses 6 other widget files, used by 1
+**Source:** `crates/raikou-widgets/select.blood` · **Knitted:** uses 6 other widget files, used by 2
 
 ## Example
 

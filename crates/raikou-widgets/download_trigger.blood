@@ -1,0 +1,63 @@
+/// DownloadTrigger: a button that saves something to a file.
+///
+/// It can't save by itself. The app keeps a `DownloadState`, and its window loop asks where to save
+/// with `ui.desktop.save_file`. `examples/open_file` shows how:
+///
+/// ```blood
+/// .Save => s.report.keep("report.csv", text)
+///
+/// // In the window loop:
+/// if s.report.take() is .Some(file) { save(file) }
+/// ```
+namespace raikou.widgets
+
+/// What to save.
+@derive(Eq)
+pub struct Download {
+    /// The name the save window starts with.
+    pub name: str
+    pub data: Vec<u8>
+}
+
+/// What is being saved, until the window loop takes it.
+@derive(Eq)
+pub struct DownloadState {
+    waiting: Option<Download> = .None
+    pub loading: bool = false
+}
+
+/// Call it first if the data takes a while to make. The button shows a loading indicator until `keep` or `fail`.
+pub fn DownloadState.prepare(mut s: DownloadState) { s.loading = true }
+
+/// Saves this text. `name` is the name the save window starts with.
+pub fn DownloadState.keep(mut s: DownloadState, name: str, text: str) {
+    let bytes = std.bytes.Bytes.new()
+    bytes.push_str(text)
+    s.keep_bytes(name, bytes)
+}
+
+/// Saves these bytes, such as a picture.
+pub fn DownloadState.keep_bytes(mut s: DownloadState, name: str, data: [u8]) {
+    s.loading = false
+    s.waiting = .Some(Download { name: name.clone(), data: data.to_vec() })
+}
+
+/// The data couldn't be made.
+pub fn DownloadState.fail(mut s: DownloadState) { s.loading = false }
+
+/// What to save, once.
+pub fn DownloadState.take(mut s: DownloadState) -> Option<Download> { std.mem.replace(mut s.waiting, .None) }
+
+pub struct DownloadTrigger<M> {
+    pub button: Button<M>
+    pub loading: bool
+}
+
+/// `button` is a Button with any look. Its message should call `keep`, or `prepare` if the data takes a while.
+pub fn download_trigger<M>(move button: Button<M>, state: DownloadState) -> DownloadTrigger<M> { DownloadTrigger { button: move button, loading: state.loading } }
+
+pub fn DownloadTrigger.build<M: std.Clone + std.Storable>(move b: DownloadTrigger<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let DownloadTrigger { button, loading } = move b
+    let busy = button.loading || loading
+    button.loading(busy).build(mut v, key, t)
+}

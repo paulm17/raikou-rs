@@ -8,32 +8,32 @@ pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Affix, Alert, Anchor, AppShell, Autocomplete, Avatar, AvatarGroup, Badge
     Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Center, Checkbox, Chip
     CloseButton, Code, Collapse, ColorPicker, ColorSwatch, Combobox, Container, ContextMenu, CopyButton, DataList, DateInput
-    Drawer, EmptyState, FileInput, Flex, FloatingIndicator, Grid, Group, Highlight, HoverCard, Image, Indicator
+    DownloadTrigger, Drawer, EmptyState, Fieldset, FileButton, FileInput, Flex, FloatingIndicator, Grid, Group, Highlight, HoverCard, Image, Indicator
     JsonInput, Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput
-    Menu, Modal, MultiSelect, NavigationProgress, NavLink, Notification, NumberFormatter, Overlay, Pagination, Paper, Persona, Pill
+    Menu, Modal, MultiSelect, NativeSelect, NavigationProgress, NavLink, Notification, NumberFormatter, Overlay, Pagination, Paper, Persona, Pill
     PinInput, Popover, Portal, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
     Select, SemiCircleProgress, SimpleGrid, Skeleton, Slider, Space, Spoiler, Spotlight, Stat, StepInput, Stepper, Switch
-    Table, Tabs, TagsInput, Textarea, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
+    Table, Tabs, TagsInput, Textarea, TextInput, ThemeIcon, Timeline, Title, Toggle, Tooltip, Tree
     TreeSelect, Typography, UnstyledButton, VisuallyHidden
 }
 
-pub const PAGES: [(str, Page); 100] = [
+pub const PAGES: [(str, Page); 105] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Affix", .Affix), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("AvatarGroup", .AvatarGroup), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
     ("Carousel", .Carousel), ("Center", .Center), ("Checkbox", .Checkbox), ("Chip", .Chip), ("CloseButton", .CloseButton), ("Code", .Code),
     ("Collapse", .Collapse), ("ColorPicker", .ColorPicker), ("ColorSwatch", .ColorSwatch), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
-    ("CopyButton", .CopyButton), ("DataList", .DataList), ("DateInput", .DateInput), ("Drawer", .Drawer), ("EmptyState", .EmptyState), ("FileInput", .FileInput), ("Flex", .Flex),
+    ("CopyButton", .CopyButton), ("DataList", .DataList), ("DateInput", .DateInput), ("DownloadTrigger", .DownloadTrigger), ("Drawer", .Drawer), ("EmptyState", .EmptyState), ("Fieldset", .Fieldset), ("FileButton", .FileButton), ("FileInput", .FileInput), ("Flex", .Flex),
     ("FloatingIndicator", .FloatingIndicator), ("Grid", .Grid), ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image),
     ("Indicator", .Indicator), ("JsonInput", .JsonInput), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox),
     ("List", .List), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput),
-    ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink),
+    ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NativeSelect", .NativeSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink),
     ("Notification", .Notification), ("NumberFormatter", .NumberFormatter), ("Overlay", .Overlay), ("Pagination", .Pagination), ("Paper", .Paper), ("Persona", .Persona), ("Pill", .Pill), ("PinInput", .PinInput),
     ("Popover", .Popover), ("Portal", .Portal), ("ProgressBar", .ProgressBar), ("Radio", .Radio), ("RangeSlider", .RangeSlider), ("Rating", .Rating),
     ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SemiCircleProgress", .SemiCircleProgress), ("SimpleGrid", .SimpleGrid),
     ("Skeleton", .Skeleton), ("Slider", .Slider), ("Space", .Space), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("Stat", .Stat), ("StepInput", .StepInput),
     ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput),
-    ("Textarea", .Textarea), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
+    ("Textarea", .Textarea), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Toggle", .Toggle), ("Tooltip", .Tooltip),
     ("Tree", .Tree), ("TreeSelect", .TreeSelect), ("Typography", .Typography), ("UnstyledButton", .UnstyledButton), ("VisuallyHidden", .VisuallyHidden),
 ]
 
@@ -76,8 +76,11 @@ pub enum Msg {
     CopyButton { msg: playground.copy_button_panel.Msg }
     DataList { msg: playground.data_list_panel.Msg }
     DateInput { msg: playground.date_input_panel.Msg }
+    DownloadTrigger { msg: playground.download_trigger_panel.Msg }
     Drawer { msg: playground.drawer_panel.Msg }
     EmptyState { msg: playground.empty_state_panel.Msg }
+    Fieldset { msg: playground.fieldset_panel.Msg }
+    FileButton { msg: playground.file_button_panel.Msg }
     FileInput { msg: playground.file_input_panel.Msg }
     Flex { msg: playground.flex_panel.Msg }
     FloatingIndicator { msg: playground.floating_indicator_panel.Msg }
@@ -99,6 +102,7 @@ pub enum Msg {
     Menu { msg: playground.menu_panel.Msg }
     Modal { msg: playground.modal_panel.Msg }
     MultiSelect { msg: playground.multi_select_panel.Msg }
+    NativeSelect { msg: playground.native_select_panel.Msg }
     NavigationProgress { msg: playground.navigation_progress_panel.Msg }
     NavLink { msg: playground.nav_link_panel.Msg }
     Notification { msg: playground.notification_panel.Msg }
@@ -138,6 +142,7 @@ pub enum Msg {
     ThemeIcon { msg: playground.theme_icon_panel.Msg }
     Timeline { msg: playground.timeline_panel.Msg }
     Title { msg: playground.title_panel.Msg }
+    Toggle { msg: playground.toggle_panel.Msg }
     Tooltip { msg: playground.tooltip_panel.Msg }
     Tree { msg: playground.tree_panel.Msg }
     TreeSelect { msg: playground.tree_select_panel.Msg }
@@ -186,8 +191,11 @@ pub struct State {
     pub copy_button: playground.copy_button_panel.State = playground.copy_button_panel.State {}
     pub data_list: playground.data_list_panel.State = playground.data_list_panel.State {}
     pub date_input: playground.date_input_panel.State = playground.date_input_panel.State {}
+    pub download_trigger: playground.download_trigger_panel.State = playground.download_trigger_panel.State {}
     pub drawer: playground.drawer_panel.State = playground.drawer_panel.State {}
     pub empty_state: playground.empty_state_panel.State = playground.empty_state_panel.State {}
+    pub fieldset: playground.fieldset_panel.State = playground.fieldset_panel.State {}
+    pub file_button: playground.file_button_panel.State = playground.file_button_panel.State {}
     pub file_input: playground.file_input_panel.State = playground.file_input_panel.State {}
     pub flex: playground.flex_panel.State = playground.flex_panel.State {}
     pub floating_indicator: playground.floating_indicator_panel.State = playground.floating_indicator_panel.State {}
@@ -209,6 +217,7 @@ pub struct State {
     pub menu: playground.menu_panel.State = playground.menu_panel.State {}
     pub modal: playground.modal_panel.State = playground.modal_panel.State {}
     pub multi_select: playground.multi_select_panel.State = playground.multi_select_panel.State {}
+    pub native_select: playground.native_select_panel.State = playground.native_select_panel.State {}
     pub navigation_progress: playground.navigation_progress_panel.State = playground.navigation_progress_panel.State {}
     pub nav_link: playground.nav_link_panel.State = playground.nav_link_panel.State {}
     pub notification: playground.notification_panel.State = playground.notification_panel.State {}
@@ -248,6 +257,7 @@ pub struct State {
     pub theme_icon: playground.theme_icon_panel.State = playground.theme_icon_panel.State {}
     pub timeline: playground.timeline_panel.State = playground.timeline_panel.State {}
     pub title: playground.title_panel.State = playground.title_panel.State {}
+    pub toggle: playground.toggle_panel.State = playground.toggle_panel.State {}
     pub tooltip: playground.tooltip_panel.State = playground.tooltip_panel.State {}
     pub tree: playground.tree_panel.State = playground.tree_panel.State {}
     pub tree_select: playground.tree_select_panel.State = playground.tree_select_panel.State {}
@@ -339,8 +349,11 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .CopyButton => show(s.copy_button, mut v, t, part, { move msg => .CopyButton { msg } })
         .DataList => show(s.data_list, mut v, t, part, { move msg => .DataList { msg } })
         .DateInput => show(s.date_input, mut v, t, part, { move msg => .DateInput { msg } })
+        .DownloadTrigger => show(s.download_trigger, mut v, t, part, { move msg => .DownloadTrigger { msg } })
         .Drawer => show(s.drawer, mut v, t, part, { move msg => .Drawer { msg } })
         .EmptyState => show(s.empty_state, mut v, t, part, { move msg => .EmptyState { msg } })
+        .Fieldset => show(s.fieldset, mut v, t, part, { move msg => .Fieldset { msg } })
+        .FileButton => show(s.file_button, mut v, t, part, { move msg => .FileButton { msg } })
         .FileInput => show(s.file_input, mut v, t, part, { move msg => .FileInput { msg } })
         .Flex => show(s.flex, mut v, t, part, { move msg => .Flex { msg } })
         .FloatingIndicator => show(s.floating_indicator, mut v, t, part, { move msg => .FloatingIndicator { msg } })
@@ -362,6 +375,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Menu => show(s.menu, mut v, t, part, { move msg => .Menu { msg } })
         .Modal => show(s.modal, mut v, t, part, { move msg => .Modal { msg } })
         .MultiSelect => show(s.multi_select, mut v, t, part, { move msg => .MultiSelect { msg } })
+        .NativeSelect => show(s.native_select, mut v, t, part, { move msg => .NativeSelect { msg } })
         .NavigationProgress => show(s.navigation_progress, mut v, t, part, { move msg => .NavigationProgress { msg } })
         .NavLink => show(s.nav_link, mut v, t, part, { move msg => .NavLink { msg } })
         .Notification => show(s.notification, mut v, t, part, { move msg => .Notification { msg } })
@@ -401,6 +415,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .ThemeIcon => show(s.theme_icon, mut v, t, part, { move msg => .ThemeIcon { msg } })
         .Timeline => show(s.timeline, mut v, t, part, { move msg => .Timeline { msg } })
         .Title => show(s.title, mut v, t, part, { move msg => .Title { msg } })
+        .Toggle => show(s.toggle, mut v, t, part, { move msg => .Toggle { msg } })
         .Tooltip => show(s.tooltip, mut v, t, part, { move msg => .Tooltip { msg } })
         .Tree => show(s.tree, mut v, t, part, { move msg => .Tree { msg } })
         .TreeSelect => show(s.tree_select, mut v, t, part, { move msg => .TreeSelect { msg } })
@@ -445,8 +460,11 @@ pub fn State.code(s: State) -> str {
         .CopyButton => s.copy_button.code()
         .DataList => s.data_list.code()
         .DateInput => s.date_input.code()
+        .DownloadTrigger => s.download_trigger.code()
         .Drawer => s.drawer.code()
         .EmptyState => s.empty_state.code()
+        .Fieldset => s.fieldset.code()
+        .FileButton => s.file_button.code()
         .FileInput => s.file_input.code()
         .Flex => s.flex.code()
         .FloatingIndicator => s.floating_indicator.code()
@@ -468,6 +486,7 @@ pub fn State.code(s: State) -> str {
         .Menu => s.menu.code()
         .Modal => s.modal.code()
         .MultiSelect => s.multi_select.code()
+        .NativeSelect => s.native_select.code()
         .NavigationProgress => s.navigation_progress.code()
         .NavLink => s.nav_link.code()
         .Notification => s.notification.code()
@@ -507,6 +526,7 @@ pub fn State.code(s: State) -> str {
         .ThemeIcon => s.theme_icon.code()
         .Timeline => s.timeline.code()
         .Title => s.title.code()
+        .Toggle => s.toggle.code()
         .Tooltip => s.tooltip.code()
         .Tree => s.tree.code()
         .TreeSelect => s.tree_select.code()
@@ -559,8 +579,11 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .CopyButton { msg } => raikou.playground.tell_panel(mut s.copy_button, msg, mut cmds, { move msg => .CopyButton { msg } })
         .DataList { msg } => raikou.playground.tell_panel(mut s.data_list, msg, mut cmds, { move msg => .DataList { msg } })
         .DateInput { msg } => raikou.playground.tell_panel(mut s.date_input, msg, mut cmds, { move msg => .DateInput { msg } })
+        .DownloadTrigger { msg } => raikou.playground.tell_panel(mut s.download_trigger, msg, mut cmds, { move msg => .DownloadTrigger { msg } })
         .Drawer { msg } => raikou.playground.tell_panel(mut s.drawer, msg, mut cmds, { move msg => .Drawer { msg } })
         .EmptyState { msg } => raikou.playground.tell_panel(mut s.empty_state, msg, mut cmds, { move msg => .EmptyState { msg } })
+        .Fieldset { msg } => raikou.playground.tell_panel(mut s.fieldset, msg, mut cmds, { move msg => .Fieldset { msg } })
+        .FileButton { msg } => raikou.playground.tell_panel(mut s.file_button, msg, mut cmds, { move msg => .FileButton { msg } })
         .FileInput { msg } => raikou.playground.tell_panel(mut s.file_input, msg, mut cmds, { move msg => .FileInput { msg } })
         .Flex { msg } => raikou.playground.tell_panel(mut s.flex, msg, mut cmds, { move msg => .Flex { msg } })
         .FloatingIndicator { msg } => raikou.playground.tell_panel(mut s.floating_indicator, msg, mut cmds, { move msg => .FloatingIndicator { msg } })
@@ -582,6 +605,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Menu { msg } => raikou.playground.tell_panel(mut s.menu, msg, mut cmds, { move msg => .Menu { msg } })
         .Modal { msg } => raikou.playground.tell_panel(mut s.modal, msg, mut cmds, { move msg => .Modal { msg } })
         .MultiSelect { msg } => raikou.playground.tell_panel(mut s.multi_select, msg, mut cmds, { move msg => .MultiSelect { msg } })
+        .NativeSelect { msg } => raikou.playground.tell_panel(mut s.native_select, msg, mut cmds, { move msg => .NativeSelect { msg } })
         .NavigationProgress { msg } => raikou.playground.tell_panel(mut s.navigation_progress, msg, mut cmds, { move msg => .NavigationProgress { msg } })
         .NavLink { msg } => raikou.playground.tell_panel(mut s.nav_link, msg, mut cmds, { move msg => .NavLink { msg } })
         .Notification { msg } => raikou.playground.tell_panel(mut s.notification, msg, mut cmds, { move msg => .Notification { msg } })
@@ -621,6 +645,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .ThemeIcon { msg } => raikou.playground.tell_panel(mut s.theme_icon, msg, mut cmds, { move msg => .ThemeIcon { msg } })
         .Timeline { msg } => raikou.playground.tell_panel(mut s.timeline, msg, mut cmds, { move msg => .Timeline { msg } })
         .Title { msg } => raikou.playground.tell_panel(mut s.title, msg, mut cmds, { move msg => .Title { msg } })
+        .Toggle { msg } => raikou.playground.tell_panel(mut s.toggle, msg, mut cmds, { move msg => .Toggle { msg } })
         .Tooltip { msg } => raikou.playground.tell_panel(mut s.tooltip, msg, mut cmds, { move msg => .Tooltip { msg } })
         .Tree { msg } => raikou.playground.tell_panel(mut s.tree, msg, mut cmds, { move msg => .Tree { msg } })
         .TreeSelect { msg } => raikou.playground.tell_panel(mut s.tree_select, msg, mut cmds, { move msg => .TreeSelect { msg } })

@@ -1,0 +1,42 @@
+namespace playground.download_trigger_panel
+
+pub struct State {
+    /// The window loop saves what is in here.
+    pub report: raikou.widgets.DownloadState = raikou.widgets.DownloadState {}
+    pub loading: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Save
+    Loading { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Save").on_click(.Save), raikou.widgets.DownloadState { loading: s.loading })
+        b.build(mut v, "save", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Loading", s.loading).on_change { on => .Loading { value: on } }.build(mut v, "loading", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Save => s.report.keep("report.csv", "name,total\nAda,36\n")
+            .Loading { value } => s.loading = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>(\"Save\").on_click(.Save), raikou.widgets.DownloadState { loading: ${s.loading} })")
+            .line(".build(mut v, \"save\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { loading: true } }
+}

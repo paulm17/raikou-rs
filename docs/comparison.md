@@ -25,14 +25,14 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
 | 1. Primitives: layout, text and building blocks | 30 | 26 | 8 | 9 | 9 | 4 |
-| 2. Simple: buttons, indicators and basic inputs | 47 | 41 | 8 | 26 | 7 | 6 |
+| 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 9 | 30 | 7 | 1 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
-| **Total** | **193** | **102** | **17** | **51** | **34** | **91** |
+| **Total** | **193** | **107** | **18** | **55** | **34** | **86** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -95,15 +95,15 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | TextInput | Yes | Mostly: side sections hold only icons; no success or loading state |
 | Textarea | Yes | Mostly: no read-only form, resize handle or bottom section; the wheel doesn't scroll it |
 | PasswordInput | No | – |
-| NativeSelect | No | – |
-| FileButton | No | – |
+| NativeSelect | Yes | Mostly: our own list, not the system's |
+| FileButton | Yes | Mostly: the app opens the picker; file types are endings, not MIME types |
 | FileInput | Yes | Mostly: the app opens the picker and sets the file types; no custom way to draw the names |
-| Fieldset | No | – |
+| Fieldset | Yes | Mostly: can't disable everything inside it at once |
 | Chip | Yes | Mostly: the tick can't be swapped for another icon |
 | Pill | Yes | Mostly: a group of pills is a Group; no dragging to reorder |
-| Toggle | No | – |
+| Toggle | Yes | Yes |
 | CopyButton | Yes | Partly: the app writes to the clipboard from its window loop |
-| DownloadTrigger | No | – |
+| DownloadTrigger | Yes | Mostly: the app saves the file from its window loop |
 | Burger | Yes | Yes |
 | ColorSwatch | Yes | Yes |
 | Indicator | Yes | Mostly: no pulse |

@@ -1,0 +1,81 @@
+namespace playground.toggle_panel
+
+const VARIANTS: [(str, raikou.style.Variant); 4] = [("Filled", .Filled), ("Light", .Light), ("Outline", .Outline), ("Default", .Default)]
+
+@derive(Copy)
+pub struct State {
+    pub active: bool = true
+    pub variant: raikou.style.Variant = .Filled
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Md
+    pub radius: raikou.core.ControlSize = .Md
+    pub auto_width: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Active { value: bool }
+    Variant { value: raikou.style.Variant, id: ui.Id }
+    Hue { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    AutoWidth { value: bool }
+    Disabled { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.toggle<Msg>("Bold", s.active)
+        b = b.variant(s.variant)
+        b = b.color(s.hue)
+        b = b.size(s.size)
+        b = b.radius(s.radius)
+        if s.auto_width { b = b.auto_width() }
+        if s.disabled { b = b.disabled(true) }
+        b.on_change { on => .Active { value: on } }
+        .build(mut v, "bold", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Auto width", s.auto_width).on_change { on => .AutoWidth { value: on } }.build(mut v, "auto_width", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { value: on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Active { value } => s.active = value
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Hue { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .AutoWidth { value } => s.auto_width = value
+            .Disabled { value } => s.disabled = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.toggle<Msg>(\"Bold\", s.active)")
+            .variant(true, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(true, "color", raikou.playground.hue_name(s.hue))
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.auto_width, "auto_width", "")
+            .option(s.disabled, "disabled", "true")
+            .line(".on_change { on => .Active { value: on } }")
+            .line(".build(mut v, \"bold\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { active: false, variant: .Outline, hue: .Teal, size: .Xl, radius: .Xl, auto_width: true, disabled: true } }
+}

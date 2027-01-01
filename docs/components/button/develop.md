@@ -19,6 +19,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Used by
 
 - [CopyButton](../copy_button/develop.md): `Button`
+- [DownloadTrigger](../download_trigger/develop.md): `Button`
+- [FileButton](../file_button/develop.md): `Button`
 
 ## Looks and sums it calls
 

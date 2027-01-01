@@ -33,6 +33,24 @@ pub fn main() -> u8 {
                 raikou.system.take_keyboard()
                 r.invalidate(ui.app.MAIN)
             }
+            if std.mem.replace(mut s.file_button.asked, .None) is .Some(wish) {
+                let picked = try ui.desktop.open_files(ui.desktop.OpenFileOptions {
+                    allowed_extensions: wish.extensions.clone(), allows_multiple: wish.multiple
+                    can_choose_files: !wish.folders, can_choose_directories: wish.folders
+                })
+                if picked is .Err(_) { std.sys.Stdio.eprintln("The file picker couldn't be opened.") }
+                raikou.system.take_keyboard()
+                r.invalidate(ui.app.MAIN)
+            }
+            if s.download_trigger.report.take() is .Some(file) {
+                let place = try ui.desktop.save_file(ui.desktop.SaveFileOptions { default_name: .Some(file.name.clone()) })
+                if place is .Ok(.Some(path)) {
+                    let saved = try std.sys.Fs.write(path, file.data)
+                    if saved is .Err(_) { std.sys.Stdio.eprintln("Couldn't save $path.") }
+                }
+                raikou.system.take_keyboard()
+                r.invalidate(ui.app.MAIN)
+            }
             if s.copy_button.link.take() is .Some(text) { let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), text) }
             if !s.to_copy.is_empty() {
                 let _ = ui.engine.host_clipboard_write(r.window_handle(ui.app.MAIN), s.to_copy)

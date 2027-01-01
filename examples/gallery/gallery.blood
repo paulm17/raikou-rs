@@ -360,6 +360,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 people_section(mut v, t)
                 raikou.widgets.divider().label("Typography").build(mut v, "d1h", t)
                 article_section(mut v, t)
+                raikou.widgets.divider().label("Fieldset, NativeSelect, Toggle, FileButton and DownloadTrigger").build(mut v, "d1i", t)
+                input_section(s, mut v, t, o)
                 raikou.widgets.divider().label("Container and Card").build(mut v, "d1c", t)
                 container_section(mut v, t)
                 raikou.widgets.divider().label("SimpleGrid and Grid").build(mut v, "d1d", t)
@@ -1122,7 +1124,7 @@ priv fn not_connected(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     let over = v.style(ui.Style { overlay: true, blocks_input: false })
     v.col("not connected", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(20.0), style: over }) { mut v =>
         v.col("width", ui.Box { w: .Fixed(320.0) }) { mut v =>
-            raikou.widgets.notification<Msg>("Saving a picture needs a file picker.").title("Not connected yet").border().on_close(.NotConnected).build(mut v, "news", t)
+            raikou.widgets.notification<Msg>("The gallery doesn't save files.").title("Not connected yet").border().on_close(.NotConnected).build(mut v, "news", t)
         }
     }
 }

@@ -1600,6 +1600,45 @@ test "the code shown for playground.date_input_panel draws its preview" {
     assert raikou.playground.difference(move a, move b) == ""
 }
 
+namespace playground.download_trigger_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Save").on_click(.Save), raikou.widgets.DownloadState { loading: false })
+        .build(mut v, "save", t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Save").on_click(.Save), raikou.widgets.DownloadState { loading: true })
+        .build(mut v, "save", t)
+}
+
+
+test "the code shown for playground.download_trigger_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
 namespace playground.drawer_panel
 
 priv struct Page {
@@ -1699,6 +1738,99 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 
 test "the code shown for playground.empty_state_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.fieldset_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.fieldset("Address")
+        .variant(.Default)
+        .radius(.Md)
+        .gap(.Md)
+        .build(mut v, "address", t) { mut v =>
+            raikou.widgets.label("Street").size(.Sm).build(mut v, "street", t)
+            raikou.widgets.label("City").size(.Sm).build(mut v, "city", t)
+        }
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.fieldset("Address")
+        .variant(.Filled)
+        .radius(.Xl)
+        .gap(.Xl)
+        .build(mut v, "address", t) { mut v =>
+            raikou.widgets.label("Street").size(.Sm).build(mut v, "street", t)
+            raikou.widgets.label("City").size(.Sm).build(mut v, "city", t)
+        }
+}
+
+
+test "the code shown for playground.fieldset_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.file_button_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg.clone(), mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Upload"))
+        .build(mut v, "upload", t) { move wish => .Pick { wish } }
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Upload"))
+        .multiple()
+        .folders()
+        .accept(["png", "jpg"])
+        .build(mut v, "upload", t) { move wish => .Pick { wish } }
+}
+
+
+test "the code shown for playground.file_button_panel draws its preview" {
     assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
     let a = Page { s: State {}.changed(), shown: "preview" }
     let b = Page { s: State {}.changed(), shown: "changed" }
@@ -2775,6 +2907,57 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 
 test "the code shown for playground.multi_select_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.native_select_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg.clone(), mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.native_select_groups<Msg>("Favourite fruit", [raikou.widgets.native_heading("Fruit"), raikou.widgets.native_option("Apple"), raikou.widgets.native_option("Mango").disabled(true), raikou.widgets.native_option("Pear")], s.picked)
+        .description("Input description")
+        .on_change { option => .Picked { option } }
+        .build(mut v, "select", t, s.floats)
+    s.floats.build(mut v, t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.native_select_groups<Msg>("Something else", [raikou.widgets.native_heading("Fruit"), raikou.widgets.native_option("Apple"), raikou.widgets.native_option("Mango").disabled(true), raikou.widgets.native_option("Pear")], s.picked)
+        .variant(.Filled)
+        .description("Something else")
+        .error("Something else")
+        .size(.Lg)
+        .radius(.Xl)
+        .required()
+        .disabled(true)
+        .on_change { option => .Picked { option } }
+        .build(mut v, "select", t, s.floats)
+    s.floats.build(mut v, t)
+}
+
+
+test "the code shown for playground.native_select_panel draws its preview" {
     assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
     let a = Page { s: State {}.changed(), shown: "preview" }
     let b = Page { s: State {}.changed(), shown: "changed" }
@@ -4719,6 +4902,57 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 
 
 test "the code shown for playground.title_panel draws its preview" {
+    assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
+    let a = Page { s: State {}.changed(), shown: "preview" }
+    let b = Page { s: State {}.changed(), shown: "changed" }
+    assert raikou.playground.difference(move a, move b) == ""
+}
+
+namespace playground.toggle_panel
+
+priv struct Page {
+    s: State
+    /// `preview`, `default` or `changed`.
+    shown: str
+}
+
+impl ui.App<Msg> for Page {
+    fn draw(p: Page, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            if p.shown == "preview" {
+                p.s.preview(mut v, t)
+                p.s.floats(mut v, t)
+            } else if p.shown == "default" { default_code(p.s, mut v, t) } else { changed_code(p.s, mut v, t) }
+        }
+    }
+    fn on(mut p: Page, msg: Msg, mut cmds: ui.Cmds<Msg>) { p.s.on(msg, mut cmds) }
+}
+
+priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.toggle<Msg>("Bold", s.active)
+        .variant(.Filled)
+        .color(.Blue)
+        .size(.Md)
+        .radius(.Md)
+        .on_change { on => .Active { value: on } }
+        .build(mut v, "bold", t)
+}
+
+priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.toggle<Msg>("Bold", s.active)
+        .variant(.Outline)
+        .color(.Teal)
+        .size(.Xl)
+        .radius(.Xl)
+        .auto_width()
+        .disabled(true)
+        .on_change { on => .Active { value: on } }
+        .build(mut v, "bold", t)
+}
+
+
+test "the code shown for playground.toggle_panel draws its preview" {
     assert raikou.playground.difference(Page { s: State {}, shown: "preview" }, Page { s: State {}, shown: "default" }) == ""
     let a = Page { s: State {}.changed(), shown: "preview" }
     let b = Page { s: State {}.changed(), shown: "changed" }

@@ -27,6 +27,7 @@ An internal part that several components share. Read the [rules for every compon
 - [MenuBar](../menu_bar/develop.md): `BarMenu`, `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`, `Overlays.has_open`, `first_match`
 - [Modal](../modal/develop.md): `OverlayMsg`, `Overlays`
 - [MultiSelect](../multi_select/develop.md): `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`, `first_match`
+- [NativeSelect](../native_select/develop.md): `OverlayMsg`, `Overlays`
 - [overlay_layers](overlay_layers.md): `OverlayChange`, `OverlayMsg`, `Overlays`, `Tip`
 - [overlay_list](overlay_list.md): `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`
 - [Popover](../popover/develop.md): `OverlayMsg`, `Overlays`

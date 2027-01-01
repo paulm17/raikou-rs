@@ -24,6 +24,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
+- [NativeSelect](../native_select/develop.md): `Select`, `select`
 - [TreeSelect](../tree_select/develop.md): `Select`, `select`
 
 ## Looks and sums it calls

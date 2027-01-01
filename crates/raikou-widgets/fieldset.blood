@@ -1,0 +1,55 @@
+/// Fieldset: a frame around fields that belong together, with their name on its top edge.
+namespace raikou.widgets
+
+pub struct Fieldset {
+    pub legend: str
+    pub variant: raikou.style.FieldsetVariant = .Default
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub gap: f32 = 0.0
+}
+
+/// `legend` names the group. Leave it empty for a plain frame.
+pub fn fieldset(legend: str) -> Fieldset { Fieldset { legend: legend.clone() } }
+
+/// `.Unstyled` has no frame, only the name above the fields.
+pub fn Fieldset.variant(move b: Fieldset, variant: raikou.style.FieldsetVariant) -> Fieldset { Fieldset { variant, ..b } }
+
+pub fn Fieldset.radius(move b: Fieldset, size: raikou.core.ControlSize) -> Fieldset { Fieldset { radius: .Some(size), ..b } }
+
+/// Space between the fields.
+pub fn Fieldset.gap(move b: Fieldset, size: raikou.core.ControlSize) -> Fieldset { Fieldset { gap: size.spacing(), ..b } }
+
+/// `body` draws the fields.
+pub fn Fieldset.build<M>(move b: Fieldset, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let plain = b.variant is .Unstyled
+    let named = !b.legend.is_empty()
+    let size = raikou.core.ControlSize.Sm
+    let line = if named { size.font_size() * size.line_height() } else { 0.0 }
+    let side = if plain { 0.0 } else { raikou.core.ControlSize.Lg.spacing() }
+    let root = v.open_stack(key, ui.Box {})
+    // The frame starts halfway down its name.
+    let below = v.open_col("below", ui.Box { pad: ui.Insets { top: if plain { 0.0 } else { line / 2.0 } } })
+    let look = raikou.style.fieldset_recipe(t, b.variant, b.radius)
+    let above = if plain { if named { line + raikou.core.ControlSize.Sm.spacing() } else { 0.0 } } else { line / 2.0 + raikou.core.ControlSize.Xs.spacing() }
+    let frame = v.open_col("frame", ui.Box { gap: b.gap, pad: ui.Insets { left: side, right: side, top: above, bottom: side }, style: v.style(look) })
+    body(mut v)
+    v.end(move frame)
+    v.end(move below)
+    if named {
+        let row = v.open_row("legend", ui.Box { pad: ui.Insets { left: if plain { 0.0 } else { side - 4.0 } } })
+        v.decorative()
+        let name = v.open_stack("name", ui.Box { w: .Hug, h: .Fixed(line) })
+        if !plain {
+            // Hides the edge behind the name.
+            let gap = v.open_col("gap", ui.Box { h: .Fill, justify: .Center, pad: ui.Insets { top: 1.0 } })
+            v.rect("line", ui.Box { h: .Fixed(1.0), style: v.style(ui.Style { bg: look.bg }) })
+            v.end(move gap)
+        }
+        v.row("words", ui.Box { w: .Hug, h: .Fill, align: .Center, pad: ui.Insets.xy(if plain { 0.0 } else { 4.0 }, 0.0) }) { mut v => label(b.legend).size(size).build(mut v, "text", t) }
+        v.end(move name)
+        v.end(move row)
+    }
+    v.end(move root)
+    if named { v.describe_label(b.legend) }
+}

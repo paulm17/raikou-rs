@@ -29,6 +29,7 @@ impl ui.App<Msg> for App {
                 buttons(s, mut v, t)
                 choices(s.on, mut v, t)
                 fields(s, mut v, t)
+                raikou.widgets.fieldset("Group").build(mut v, "set", t) { mut v => inputs(s, mut v, t) }
                 structure(s.on, mut v, t)
             }
             raikou.widgets.popover("popover").build(mut v, t, s.over) { mut v => raikou.widgets.label("Inside").build(mut v, "in", t) }
@@ -50,6 +51,16 @@ impl ui.App<Msg> for App {
     }
     fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
         match msg { .Nothing => {}, .Over { change } => s.over.apply(change.clone(), mut cmds) }
+    }
+}
+
+priv fn inputs(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Xs).build(mut v, "inputs") { mut v =>
+        raikou.widgets.toggle<Msg>("Bold", s.on).icon("bold").on_change { _on => .Nothing }.build(mut v, "bold", t)
+        raikou.widgets.toggle<Msg>("Words", !s.on).auto_width().on_change { _on => .Nothing }.build(mut v, "words", t)
+        raikou.widgets.native_select<Msg>("Size", ["Small", "Large"], 0).width(.Fixed(120.0)).on_change { _i => .Nothing }.build(mut v, "size", t, s.over)
+        raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Upload")).build(mut v, "upload", t) { move _wish => .Nothing }
+        raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Save").on_click(.Nothing), raikou.widgets.DownloadState {}).build(mut v, "save", t)
     }
 }
 

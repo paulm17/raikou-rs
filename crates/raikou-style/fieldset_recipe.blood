@@ -1,0 +1,18 @@
+/// How a Fieldset looks.
+namespace raikou.style
+
+@derive(Copy, Eq, Show)
+pub enum FieldsetVariant { Default, Filled, Unstyled }
+
+pub fn fieldset_recipe(t: Theme, variant: FieldsetVariant, radius: Option<raikou.core.ControlSize>) -> ui.Style {
+    if variant is .Unstyled { return ui.Style {} }
+    let (border, page, filled) = match t.scheme {
+        .Light => (Palette.gray().shade(3), ui.Color.from_rgb(0xffffff, 1.0), Palette.gray().shade(0))
+        .Dark => (Palette.dark().shade(4), Palette.dark().shade(7), Palette.dark().shade(6))
+    }
+    ui.Style {
+        bg: .Some(if variant is .Filled { filled } else { page })
+        border: .Some(border), border_w: 1.0
+        radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+    }
+}

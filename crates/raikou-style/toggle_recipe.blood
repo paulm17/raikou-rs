@@ -1,0 +1,39 @@
+/// How a Toggle looks, and its sizes.
+namespace raikou.style
+
+@derive(Eq)
+pub struct ToggleLook {
+    pub frame: ui.Style
+    pub label: ui.Style
+    /// Colour of the icon.
+    pub ink: ui.Color
+}
+
+/// `variant` and `hue` are for when it is on. When it is off it is always neutral.
+pub fn toggle_recipe(t: Theme, variant: Variant, hue: Hue, radius: Option<raikou.core.ControlSize>, state: ChoiceState) -> ToggleLook {
+    let gray = Palette.gray()
+    let dark = Palette.dark()
+    let clear = ui.Color.clear()
+    let light = t.scheme is .Light
+    let on = variant_colors(t, variant, hue)
+    let (bg, hover, border, ink) = if state.disabled && state.on {
+        if light { (gray.shade(4), gray.shade(4), clear, gray.shade(6)) } else { (dark.shade(4), dark.shade(4), clear, dark.shade(2)) }
+    } else if state.disabled { (t.disabled_bg, t.disabled_bg, clear, t.disabled_text) }
+        else if state.on { (on.bg, on.hover, on.border ?? clear, on.ink) }
+        else if light { (ui.Color.from_rgb(0xffffff, 1.0), gray.shade(0), gray.shade(4), gray.shade(7)) }
+        else { (dark.shade(6), dark.shade(5), dark.shade(4), dark.shade(1)) }
+    ToggleLook {
+        frame: ui.Style {
+            bg: .Some(bg), hover_bg: .Some(hover), pressed_bg: .Some(if state.disabled { bg } else { darker(hover) })
+            border: .Some(border), border_w: 1.0
+            gradient: if state.on && !state.disabled { on.gradient } else { .None }
+            radius: match radius { .Some(r) => r.radius(), .None => t.radius }
+        }
+        label: ui.Style { text_trim: .Cap, ..text_style(ink, 12.0, 1.0, ui.FACE_MEDIUM) }
+        ink
+    }
+}
+
+pub fn toggle_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 22.0, .Sm => 26.0, .Md => 30.0, .Lg => 36.0, .Xl => 42.0 }
+}

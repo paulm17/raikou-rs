@@ -45,7 +45,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [SimpleGrid](simple_grid/README.md) | `simple_grid.blood` | Standalone |  |  |
 | [Grid](grid/README.md) | `grid.blood` | Knitted | group |  |
 | [Paper](paper/README.md) | `paper.blood` | Standalone |  |  |
-| [Label](label/README.md) | `label.blood` | Standalone |  | anchor, blockquote, data_list, dialog, divider, dropzone, list, mark, number_formatter, typography |
+| [Label](label/README.md) | `label.blood` | Standalone |  | anchor, blockquote, data_list, dialog, divider, dropzone, fieldset, list, mark, number_formatter, typography |
 | [Title](title/README.md) | `title.blood` | Standalone |  | typography |
 | [Divider](divider/README.md) | `divider.blood` | Knitted | label | data_list, typography |
 | [Image](image/README.md) | `image.blood` | Standalone |  | typography |
@@ -70,7 +70,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 
 | Component | Source | Kind | Uses | Used by |
 |---|---|---|---|---|
-| [Button](button/README.md) | `button.blood` | Knitted | icon, loading_indicator | copy_button |
+| [Button](button/README.md) | `button.blood` | Knitted | icon, loading_indicator | copy_button, download_trigger, file_button |
 | [ActionIcon](action_icon/README.md) | `action_icon.blood` | Knitted | icon, loading_indicator | action_icon_group, alert, close_button, copy_button, dialog |
 | [ActionIconGroup](action_icon_group/README.md) | `action_icon_group.blood` | Knitted | action_icon |  |
 | [CloseButton](close_button/README.md) | `close_button.blood` | Knitted | action_icon | notification |
@@ -108,6 +108,11 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Spoiler](spoiler/README.md) | `spoiler.blood` | Knitted | anchor, highlight |  |
 | [ColorSwatch](color_swatch/README.md) | `color_swatch.blood` | Standalone |  |  |
 | [SemiCircleProgress](semi_circle_progress/README.md) | `semi_circle_progress.blood` | Standalone |  |  |
+| [Fieldset](fieldset/README.md) | `fieldset.blood` | Knitted | label |  |
+| [NativeSelect](native_select/README.md) | `native_select.blood` | Knitted | overlays, select |  |
+| [Toggle](toggle/README.md) | `toggle.blood` | Knitted | icon |  |
+| [FileButton](file_button/README.md) | `file_button.blood` | Knitted | button |  |
+| [DownloadTrigger](download_trigger/README.md) | `download_trigger.blood` | Knitted | button |  |
 
 ### Composed inputs, overlays and navigation
 
@@ -117,7 +122,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [StepInput](step_input/README.md) | `step_input.blood` | Knitted | field_frame |  |
 | [Slider](slider/README.md) | `slider.blood` | Standalone |  | range_slider |
 | [RangeSlider](range_slider/README.md) | `range_slider.blood` | Knitted | slider |  |
-| [Select](select/README.md) | `select.blood` | Knitted | field_frame, icon, menu_item, overlay_list, overlays, tree_select | tree_select |
+| [Select](select/README.md) | `select.blood` | Knitted | field_frame, icon, menu_item, overlay_list, overlays, tree_select | native_select, tree_select |
 | [Combobox](combobox/README.md) | `select.blood` | Part of select | see select | see select |
 | [MultiSelect](multi_select/README.md) | `multi_select.blood` | Knitted | field_frame, group, icon, menu_item, overlays, pill, tree_select | overlays, tags_input, tree_select |
 | [Autocomplete](autocomplete/README.md) | `autocomplete.blood` | Knitted | field_frame, menu_item, overlay_list, overlays, text_input | tags_input |
@@ -174,7 +179,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 
 | Component | Source | Kind | Uses | Used by |
 |---|---|---|---|---|
-| [Icon](icon/README.md) | `icon.blood` | Standalone |  | accordion, action_icon, alert, badge, blockquote, breadcrumbs, button, carousel, dropzone, empty_state, file_input, lightbox, list, multi_select, nav_link, notification, overlay_list, pagination, pill, rating, select, sortable, spotlight, stat, stepper, tabs, tags_input, theme_icon, timeline, tree |
+| [Icon](icon/README.md) | `icon.blood` | Standalone |  | accordion, action_icon, alert, badge, blockquote, breadcrumbs, button, carousel, dropzone, empty_state, file_input, lightbox, list, multi_select, nav_link, notification, overlay_list, pagination, pill, rating, select, sortable, spotlight, stat, stepper, tabs, tags_input, theme_icon, timeline, toggle, tree |
 | [Sortable](sortable/README.md) | `sortable.blood` | Knitted | icon, overlay_list |  |
 | [TitleBar](title_bar/README.md) | `title_bar.blood` | Standalone |  |  |
 | [ThemeScope](theme_scope/README.md) | `theme_scope.blood` | Standalone |  |  |
@@ -189,7 +194,7 @@ These aren't components, but the components are knitted together through them.
 | [field_frame](_shared/field_frame.md) | `field_frame.blood` | Standalone |  | autocomplete, date_input, file_input, json_input, mask_input, multi_select, select, step_input, tags_input, text_input, textarea |
 | [dialog](_shared/dialog.md) | `dialog.blood` | Knitted | action_icon, label, overlay_layers, overlays | drawer, modal |
 | [list_state](_shared/list_state.md) | `list_state.blood` | Standalone |  | table, tree |
-| [overlays](_shared/overlays.md) | `overlays.blood` | Knitted | menu_item, multi_select, overlay_layers, tree_select | autocomplete, dialog, drawer, hover_card, lightbox, menu_bar, modal, multi_select, overlay_layers, overlay_list, popover, select, spotlight, tags_input, tree_select, trigger |
+| [overlays](_shared/overlays.md) | `overlays.blood` | Knitted | menu_item, multi_select, overlay_layers, tree_select | autocomplete, dialog, drawer, hover_card, lightbox, menu_bar, modal, multi_select, native_select, overlay_layers, overlay_list, popover, select, spotlight, tags_input, tree_select, trigger |
 | [overlay_layers](_shared/overlay_layers.md) | `overlay_layers.blood` | Knitted | overlay_list, overlays | dialog, hover_card, overlay_list, overlays, popover, spotlight |
 | [overlay_list](_shared/overlay_list.md) | `overlay_list.blood` | Knitted | icon, overlay_layers, overlays, tree_select | autocomplete, file_input, overlay_layers, pill, select, sortable, spotlight, tree, tree_select |
 | [slide_track](_shared/slide_track.md) | `slide_track.blood` | Standalone |  | carousel, lightbox |

@@ -2,7 +2,7 @@
 
 A run of text. It wraps when its container is narrower than one line.
 
-**Source:** `crates/raikou-widgets/label.blood` · **Standalone:** uses no other widget files, used by 10
+**Source:** `crates/raikou-widgets/label.blood` · **Standalone:** uses no other widget files, used by 11
 
 ## Example
 

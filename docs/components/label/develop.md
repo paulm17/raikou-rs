@@ -23,6 +23,7 @@ None.
 - [dialog](../_shared/dialog.md): `label`
 - [Divider](../divider/develop.md): `label`
 - [Dropzone](../dropzone/develop.md): `label`
+- [Fieldset](../fieldset/develop.md): `label`
 - [List](../list/develop.md): `label`
 - [Mark](../mark/develop.md): `label`
 - [NumberFormatter](../number_formatter/develop.md): `Label`, `label`

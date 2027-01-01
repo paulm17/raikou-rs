@@ -1,0 +1,147 @@
+/// Tests for Fieldset, Toggle, NativeSelect, FileButton and DownloadTrigger.
+namespace raikou.widgets.inputs_tests
+
+@derive(Eq)
+priv enum Msg { Bold { on: bool }, Chose { option: u64 }, Pick { wish: raikou.widgets.FileWish }, Save, Over { change: raikou.widgets.OverlayChange<Msg> } }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Over { change } }
+}
+
+priv struct App {
+    bold: bool = false
+    option: u64 = 1
+    wish: Option<raikou.widgets.FileWish> = .None
+    report: raikou.widgets.DownloadState = raikou.widgets.DownloadState {}
+    over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("floats")
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        raikou.widgets.window_root(mut v) { mut v =>
+            v.col("page", ui.Box { h: .Fill }) { mut v =>
+                raikou.widgets.fieldset("Address").build(mut v, "set", t) { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                raikou.widgets.fieldset("").variant(.Unstyled).build(mut v, "bare", t) { mut v => v.rect("in", ui.Box { h: .Fixed(10.0) }) }
+                raikou.widgets.toggle<Msg>("Bold", s.bold).icon("bold").on_change { on => .Bold { on } }.build(mut v, "bold", t)
+                raikou.widgets.toggle<Msg>("Italic text", false).auto_width().disabled(true).on_change { on => .Bold { on } }.build(mut v, "off", t)
+                raikou.widgets.native_select_groups<Msg>("Food", foods(), s.option).on_change { option => .Chose { option } }.build(mut v, "food", t, s.over)
+                raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Upload")).multiple().accept(["png"]).build(mut v, "upload", t) { move wish => .Pick { wish } }
+                raikou.widgets.download_trigger<Msg>(raikou.widgets.button<Msg>("Save").on_click(.Save), s.report).build(mut v, "save", t)
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Bold { on } => s.bold = on
+            .Chose { option } => s.option = option
+            .Pick { wish } => s.wish = .Some(wish.clone())
+            .Save => s.report.prepare()
+            .Over { change } => s.over.apply(change.clone(), mut cmds)
+        }
+    }
+}
+
+priv fn foods() -> Vec<raikou.widgets.NativeOption> {
+    [
+        raikou.widgets.native_heading("Fruit")
+        raikou.widgets.native_option("Apple")
+        raikou.widgets.native_option("Banana")
+        raikou.widgets.native_heading("Vegetables")
+        raikou.widgets.native_option("Carrot").disabled(true)
+        raikou.widgets.native_option("Leek")
+    ]
+}
+
+priv fn id(path: str) -> ui.Id {
+    let at = ui.Id.root().child("window").child("page")
+    for key in path.split("/") { at = at.child(key) }
+    at
+}
+
+priv fn opened(mut app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 400.0, 800.0)
+    let _ = w.step(app, mut ui.FakeShell {}, ui.OutlineText {})
+    w
+}
+
+priv fn at(w: ui.Scene<Msg>, path: str) -> ui.Rect { w.rect_of(id(path)) ?? ui.Rect.zero() }
+
+priv fn click(mut w: ui.Scene<Msg>, mut app: App, path: str) {
+    let r = at(w, path)
+    w.input(mut app, .Down { x: r.x + r.w / 2.0, y: r.y + r.h / 2.0 })
+    w.input(mut app, .Up { x: r.x + r.w / 2.0, y: r.y + r.h / 2.0 })
+    let _ = w.step(app, mut ui.FakeShell {}, ui.OutlineText {})
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key, mods: ui.Mods {} })
+    let _ = w.step(app, mut ui.FakeShell {}, ui.OutlineText {})
+}
+
+test "a fieldset's frame starts halfway down its name, and names the group" {
+    let app = App {}
+    let w = opened(mut app)
+    let name = at(w, "set/legend/name")
+    let frame = at(w, "set/below/frame")
+    assert (frame.y - name.y - name.h / 2.0).abs() < 0.01
+    assert (at(w, "set/below/frame/in").y - name.y - name.h - 10.0).abs() < 0.01
+    assert at(w, "set/below/frame/in").x == 20.0
+    // The cover over the edge is on the edge itself.
+    let cover = at(w, "set/legend/name/gap/line")
+    assert cover.h == 1.0 && cover.y - frame.y < 0.6 && frame.y - cover.y < 0.6
+    assert w.a11y.speak(id("set")).contains("Address")
+    assert at(w, "bare").h == 10.0
+}
+
+test "a toggle stays pressed, is spoken as a switch, and is square unless asked" {
+    let app = App {}
+    let w = opened(mut app)
+    assert at(w, "bold").w == 30.0 && at(w, "bold").h == 30.0
+    assert at(w, "off").w > 30.0
+    assert w.a11y.speak(id("bold")).starts_with("Bold, switch")
+    click(mut w, mut app, "bold")
+    assert app.bold
+    assert w.a11y.speak(id("bold")).contains("checked")
+    app.bold = false
+    click(mut w, mut app, "off")
+    assert !app.bold
+}
+
+test "headings aren't counted, and what is disabled is passed over" {
+    let app = App {}
+    let w = opened(mut app)
+    assert w.a11y.speak(id("food/control/input")).contains("Banana")
+    click(mut w, mut app, "food/control/input")
+    press(mut w, mut app, .Down)
+    press(mut w, mut app, .Enter)
+    // Past the heading and the carrot.
+    assert app.option == 3
+    assert w.a11y.speak(id("food/control/input")).contains("Leek")
+}
+
+test "a file button says what can be picked" {
+    let app = App {}
+    let w = opened(mut app)
+    click(mut w, mut app, "upload")
+    assert app.wish == .Some(raikou.widgets.FileWish { multiple: true, extensions: ["png"] })
+    let b = raikou.widgets.file_button<Msg>(raikou.widgets.button<Msg>("Folder")).folders()
+    assert b.wish.folders && !b.wish.multiple
+}
+
+test "a download is loading until its data is there, and is taken once" {
+    let app = App {}
+    let w = opened(mut app)
+    click(mut w, mut app, "save")
+    assert app.report.loading
+    assert w.a11y.speak(id("save")).contains("dimmed")
+    app.report.keep("a.txt", "é")
+    assert !app.report.loading
+    let file = app.report.take()
+    assert file == .Some(raikou.widgets.Download { name: "a.txt", data: [195, 169] })
+    assert app.report.take() is .None
+    app.report.prepare()
+    app.report.fail()
+    assert !app.report.loading && app.report.take() is .None
+}

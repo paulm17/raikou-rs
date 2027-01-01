@@ -1,0 +1,64 @@
+namespace playground.fieldset_panel
+
+const VARIANTS: [(str, raikou.style.FieldsetVariant); 3] = [("Default", .Default), ("Filled", .Filled), ("Unstyled", .Unstyled)]
+
+@derive(Copy)
+pub struct State {
+    pub variant: raikou.style.FieldsetVariant = .Default
+    pub radius: raikou.core.ControlSize = .Md
+    pub gap: raikou.core.ControlSize = .Md
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Variant { value: raikou.style.FieldsetVariant, id: ui.Id }
+    Radius { value: raikou.core.ControlSize }
+    Gap { value: raikou.core.ControlSize }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.fieldset("Address")
+        b = b.variant(s.variant)
+        b = b.radius(s.radius)
+        b = b.gap(s.gap)
+        b.build(mut v, "address", t) { mut v =>
+            raikou.widgets.label("Street").size(.Sm).build(mut v, "street", t)
+            raikou.widgets.label("City").size(.Sm).build(mut v, "city", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Radius { value } => s.radius = value
+            .Gap { value } => s.gap = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.fieldset(\"Address\")")
+            .variant(true, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .variant(true, "gap", raikou.playground.size_name(s.gap))
+            .line(".build(mut v, \"address\", t) { mut v =>")
+            .line("    raikou.widgets.label(\"Street\").size(.Sm).build(mut v, \"street\", t)")
+            .line("    raikou.widgets.label(\"City\").size(.Sm).build(mut v, \"city\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { variant: .Filled, radius: .Xl, gap: .Xl } }
+}

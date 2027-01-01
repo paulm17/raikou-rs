@@ -47,6 +47,7 @@ None.
 - [TagsInput](../tags_input/develop.md): `icon`
 - [ThemeIcon](../theme_icon/develop.md): `icon`
 - [Timeline](../timeline/develop.md): `icon`
+- [Toggle](../toggle/develop.md): `icon`
 - [Tree](../tree/develop.md): `icon`
 
 ## Looks and sums it calls
