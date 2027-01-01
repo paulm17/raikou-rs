@@ -2,9 +2,11 @@ namespace playground.json_input_panel
 
 const VARIANTS: [(str, raikou.style.FieldVariant); 3] = [("Default", .Default), ("Filled", .Filled), ("Unstyled", .Unstyled)]
 
+const LINES: [(str, u32); 3] = [("2", 2), ("4", 4), ("6", 6)]
+
 pub struct State {
     pub label: str = "Settings"
-    pub description: str = "Pasting several lines works"
+    pub description: str = "Tidied when you leave the box"
     pub error: str = ""
     pub variant: raikou.style.FieldVariant = .Default
     pub size: raikou.core.ControlSize = .Sm
@@ -12,7 +14,10 @@ pub struct State {
     pub required: bool = false
     pub disabled: bool = false
     pub tidied: bool = true
-    pub text: str = "{\"name\": \"raikou\", \"stars\": 5}"
+    /// Grows from two lines to `lines`, or is always that tall.
+    pub autosize: bool = true
+    pub lines: u32 = 6
+    pub json: raikou.widgets.TextareaState = raikou.widgets.textarea_state("playground json", "{\n  \"name\": \"raikou\",\n  \"stars\": 5,\n  \"tags\": [\"ui\", \"mac\"]\n}")
 }
 
 @derive(Eq)
@@ -26,16 +31,19 @@ pub enum Msg {
     Required { on: bool }
     Disabled { on: bool }
     Tidied { on: bool }
-    Typed { text: str }
+    Autosize { on: bool }
+    Lines { value: u32, id: ui.Id }
+    Edit { edit: raikou.widgets.TextareaEdit }
 }
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        let b = raikou.widgets.json_input<Msg>(s.label, s.text)
+        let b = raikou.widgets.json_input<Msg>(s.label)
             .description(s.description).error(s.error).variant(s.variant).size(s.size).radius(s.radius).disabled(s.disabled)
         if s.required { b = b.required() }
         if s.tidied { b = b.tidied() }
-        b.build(mut v, "json", t) { move text => .Typed { text } }
+        b = if s.autosize { b.autosize(2, .Some(s.lines)) } else { b.rows(s.lines) }
+        b.build(mut v, "json", t, s.json) { move edit => .Edit { edit } }
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
@@ -45,7 +53,9 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
-        raikou.widgets.switch<Msg>("Show it tidied", s.tidied).on_change { on => .Tidied { on } }.build(mut v, "tidied", t)
+        raikou.widgets.switch<Msg>("Tidy it on leaving", s.tidied).on_change { on => .Tidied { on } }.build(mut v, "tidied", t)
+        raikou.widgets.switch<Msg>("Grow with the text", s.autosize).on_change { on => .Autosize { on } }.build(mut v, "autosize", t)
+        raikou.playground.choice_control(mut v, "lines", t, "Most lines", LINES, s.lines) { value, id => Msg.Lines { value, id } }
         raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
     }
@@ -66,24 +76,31 @@ impl raikou.playground.Panel<Msg> for State {
             .Required { on } => s.required = on
             .Disabled { on } => s.disabled = on
             .Tidied { on } => s.tidied = on
-            .Typed { text } => s.text = text
+            .Autosize { on } => s.autosize = on
+            .Lines { value, id } => {
+                s.lines = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Edit { edit } => { let _ = s.json.apply(edit) }
         }
     }
 
     fn code(s: State) -> str {
-        raikou.playground.code("raikou.widgets.json_input<Msg>(${raikou.playground.quoted(s.label)}, s.text)")
+        raikou.playground.code("raikou.widgets.json_input<Msg>(${raikou.playground.quoted(s.label)})")
             .words(!s.description.is_empty(), "description", s.description)
             .words(!s.error.is_empty(), "error", s.error)
             .variant(s.variant != .Default, "variant", raikou.playground.name_of(VARIANTS, s.variant))
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.autosize, "autosize", "2, .Some(${s.lines})")
+            .option(!s.autosize, "rows", "${s.lines}")
             .option(s.required, "required", "")
             .option(s.tidied, "tidied", "")
             .option(s.disabled, "disabled", "true")
-            .line(".build(mut v, \"json\", t) { move text => .Typed { text } }").done()
+            .line(".build(mut v, \"json\", t, s.json) { move edit => .Edit { edit } }").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { tidied: false, label: "Options", description: "Something else", error: "Too late", variant: .Filled, size: .Lg, radius: .Xl, required: true, disabled: true } }
+    fn changed(_s: State) -> State { State { tidied: false, autosize: false, lines: 4, label: "Options", description: "Something else", error: "Too late", variant: .Filled, size: .Lg, radius: .Xl, required: true, disabled: true } }
 }

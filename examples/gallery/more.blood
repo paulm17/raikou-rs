@@ -63,7 +63,9 @@ pub struct More {
     pub pin: str = "12"
     pub folder: Vec<u64> = [2]
     pub foods: Vec<u64> = [2, 5]
-    pub json: str = "{\"name\": \"raikou\", \"tags\": [\"ui\", \"mac\"], \"stars\": 5}"
+    pub json: raikou.widgets.TextareaState = raikou.widgets.textarea_state("json", "{\"name\": \"raikou\", \"tags\": [\"ui\", \"mac\"], \"stars\": 5}")
+    pub wrong_json: raikou.widgets.TextareaState = raikou.widgets.textarea_state("wrong json", "{\n  \"name\": \"raikou\",\n  stars: 5\n}")
+    pub half_json: raikou.widgets.TextareaState = raikou.widgets.textarea_state("half json", "{\"name\": \"rai")
     pub notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("notes", "Milk\nBread, if they have the one with seeds, and otherwise whatever is left at this time of the day\nEggs")
     pub reply: raikou.widgets.TextareaState = raikou.widgets.textarea_state("reply", "")
     pub wrong: raikou.widgets.TextareaState = raikou.widgets.textarea_state("wrong", "Too short")
@@ -74,7 +76,7 @@ pub struct More {
 }
 
 @derive(Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Folder { node: u64 }, Food { node: u64 }, NoFood, Json { text: str }, Notes { edit: raikou.widgets.TextareaEdit }, Reply { edit: raikou.widgets.TextareaEdit }, Wrong { edit: raikou.widgets.TextareaEdit }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Folder { node: u64 }, Food { node: u64 }, NoFood, Json { edit: raikou.widgets.TextareaEdit }, WrongJson { edit: raikou.widgets.TextareaEdit }, HalfJson { edit: raikou.widgets.TextareaEdit }, Notes { edit: raikou.widgets.TextareaEdit }, Reply { edit: raikou.widgets.TextareaEdit }, Wrong { edit: raikou.widgets.TextareaEdit }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -98,7 +100,9 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         .Folder { node } => s.folder = [node]
         .Food { node } => raikou.widgets.toggle_option(mut s.foods, node)
         .NoFood => s.foods = []
-        .Json { text } => s.json = move text
+        .Json { edit } => { let _ = s.json.apply(edit) }
+        .WrongJson { edit } => { let _ = s.wrong_json.apply(edit) }
+        .HalfJson { edit } => { let _ = s.half_json.apply(edit) }
         .Notes { edit } => { let _ = s.notes.apply(edit) }
         .Reply { edit } => { let _ = s.reply.apply(edit) }
         .Wrong { edit } => { let _ = s.wrong.apply(edit) }
@@ -268,9 +272,10 @@ fn textarea_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 }
 
 fn json_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.json_input<Msg>("Settings", s.json).tidied().width(.Fixed(420.0)).build(mut v, "json", t) { move text => .More { change: .Json { text } } }
-    raikou.widgets.json_input<Msg>("With a mistake", "{name: \"raikou\"}").width(.Fixed(420.0)).build(mut v, "wrong json", t) { move _text => .Clicked }
-    raikou.widgets.json_input<Msg>("Half typed", "{\"name\": \"rai").width(.Fixed(420.0)).build(mut v, "half json", t) { move _text => .Clicked }
+    raikou.widgets.json_input<Msg>("Settings").description("Tidied when you leave the box").tidied().autosize(2, .Some(10)).width(.Fixed(420.0))
+        .build(mut v, "json", t, s.json) { move edit => .More { change: .Json { edit } } }
+    raikou.widgets.json_input<Msg>("With a mistake").rows(4).width(.Fixed(420.0)).build(mut v, "wrong json", t, s.wrong_json) { move edit => .More { change: .WrongJson { edit } } }
+    raikou.widgets.json_input<Msg>("Half typed").width(.Fixed(420.0)).build(mut v, "half json", t, s.half_json) { move edit => .More { change: .HalfJson { edit } } }
 }
 
 fn tree_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {

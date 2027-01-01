@@ -69,7 +69,10 @@ test "a line limit makes a long label shorter and leaves a short one alone" {
     assert rect(w, "all").h > line * 3.0
     assert (rect(w, "one").h - line).abs() < 0.1
     let two = rect(w, "two").h
-    assert two > line && two < line * 2.0
+    assert (two - line * 2.0).abs() < 0.3
+    // Every line of a wrapped label is as tall as a single one.
+    let all = rect(w, "all").h / line
+    assert (all - all.round()).abs() < 0.05
     assert rect(w, "spare").h == rect(w, "short").h
     // Neither goes past the column.
     assert rect(w, "one").w <= 160.0

@@ -2,7 +2,7 @@
 
 One line of text. The app owns the text and passes it in on every draw.
 
-**Source:** `crates/raikou-widgets/text_input.blood` · **Knitted:** uses 1 other widget file, used by 4
+**Source:** `crates/raikou-widgets/text_input.blood` · **Knitted:** uses 1 other widget file, used by 3
 
 ## Example
 

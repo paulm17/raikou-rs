@@ -38,6 +38,7 @@ None.
 - `ui` draws an empty field's spoken name as its placeholder. That is made transparent, and the real placeholder is drawn on top.
 - The caret is as tall as the space inside the padding, so leave it one line. With `lines` set it has its own height.
 - `lines` is for text of several lines, as in Textarea. Icons and the placeholder then stay beside the first line.
+- `mono` is for letters of one width, as in JsonInput.
 - Handle presses on crosses and arrows in the field's own `v.on_input`. A separate button would be a Tab stop.
 - A new option here isn't seen by apps until each field passes it on.
 

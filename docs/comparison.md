@@ -2,7 +2,7 @@
 
 Pages for each component are in the [map](components/README.md).
 
-Raikou at the end of M14, with Textarea added since, against Mantine 9.9.2 (the copy in `mantine/`), on 2026-12-28. Hooks and `@mantine/form` are left out.
+Raikou at the end of M14, with Textarea and a JsonInput of several lines added since, against Mantine 9.9.2 (the copy in `mantine/`), on 2026-12-28. Hooks and `@mantine/form` are left out.
 
 This compares the options and code on each side. The components weren't run next to each other. The Mostly and Partly ratings are judgement calls.
 
@@ -26,13 +26,13 @@ The main gaps are listed, not every missing option. These apply almost everywher
 |---|--:|--:|--:|--:|--:|--:|
 | 1. Primitives: layout, text and building blocks | 30 | 19 | 6 | 5 | 8 | 11 |
 | 2. Simple: buttons, indicators and basic inputs | 47 | 33 | 5 | 21 | 7 | 14 |
-| 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 12 | 13 | 19 |
+| 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 4 | 1 | 2 | 1 | 6 |
-| **Total** | **193** | **86** | **12** | **41** | **33** | **107** |
+| **Total** | **193** | **86** | **12** | **42** | **32** | **107** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -153,7 +153,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | PinInput | Yes | Mostly: boxes can't be changed one at a time; characters can't be hidden |
 | MaskInput | Yes | Mostly: no custom tokens or optional parts; unfilled places aren't shown |
 | PhoneInput | No | – |
-| JsonInput | Yes | Partly: one line; tidied JSON is shown below rather than edited |
+| JsonInput | Yes | Mostly: no read-only form, and always two spaces a level; mistakes show while typing, and say where they are |
 | ColorPicker | Yes | Mostly: hex only; no eyedropper |
 | ColorInput | No | – |
 | ColorWheel | No | – |

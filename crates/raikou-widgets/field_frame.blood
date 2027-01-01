@@ -21,6 +21,8 @@ struct FieldFrame {
     height: Option<f32> = .None
     /// For text of several lines. The icons and the placeholder stay beside the first.
     lines: Option<FieldLines> = .None
+    /// Letters of one width, as in code.
+    mono: bool = false
 }
 
 /// How many lines a field shows. Without `most` it grows as far as its text needs.
@@ -73,7 +75,9 @@ fn open_field<M>(f: FieldFrame, mut v: ui.View<M>, key: str, t: raikou.style.The
         .None => ui.Box { h: .Fixed(f.height ?? height) }
     })
     let pad = ui.Insets { left, top: above, right: if keep > edge { keep } else { edge }, bottom: above }
-    let font = if f.lines.is_some() { ui.Font { line_height: line, ..look.input.font } } else { look.input.font }
+    let font = if f.mono { ui.Font.sized(f.size.font_size(), ui.FACE_MONO) } else { look.input.font }
+    if f.mono { look.placeholder.font = font }
+    if f.lines.is_some() { font.line_height = line }
     let style = v.style(ui.Style { pad, font, ..look.input })
     OpenField {
         root: move root, control: move control

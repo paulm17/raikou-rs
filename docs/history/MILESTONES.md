@@ -539,6 +539,20 @@ Commit `Add Textarea`
 - What it can't do yet is in its [list](../components/textarea/tbd.md).
 - JsonInput is still one line, but no longer has to be.
 
+## JsonInput on several lines, and line spacing
+
+Commit `Spread wrapped lines, and give JsonInput several`
+
+**Changed**
+- JsonInput is a Textarea now, in letters of one width. It keeps line breaks, says which line a mistake is on, and `tidied` tidies the JSON in the box on leaving instead of showing it below.
+- Apps must change: `json_input` takes only a label, `build` takes a `TextareaState`, and `JsonCheck.Wrong` has a `line`, with `at` counted from that line's start.
+- Wrapped lines are as far apart as Mantine's in every component with text, which ends the issue "Wrapped lines are tighter" above.
+
+**Checked**
+- Tests type, paste, tidy by Tab and by clicking elsewhere, and undo it.
+- The gallery was rendered before and after. Single lines didn't move; only wrapped text grew, and what is below it moved down.
+- Not tried in a real window or with VoiceOver.
+
 ## Checking a milestone
 
 ```sh

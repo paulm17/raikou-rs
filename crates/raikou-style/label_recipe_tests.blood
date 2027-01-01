@@ -13,7 +13,7 @@ test "a label's size sets its font size and the height of a line" {
     let small = raikou.style.label_recipe(t, .Body, .Xs, raikou.style.TextShape {})
     let large = raikou.style.label_recipe(t, .Body, .Xl, raikou.style.TextShape {})
     assert small.font.size_pt == 12.0
-    assert small.font.line_height == 0.0
+    assert (small.font.line_height - 12.0 * 1.4).abs() < 0.01
     assert small.pad.top == small.pad.bottom
     assert small.pad.top > 0.0
     assert large.pad.top > small.pad.top
@@ -29,4 +29,15 @@ test "weight, monospace and alignment change only the type" {
     assert bold.text_align == .Some(ui.TextAlign.Center)
     assert bold.pad == plain.pad
     assert raikou.style.label_recipe(t, .Body, .Md, raikou.style.TextShape { weight: .Bold, mono: true }).font.face == ui.FACE_MONO
+}
+
+test "the text and the space around it are as tall as its lines" {
+    let t = raikou.style.Theme.light()
+    for size in [raikou.core.ControlSize.Xs, .Sm, .Md, .Lg, .Xl] {
+        let pad = raikou.style.label_recipe(t, .Body, size, raikou.style.TextShape {}).pad
+        for lines in 1..=3 {
+            let whole = raikou.style.text_height(size, lines) + pad.top + pad.bottom
+            assert (whole - size.font_size() * size.line_height() * lines.to_f32()).abs() < 0.01
+        }
+    }
 }

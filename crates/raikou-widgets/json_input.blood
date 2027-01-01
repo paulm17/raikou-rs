@@ -1,112 +1,130 @@
-/// JsonInput: a TextInput for JSON. It says where the first mistake is, and can show the JSON tidied
-/// under the field.
+/// JsonInput: a Textarea for JSON. It says where the first mistake is, and can tidy the JSON when the
+/// user leaves the box.
 ///
-/// It is one line. JSON of several lines can be pasted; its line breaks become spaces. `raikou.core.check_json` does the same check for the app.
+/// The app keeps a `TextareaState` and passes it every edit, as for a Textarea. Its `text()` is the
+/// JSON, which `raikou.core.check_json` checks in the same way.
 namespace raikou.widgets
 
 pub struct JsonInput<M> {
-    pub field: TextInput<M>
-    /// Shown under the field. `{at}` is replaced with the place of the mistake.
-    pub invalid: str = "There is a mistake at character {at}"
+    pub area: Textarea<M>
+    /// Shown under the box. `{line}` and `{at}` are replaced with the place of the mistake.
+    pub invalid: str = "There is a mistake on line {line}, at character {at}"
     pub unfinished: str = "This isn't finished yet"
     pub tidied: bool = false
 }
 
-pub fn json_input<M>(label: str, text: str) -> JsonInput<M> { JsonInput { field: text_input<M>(label, text) } }
+pub fn json_input<M>(label: str) -> JsonInput<M> { JsonInput { area: textarea<M>(label) } }
 
-/// Shows the JSON under the field while it is good, on several lines.
+/// Tidies good JSON when the user leaves the box: one value a line, two spaces a level. It can be undone.
 pub fn JsonInput.tidied<M>(move b: JsonInput<M>) -> JsonInput<M> { JsonInput { tidied: true, ..b } }
 
-/// What to say about a mistake, with `{at}` where its place goes, and about JSON that stops too early.
+/// What to say about a mistake, with `{line}` and `{at}` where its line and character go, and about
+/// JSON that stops too early.
 pub fn JsonInput.messages<M>(move b: JsonInput<M>, invalid: str, unfinished: str) -> JsonInput<M> {
     JsonInput { invalid: invalid.clone(), unfinished: unfinished.clone(), ..b }
 }
 
+/// Always this many lines tall. Longer JSON scrolls.
+pub fn JsonInput.rows<M>(move b: JsonInput<M>, rows: u32) -> JsonInput<M> {
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.rows(rows), invalid, unfinished, tidied }
+}
+
+/// As tall as the JSON, from `least` lines up to `most`, and then it scrolls. `.None` never stops growing.
+pub fn JsonInput.autosize<M>(move b: JsonInput<M>, least: u32, most: Option<u32>) -> JsonInput<M> {
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.autosize(least, most), invalid, unfinished, tidied }
+}
+
 /// Hides the label but keeps it for screen readers.
 pub fn JsonInput.hide_label<M>(move b: JsonInput<M>) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.hide_label(), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.hide_label(), invalid, unfinished, tidied }
 }
 
 /// Text under the label, for more detail.
 pub fn JsonInput.description<M>(move b: JsonInput<M>, description: str) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.description(description), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.description(description), invalid, unfinished, tidied }
 }
 
 /// The app's own error, such as a setting that doesn't exist. It replaces `invalid`.
 pub fn JsonInput.error<M>(move b: JsonInput<M>, error: str) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.error(error), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.error(error), invalid, unfinished, tidied }
 }
 
-/// Faint text shown while the field is empty.
+/// Faint text shown while the box is empty.
 pub fn JsonInput.placeholder<M>(move b: JsonInput<M>, placeholder: str) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.placeholder(placeholder), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.placeholder(placeholder), invalid, unfinished, tidied }
 }
 
 /// Adds a star to the label. Checking that there is something is up to the app.
 pub fn JsonInput.required<M>(move b: JsonInput<M>) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.required(), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.required(), invalid, unfinished, tidied }
 }
 
-/// An SF Symbol before the text.
+/// An SF Symbol before the first line.
 pub fn JsonInput.left_icon<M>(move b: JsonInput<M>, symbol: str) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.left_icon(symbol), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.left_icon(symbol), invalid, unfinished, tidied }
 }
 
-/// An SF Symbol at the right end of the field.
+/// An SF Symbol at the right end of the first line.
 pub fn JsonInput.right_icon<M>(move b: JsonInput<M>, symbol: str) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.right_icon(symbol), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.right_icon(symbol), invalid, unfinished, tidied }
 }
 
 pub fn JsonInput.variant<M>(move b: JsonInput<M>, variant: raikou.style.FieldVariant) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.variant(variant), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.variant(variant), invalid, unfinished, tidied }
 }
 
 pub fn JsonInput.size<M>(move b: JsonInput<M>, size: raikou.core.ControlSize) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.size(size), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.size(size), invalid, unfinished, tidied }
 }
 
 pub fn JsonInput.radius<M>(move b: JsonInput<M>, size: raikou.core.ControlSize) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.radius(size), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.radius(size), invalid, unfinished, tidied }
 }
 
 pub fn JsonInput.width<M>(move b: JsonInput<M>, width: raikou.core.Length) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.width(width), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.width(width), invalid, unfinished, tidied }
 }
 
 pub fn JsonInput.disabled<M>(move b: JsonInput<M>, disabled: bool) -> JsonInput<M> {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    JsonInput { field: field.disabled(disabled), invalid, unfinished, tidied }
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    JsonInput { area: area.disabled(disabled), invalid, unfinished, tidied }
 }
 
-/// `on_change` is given the new text and returns what to send.
-pub fn JsonInput.build<M>(move b: JsonInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |move str| -> M) {
-    let JsonInput { field, invalid, unfinished, tidied } = move b
-    let (plain, text) = field.into_frame()
-    let check = raikou.core.check_json(text)
-    let error = if plain.error.is_empty() && check is .Wrong { at } { invalid.replace("{at}", "$at") } else { plain.error.clone() }
+/// `on_edit` is given what was done and returns what to send.
+pub fn JsonInput.build<M: std.Storable>(move b: JsonInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, state: TextareaState, on_edit: |move TextareaEdit| -> M) {
+    let JsonInput { area, invalid, unfinished, tidied } = move b
+    let plain = area.into_frame()
+    let check = raikou.core.check_json(state.text())
+    let error = if plain.error.is_empty() && check is .Wrong { line, at } { invalid.replace("{line}", "$line").replace("{at}", "$at") } else { plain.error.clone() }
     let root = v.open_col(key, ui.Box { w: plain.width.to_sizing(), gap: 5.0 })
-    let frame = FieldFrame { error, width: .Fill, ..plain }
-    let open = open_field(frame, mut v, "field", t, text.is_empty(), 0.0)
+    let frame = FieldFrame { error, width: .Fill, mono: true, ..plain }
+    let open = open_field(frame, mut v, "field", t, state.is_empty(), 0.0)
     let note = open.look.description
-    v.field("input", open.name, text, open.spec, on_change)
-    if frame.disabled { v.describe(ui.DISABLED, "") }
-    close_field(frame, mut v, move open)
-    match check {
-        // Not an error, because everybody who types JSON is here first.
-        .Unfinished if frame.error.is_empty() => field_note(mut v, "unfinished", unfinished, note)
-        .Good { tidy } if tidied => code(tidy).block().build(mut v, "tidy", t)
-        _ => {}
+    draw_editor(mut v, open, state, on_edit)
+    if frame.disabled {
+        v.describe(ui.DISABLED, "")
+    } else if tidied {
+        v.on_input_masked(ui.InputMask.of(.Blur)) { move _ev =>
+            let .Good { tidy } = check else { return .Pass }
+            if tidy == state.text() { return .Pass }
+            match state.replacing(tidy) { .Some(edit) => .Send(on_edit(move edit)), .None => .Pass }
+        }
     }
+    close_field(frame, mut v, move open)
+    // Not an error, because everybody who types JSON is here first.
+    if check is .Unfinished && frame.error.is_empty() { field_note(mut v, "unfinished", unfinished, note) }
     v.end(move root)
 }

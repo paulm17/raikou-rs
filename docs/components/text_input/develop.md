@@ -19,7 +19,6 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - [Autocomplete](../autocomplete/develop.md): `TextInput`, `TextInput.into_frame`, `text_input`
 - [DateInput](../date_input/develop.md): `TextInput`, `TextInput.into_frame`, `text_input`
-- [JsonInput](../json_input/develop.md): `TextInput`, `TextInput.into_frame`, `text_input`
 - [MaskInput](../mask_input/develop.md): `TextInput`, `TextInput.into_frame`, `text_input`
 
 ## Looks and sums it calls

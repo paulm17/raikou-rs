@@ -1844,23 +1844,25 @@ impl ui.App<Msg> for Page {
 }
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.json_input<Msg>("Settings", s.text)
-        .description("Pasting several lines works")
+    raikou.widgets.json_input<Msg>("Settings")
+        .description("Tidied when you leave the box")
         .radius(.Md)
+        .autosize(2, .Some(6))
         .tidied()
-        .build(mut v, "json", t) { move text => .Typed { text } }
+        .build(mut v, "json", t, s.json) { move edit => .Edit { edit } }
 }
 
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-    raikou.widgets.json_input<Msg>("Options", s.text)
+    raikou.widgets.json_input<Msg>("Options")
         .description("Something else")
         .error("Too late")
         .variant(.Filled)
         .size(.Lg)
         .radius(.Xl)
+        .rows(4)
         .required()
         .disabled(true)
-        .build(mut v, "json", t) { move text => .Typed { text } }
+        .build(mut v, "json", t, s.json) { move edit => .Edit { edit } }
 }
 
 

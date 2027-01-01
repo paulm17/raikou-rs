@@ -52,7 +52,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [UnstyledButton](unstyled_button/README.md) | `unstyled_button.blood` | Standalone |  | anchor |
 | [Mark](mark/README.md) | `mark.blood` | Knitted | label |  |
 | [Highlight](highlight/README.md) | `highlight.blood` | Standalone |  | indicator, spoiler |
-| [Code](code/README.md) | `code.blood` | Standalone |  | json_input |
+| [Code](code/README.md) | `code.blood` | Standalone |  |  |
 | [Kbd](kbd/README.md) | `kbd.blood` | Standalone |  |  |
 | [Blockquote](blockquote/README.md) | `blockquote.blood` | Knitted | icon, label |  |
 | [List](list/README.md) | `list.blood` | Knitted | icon, label |  |
@@ -82,8 +82,8 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Switch](switch/README.md) | `switch.blood` | Knitted | choice_row |  |
 | [SegmentedControl](segmented_control/README.md) | `segmented_control.blood` | Standalone |  |  |
 | [InputLabel](input_label/README.md) | `input_label.blood` | Standalone |  |  |
-| [Textarea](textarea/README.md) | `textarea.blood` | Knitted | field_frame |  |
-| [TextInput](text_input/README.md) | `text_input.blood` | Knitted | field_frame | autocomplete, date_input, json_input, mask_input |
+| [Textarea](textarea/README.md) | `textarea.blood` | Knitted | field_frame | json_input |
+| [TextInput](text_input/README.md) | `text_input.blood` | Knitted | field_frame | autocomplete, date_input, mask_input |
 | [FileInput](file_input/README.md) | `file_input.blood` | Knitted | field_frame, icon, overlay_list |  |
 | [Chip, ChipGroup](chip/README.md) | `chip.blood` | Knitted | checkbox, group |  |
 | [Pill](pill/README.md) | `pill.blood` | Knitted | icon, overlay_list | multi_select, tags_input |
@@ -126,7 +126,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [TagsInput](tags_input/README.md) | `tags_input.blood` | Knitted | autocomplete, field_frame, icon, menu_item, multi_select, overlays, pill |  |
 | [PinInput](pin_input/README.md) | `pin_input.blood` | Standalone |  |  |
 | [MaskInput](mask_input/README.md) | `mask_input.blood` | Knitted | field_frame, text_input |  |
-| [JsonInput](json_input/README.md) | `json_input.blood` | Knitted | code, field_frame, text_input |  |
+| [JsonInput](json_input/README.md) | `json_input.blood` | Knitted | field_frame, textarea |  |
 | [ColorPicker](color_picker/README.md) | `color_picker.blood` | Knitted | checkbox |  |
 
 ### Data and app structure

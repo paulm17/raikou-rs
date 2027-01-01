@@ -17,7 +17,7 @@ None.
 
 ## Used by
 
-- [JsonInput](../json_input/develop.md): `code`
+None.
 
 ## Looks and sums it calls
 

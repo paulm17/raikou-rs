@@ -1,20 +1,31 @@
 namespace raikou.widgets.json_input_tests
 
 @derive(Eq)
-priv enum Msg { Typed { text: str } }
+priv enum Msg { Edit { edit: raikou.widgets.TextareaEdit }, Nothing }
 
-priv struct App { text: str = "" }
+priv struct App {
+    json: raikou.widgets.TextareaState = raikou.widgets.textarea_state("json", "")
+    tidied: bool = true
+    disabled: bool = false
+}
 
 impl ui.App<Msg> for App {
     fn draw(s: App, mut v: ui.View<Msg>) {
         v.col("root", ui.Box {}) { mut v =>
-            raikou.widgets.json_input<Msg>("Settings", s.text).tidied().width(.Fixed(300.0)).build(mut v, "json", raikou.style.Theme.light()) { move text => .Typed { text } }
+            let b = raikou.widgets.json_input<Msg>("Settings").autosize(2, .None).width(.Fixed(300.0)).disabled(s.disabled)
+            if s.tidied { b = b.tidied() }
+            b.build(mut v, "json", raikou.style.Theme.light(), s.json) { move edit => .Edit { edit } }
+            raikou.widgets.button<Msg>("After").on_click(.Nothing).build(mut v, "after", raikou.style.Theme.light())
         }
     }
-    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Typed { text } => s.text = text.clone() } }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) { match msg { .Edit { edit } => { let _ = s.json.apply(edit) }, .Nothing => {} } }
 }
 
 priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child("json").child(key) }
+
+priv fn input() -> ui.Id { id("field").child("control").child("input") }
+
+priv fn with(text: str) -> App { App { json: raikou.widgets.textarea_state("json", text) } }
 
 priv fn step(mut w: ui.Scene<Msg>, app: App) {
     let shell = ui.FakeShell {}
@@ -22,36 +33,102 @@ priv fn step(mut w: ui.Scene<Msg>, app: App) {
     let _ = w.step(app, mut shell, ui.OutlineText {})
 }
 
-/// What is under the field for this text: an error, a note or the tidied JSON.
-priv fn under(text: str) -> str {
+priv fn opened(app: App) -> ui.Scene<Msg> {
     let w = ui.Scene.open<Msg>(128, 400.0, 400.0)
-    step(mut w, App { text: text.clone() })
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn, mods: ui.Mods) {
+    w.input(mut app, .Key { key, mods })
+    step(mut w, app)
+}
+
+/// What is under the box for this text: an error or a note.
+priv fn under(text: str) -> str {
+    let w = opened(with(text))
     let out: str = ""
     if w.rect_of(id("field").child("error")).is_some() { out.push("error") }
     if w.rect_of(id("unfinished")).is_some() { out.push("unfinished") }
-    if w.rect_of(id("tidy")).is_some() { out.push("tidy") }
     out
 }
 
-test "it shows the tidied JSON, a mistake, or that it isn't finished, and never two of them" {
+test "it shows a mistake, or that it isn't finished, and never both" {
     assert under("") == ""
-    assert under("[1, 2]") == "tidy"
+    assert under("[1, 2]") == ""
     assert under("[1 2]") == "error"
     assert under("[1,") == "unfinished"
 }
 
-test "JSON of several lines can be pasted" {
+test "it says which line the mistake is on" {
+    let w = opened(with("[\n  1,\n  x\n]"))
+    assert w.a11y.speak(id("field").child("error")).contains("on line 3, at character 3")
+}
+
+test "JSON of several lines is typed and pasted as it is" {
     let app = App {}
-    let w = ui.Scene.open<Msg>(128, 400.0, 400.0)
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert w.focused() == input()
+    w.input(mut app, .Commit { text: "{\n  \"a\": 1,\r\n\t\"b\": 2" })
     step(mut w, app)
-    w.input(mut app, .Key { key: .Tab, mods: ui.Mods {} })
+    press(mut w, mut app, .Enter, ui.Mods {})
+    press(mut w, mut app, .Char { ch: '}' }, ui.Mods {})
+    assert app.json.text() == "{\n  \"a\": 1,\n\t\"b\": 2\n}"
+}
+
+test "leaving the box tidies good JSON, which can be undone" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    w.input(mut app, .Commit { text: "[1,2]" })
     step(mut w, app)
-    w.input(mut app, .Commit { text: "{\n  \"a\": 1,\n\t\"b\": 2\r\n}" })
+    assert app.json.text() == "[1,2]"
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert w.focused() != input()
+    assert app.json.text() == "[\n  1,\n  2\n]"
+    press(mut w, mut app, .Tab, ui.Mods { shift: true })
+    assert w.focused() == input()
+    press(mut w, mut app, .Char { ch: 'z' }, ui.Mods { cmd: true })
+    assert app.json.text() == "[1,2]"
+}
+
+test "a click elsewhere tidies it too" {
+    let app = with("[1,2]")
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    let .Some(r) = w.rect_of(ui.Id.root().child("root").child("after")) else { assert false; return }
+    w.input(mut app, .Down { x: r.x + 10.0, y: r.y + 10.0 })
+    w.input(mut app, .Up { x: r.x + 10.0, y: r.y + 10.0 })
     step(mut w, app)
-    assert raikou.core.check_json(app.text) == .Good { tidy: "{\n  \"a\": 1,\n  \"b\": 2\n}" }
+    assert w.focused() != input()
+    assert app.json.text() == "[\n  1,\n  2\n]"
+}
+
+test "a mistake, unfinished JSON, or a box that wasn't asked to tidy is left alone" {
+    for text in ["[1 2]", "[1,", "  "] {
+        let app = with(text)
+        let w = opened(app)
+        press(mut w, mut app, .Tab, ui.Mods {})
+        press(mut w, mut app, .Tab, ui.Mods {})
+        assert app.json.text() == text
+    }
+    let app = App { tidied: false, ..with("[1,2]") }
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert app.json.text() == "[1,2]"
+}
+
+test "a disabled one can't be reached" {
+    let app = App { disabled: true, ..with("[1,2]") }
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert w.focused() != input()
 }
 
 test "the mistake's place goes where the message says" {
-    let b = raikou.widgets.json_input<Msg>("Settings", "[x]").messages("Fehler bei {at}", "Noch nicht fertig")
-    assert b.invalid == "Fehler bei {at}" && b.unfinished == "Noch nicht fertig"
+    let b = raikou.widgets.json_input<Msg>("Settings").messages("Fehler in Zeile {line}", "Noch nicht fertig")
+    assert b.invalid == "Fehler in Zeile {line}" && b.unfinished == "Noch nicht fertig"
 }

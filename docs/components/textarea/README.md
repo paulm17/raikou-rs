@@ -10,7 +10,7 @@ pub notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("notes",
 .Notes { edit } => { let _ = s.notes.apply(edit) }
 ```
 
-**Source:** `crates/raikou-widgets/textarea.blood` · **Knitted:** uses 1 other widget file, used by none
+**Source:** `crates/raikou-widgets/textarea.blood` · **Knitted:** uses 1 other widget file, used by 1
 
 ## Example
 

@@ -149,6 +149,8 @@ priv fn unseen(setting: str) -> bool {
     if setting.starts_with("Accordion: Radius") { return true }
     // A placeholder shows only in an empty field, and these have something in them.
     if setting.starts_with("StepInput: Placeholder") || setting.starts_with("Textarea: Placeholder") || setting.starts_with("FileInput: Placeholder") { return true }
+    // Happens on leaving the box.
+    if setting.starts_with("JsonInput: Tidy") { return true }
     // Already as round as they can be, so the next size looks the same.
     for name in ["Badge: Radius", "Chip: Radius", "ProgressBar: Radius", "RangeSlider: Radius", "Slider: Radius", "Switch: Radius"] { if setting.starts_with(name) { return true } }
     false

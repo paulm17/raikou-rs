@@ -4,5 +4,13 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## To do
 
-- Make it several lines, as Mantine's is, now that there is a [Textarea](../textarea/README.md). Until then pasted line breaks become spaces, and the tidied JSON can be read but not edited.
-- Type, paste and delete in a real window.
+- Type, paste and delete in a real window, and leave the box to tidy it.
+
+## Blocked by Blood
+
+- What a [Textarea](../textarea/tbd.md) can't do, such as scrolling with the mouse wheel.
+
+## Undecided
+
+- Always two spaces a level. Mantine's can be changed.
+- Mistakes show while typing. Mantine waits until the user leaves the box.

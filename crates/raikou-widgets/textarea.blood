@@ -34,12 +34,17 @@ pub fn TextareaState.is_empty(s: TextareaState) -> bool { s.doc.is_empty() }
 
 /// Replaces all of the text. The user can undo it.
 pub fn TextareaState.set(mut s: TextareaState, text: str) {
-    let .Some(right) = s.doc.lifetimes.right(s.pane.key) else { return }
+    if s.replacing(text) is .Some(edit) { let _ = s.apply(edit) }
+}
+
+/// The edit that replaces all of the text.
+fn TextareaState.replacing(s: TextareaState, text: str) -> Option<TextareaEdit> {
+    let .Some(right) = s.doc.lifetimes.right(s.pane.key) else { return .None }
     let all = ui.doc.Selection { anchor: 0, caret: s.doc.len() }
     // Pasting nothing does nothing, so an empty text is a deletion.
     let operation: ui.FieldOperation = if text.is_empty() { .Backspace } else { .Paste }
     let change = ui.FieldChange { operation, selection: all, text: text.clone(), basis: .Some(s.doc.rev()) }
-    let _ = s.doc.apply_change(ui.EditorChange { document: s.doc.owner, target: right.target, change })
+    .Some(TextareaEdit { change: ui.EditorChange { document: s.doc.owner, target: right.target, change } })
 }
 
 /// Returns whether the text changed. Moving the caret is an edit too, and doesn't change it.
@@ -146,11 +151,21 @@ pub fn Textarea.disabled<M>(move b: Textarea<M>, disabled: bool) -> Textarea<M> 
 
 /// `on_edit` is given what was done and returns what to send.
 pub fn Textarea.build<M: std.Storable>(move b: Textarea<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, state: TextareaState, on_edit: |move TextareaEdit| -> M) {
-    let Textarea { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines } = move b
-    let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines: .Some(lines) }
+    let frame = b.into_frame()
     let open = open_field(frame, mut v, key, t, state.is_empty(), 0.0)
-    let spec = ui.EditorSpec { h: open.spec.h, style: open.spec.style }
-    v.editor("input", open.name, state.doc, state.pane, spec) { move change => on_edit(TextareaEdit { change }) }
+    draw_editor(mut v, open, state, on_edit)
     if frame.disabled { v.describe(ui.DISABLED, "") }
     close_field(frame, mut v, move open)
+}
+
+/// The frame around the box.
+fn Textarea.into_frame<M>(move b: Textarea<M>) -> FieldFrame {
+    let Textarea { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines } = move b
+    FieldFrame { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines: .Some(lines) }
+}
+
+/// The box that is typed in, inside its frame.
+fn draw_editor<M: std.Storable>(mut v: ui.View<M>, open: OpenField, state: TextareaState, on_edit: |move TextareaEdit| -> M) {
+    let spec = ui.EditorSpec { h: open.spec.h, style: open.spec.style }
+    v.editor("input", open.name, state.doc, state.pane, spec) { move change => on_edit(TextareaEdit { change }) }
 }

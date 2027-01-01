@@ -13,9 +13,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-- [Code](../code/develop.md): `code`
 - [field_frame](../_shared/field_frame.md): `FieldFrame`, `close_field`, `field_note`, `open_field`
-- [TextInput](../text_input/develop.md): `TextInput`, `TextInput.into_frame`, `text_input`
+- [Textarea](../textarea/develop.md): `Textarea`, `Textarea.into_frame`, `TextareaEdit`, `TextareaState`, `TextareaState.replacing`, `draw_editor`, `textarea`
 
 ## Used by
 
@@ -30,6 +29,7 @@ None.
 
 - Checking and tidying are in `crates/raikou-core/json_check.blood`.
 - Unfinished JSON isn't an error, because everybody who types JSON is there first.
+- Tidying is an ordinary edit, sent when the box loses the keyboard. That is why it can be undone.
 
 ## After a change
 

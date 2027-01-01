@@ -7,7 +7,7 @@ test "good JSON is tidied" {
     assert check(" 12 ") == .Good { tidy: "12" }
 }
 
-test "JSON of several lines, whose breaks became spaces, is still good" {
+test "spaces between the parts don't matter" {
     assert check("{   \"a\": 1,   \"b\": \"x y\" }") == .Good { tidy: "{\n  \"a\": 1,\n  \"b\": \"x y\"\n}" }
 }
 
@@ -18,10 +18,17 @@ test "stopping early isn't a mistake yet" {
 }
 
 test "it says which character is wrong" {
-    assert check("{a:1}") == .Wrong { at: 2 }
-    assert check("[1,]") == .Wrong { at: 4 }
-    assert check("[1 2]") == .Wrong { at: 4 }
+    assert check("{a:1}") == .Wrong { line: 1, at: 2 }
+    assert check("[1,]") == .Wrong { line: 1, at: 4 }
+    assert check("[1 2]") == .Wrong { line: 1, at: 4 }
     // Characters rather than bytes.
-    assert check("[\"é\" x]") == .Wrong { at: 6 }
-    assert check("1 2") == .Wrong { at: 3 }
+    assert check("[\"é\" x]") == .Wrong { line: 1, at: 6 }
+    assert check("1 2") == .Wrong { line: 1, at: 3 }
+}
+
+test "it says which line is wrong, and counts characters from its start" {
+    assert check("{\n  \"a\": 1,\n  b: 2\n}") == .Wrong { line: 3, at: 3 }
+    assert check("[\n1,\n]") == .Wrong { line: 3, at: 1 }
+    assert check("\n\nx") == .Wrong { line: 3, at: 1 }
+    assert check("[\r\nx]") == .Wrong { line: 2, at: 1 }
 }

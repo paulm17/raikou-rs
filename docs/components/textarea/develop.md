@@ -17,7 +17,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
-None.
+- [JsonInput](../json_input/develop.md): `Textarea`, `Textarea.into_frame`, `TextareaEdit`, `TextareaState`, `TextareaState.replacing`, `draw_editor`, `textarea`
 
 ## Looks and sums it calls
 
