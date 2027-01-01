@@ -20,22 +20,24 @@ None.
 - [DateInput](../date_input/develop.md): `FieldFrame`, `close_field`, `open_field`
 - [FileInput](../file_input/develop.md): `FieldFrame`, `close_field`, `open_field`
 - [JsonInput](../json_input/develop.md): `FieldFrame`, `close_field`, `field_note`, `open_field`
-- [MaskInput](../mask_input/develop.md): `close_field`, `open_field`
+- [MaskInput](../mask_input/develop.md): `close_field`, `open_field`, `same_change`
 - [MultiSelect](../multi_select/develop.md): `FieldFrame`, `close_field`, `open_field`
 - [Select](../select/develop.md): `FieldFrame`, `close_field`, `open_field`
 - [StepInput](../step_input/develop.md): `FieldFrame`, `close_field`, `open_field`
 - [TagsInput](../tags_input/develop.md): `FieldFrame`, `close_field`, `open_field`
+- [Textarea](../textarea/develop.md): `FieldFrame`, `FieldLines`, `close_field`, `open_field`, `same_change`
 - [TextInput](../text_input/develop.md): `FieldFrame`, `close_field`, `open_field`
 
 ## Looks and sums it calls
 
-- `crates/raikou-style/field_recipe.blood`: `FieldLook`, `FieldState`, `FieldVariant`, `field_padding`, `field_recipe`. Also used by autocomplete, date_input, file_input, input_label, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+- `crates/raikou-style/field_recipe.blood`: `FieldLook`, `FieldState`, `FieldVariant`, `field_inset`, `field_line`, `field_padding`, `field_recipe`. Also used by autocomplete, date_input, file_input, input_label, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, textarea, text_input, tree_select. Its functions are also called by the recipes of pin
 
 ## Watch out for
 
 - Call `open_field`, then `v.field` with the returned `name` and `spec`, then `close_field`.
 - `ui` draws an empty field's spoken name as its placeholder. That is made transparent, and the real placeholder is drawn on top.
-- The caret is as tall as the space inside the padding, so leave it one line.
+- The caret is as tall as the space inside the padding, so leave it one line. With `lines` set it has its own height.
+- `lines` is for text of several lines, as in Textarea. Icons and the placeholder then stay beside the first line.
 - Handle presses on crosses and arrows in the field's own `v.on_input`. A separate button would be a Tab stop.
 - A new option here isn't seen by apps until each field passes it on.
 
@@ -43,6 +45,7 @@ None.
 
 - `open_field`: Starts the frame. Call `v.field` next, with the returned `name` and `spec`. `right` is the space to keep free after the text.
 - `close_field`: Draws what sits on top of the field, then the error under it.
+- `same_change`: Compares two edits, for messages that hold one. `ui` can't.
 
 ## After a change
 

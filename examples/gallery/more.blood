@@ -64,13 +64,17 @@ pub struct More {
     pub folder: Vec<u64> = [2]
     pub foods: Vec<u64> = [2, 5]
     pub json: str = "{\"name\": \"raikou\", \"tags\": [\"ui\", \"mac\"], \"stars\": 5}"
+    pub notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("notes", "Milk\nBread, if they have the one with seeds, and otherwise whatever is left at this time of the day\nEggs")
+    pub reply: raikou.widgets.TextareaState = raikou.widgets.textarea_state("reply", "")
+    pub wrong: raikou.widgets.TextareaState = raikou.widgets.textarea_state("wrong", "Too short")
+    pub off: raikou.widgets.TextareaState = raikou.widgets.textarea_state("off", "Can't be changed")
     pub color: raikou.core.Hsv = raikou.core.Hsv { hue: 208.0, saturation: 0.85, brightness: 0.9, opacity: 0.7 }
     pub phone: raikou.widgets.MaskState = raikou.widgets.mask_state("(999) 999-9999")
     pub plate: raikou.widgets.MaskState = raikou.widgets.mask_state("aa-99-aa")
 }
 
 @derive(Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Folder { node: u64 }, Food { node: u64 }, NoFood, Json { text: str }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Folder { node: u64 }, Food { node: u64 }, NoFood, Json { text: str }, Notes { edit: raikou.widgets.TextareaEdit }, Reply { edit: raikou.widgets.TextareaEdit }, Wrong { edit: raikou.widgets.TextareaEdit }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -95,6 +99,9 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         .Food { node } => raikou.widgets.toggle_option(mut s.foods, node)
         .NoFood => s.foods = []
         .Json { text } => s.json = move text
+        .Notes { edit } => { let _ = s.notes.apply(edit) }
+        .Reply { edit } => { let _ = s.reply.apply(edit) }
+        .Wrong { edit } => { let _ = s.wrong.apply(edit) }
         .Color { color } => s.color = color
         .Phone { edit } => { let _ = s.phone.apply(edit) }
         .Plate { edit } => { let _ = s.plate.apply(edit) }
@@ -248,6 +255,16 @@ fn color_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.color_picker("Accent", s.color).opacity().show_hex().swatches(ready).build(mut v, "accent", t) { color => .More { change: .Color { color } } }
         raikou.widgets.color_picker("Text", raikou.core.Hsv { opacity: 1.0, ..s.color }).size(.Lg).build(mut v, "text color", t) { color => .More { change: .Color { color } } }
     }
+}
+
+fn textarea_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.textarea<Msg>("Shopping").description("Grows up to six lines").autosize(2, .Some(6)).width(.Fixed(420.0))
+        .build(mut v, "notes", t, s.notes) { move edit => .More { change: .Notes { edit } } }
+    raikou.widgets.textarea<Msg>("Reply").placeholder("Say something nice").left_icon("envelope").variant(.Filled).rows(3).width(.Fixed(420.0))
+        .build(mut v, "reply", t, s.reply) { move edit => .More { change: .Reply { edit } } }
+    raikou.widgets.textarea<Msg>("Reason").required().error("Use at least ten letters").right_icon("exclamationmark.circle").width(.Fixed(420.0))
+        .build(mut v, "wrong", t, s.wrong) { move edit => .More { change: .Wrong { edit } } }
+    raikou.widgets.textarea<Msg>("Off").disabled(true).rows(1).width(.Fixed(420.0)).build(mut v, "off", t, s.off) { move _edit => .Clicked }
 }
 
 fn json_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {

@@ -13,7 +13,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-- [field_frame](../_shared/field_frame.md): `close_field`, `open_field`
+- [field_frame](../_shared/field_frame.md): `close_field`, `open_field`, `same_change`
 - [TextInput](../text_input/develop.md): `TextInput`, `TextInput.into_frame`, `text_input`
 
 ## Used by
@@ -23,15 +23,11 @@ None.
 ## Looks and sums it calls
 
 - `crates/raikou-core/mask.blood`: `mask_complete`, `mask_edit`, `mask_typed`
-- `crates/raikou-style/field_recipe.blood`: `FieldVariant`. Also used by autocomplete, date_input, field_frame, file_input, input_label, json_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+- `crates/raikou-style/field_recipe.blood`: `FieldVariant`. Also used by autocomplete, date_input, field_frame, file_input, input_label, json_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, textarea, text_input, tree_select. Its functions are also called by the recipes of pin
 
 ## Watch out for
 
 - The pattern rules are in `crates/raikou-core/mask.blood`, which has its own tests. They must keep the caret in place and let Undo work.
-
-## Inside the file
-
-- `edit_kind`: `ui` can't compare these.
 
 ## After a change
 

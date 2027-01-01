@@ -21,7 +21,7 @@ None.
 
 ## Looks and sums it calls
 
-- `crates/raikou-style/field_recipe.blood`: `FieldState`, `field_recipe`. Also used by autocomplete, date_input, field_frame, file_input, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+- `crates/raikou-style/field_recipe.blood`: `FieldState`, `field_recipe`. Also used by autocomplete, date_input, field_frame, file_input, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, textarea, text_input, tree_select. Its functions are also called by the recipes of pin
 
 ## Watch out for
 

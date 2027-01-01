@@ -4,9 +4,5 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## To do
 
+- Make it several lines, as Mantine's is, now that there is a [Textarea](../textarea/README.md). Until then pasted line breaks become spaces, and the tidied JSON can be read but not edited.
 - Type, paste and delete in a real window.
-
-## Blocked by Blood
-
-- It is one line, because typing doesn't reach longer fields in `ui`. Pasted line breaks become spaces.
-- The tidied JSON can be read but not edited.

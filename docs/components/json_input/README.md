@@ -2,7 +2,7 @@
 
 A TextInput for JSON. It says where the first mistake is, and can show the JSON tidied under the field.
 
-It is one line, because typing doesn't reach longer fields in `ui`. JSON of several lines can be pasted; its line breaks become spaces. `raikou.core.check_json` does the same check for the app.
+It is one line. JSON of several lines can be pasted; its line breaks become spaces. `raikou.core.check_json` does the same check for the app.
 
 **Source:** `crates/raikou-widgets/json_input.blood` · **Knitted:** uses 3 other widget files, used by none
 

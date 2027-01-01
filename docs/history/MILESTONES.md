@@ -522,6 +522,23 @@ Commit `Upgrade to Blood 0.0.29`
 - The first 8,000 points of the gallery, rendered with both versions of Blood and compared: nothing moved or changed colour.
 - Not tried in a real window.
 
+## Textarea
+
+Commit `Add Textarea`
+
+**Added**
+- Textarea, skipped since M5: text of several lines, with a fixed height or one that grows with the text. It uses Blood's `v.editor`, which takes typing since 0.0.29. The app keeps a `TextareaState`.
+- A page in the playground and a section in the gallery.
+
+**Checked**
+- Tests type, press Enter, move between lines, click, drag over lines, paste, undo, and use it in a second window.
+- It was rendered in both themes and looked over.
+- Not tried in a real window, with VoiceOver or with composed text.
+
+**Issues**
+- What it can't do yet is in its [list](../components/textarea/tbd.md).
+- JsonInput is still one line, but no longer has to be.
+
 ## Checking a milestone
 
 ```sh

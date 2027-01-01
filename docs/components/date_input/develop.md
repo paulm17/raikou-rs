@@ -23,7 +23,7 @@ None.
 ## Looks and sums it calls
 
 - `crates/raikou-core/date.blood`: `complete_date`, `parse_date`
-- `crates/raikou-style/field_recipe.blood`: `FieldVariant`. Also used by autocomplete, field_frame, file_input, input_label, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+- `crates/raikou-style/field_recipe.blood`: `FieldVariant`. Also used by autocomplete, field_frame, file_input, input_label, json_input, mask_input, multi_select, overlay_list, pin_input, select, step_input, tags_input, textarea, text_input, tree_select. Its functions are also called by the recipes of pin
 
 ## Watch out for
 

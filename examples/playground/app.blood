@@ -13,11 +13,11 @@ pub enum Page {
     Menu, Modal, MultiSelect, NavigationProgress, NavLink, Notification, Pagination, Paper, Pill
     PinInput, Popover, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
     Select, SimpleGrid, Skeleton, Slider, Spoiler, Spotlight, StepInput, Stepper, Switch
-    Table, Tabs, TagsInput, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
+    Table, Tabs, TagsInput, Textarea, TextInput, ThemeIcon, Timeline, Title, Tooltip, Tree
     TreeSelect, UnstyledButton
 }
 
-pub const PAGES: [(str, Page); 83] = [
+pub const PAGES: [(str, Page); 84] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("Badge", .Badge), ("Blockquote", .Blockquote),
     ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
@@ -33,7 +33,7 @@ pub const PAGES: [(str, Page); 83] = [
     ("RingProgress", .RingProgress), ("ScrollArea", .ScrollArea), ("SegmentedControl", .SegmentedControl), ("Select", .Select), ("SimpleGrid", .SimpleGrid),
     ("Skeleton", .Skeleton), ("Slider", .Slider), ("Spoiler", .Spoiler), ("Spotlight", .Spotlight), ("StepInput", .StepInput),
     ("Stepper", .Stepper), ("Switch", .Switch), ("Table", .Table), ("Tabs", .Tabs), ("TagsInput", .TagsInput),
-    ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
+    ("Textarea", .Textarea), ("TextInput", .TextInput), ("ThemeIcon", .ThemeIcon), ("Timeline", .Timeline), ("Title", .Title), ("Tooltip", .Tooltip),
     ("Tree", .Tree), ("TreeSelect", .TreeSelect), ("UnstyledButton", .UnstyledButton),
 ]
 
@@ -119,6 +119,7 @@ pub enum Msg {
     Table { msg: playground.table_panel.Msg }
     Tabs { msg: playground.tabs_panel.Msg }
     TagsInput { msg: playground.tags_input_panel.Msg }
+    Textarea { msg: playground.textarea_panel.Msg }
     TextInput { msg: playground.text_input_panel.Msg }
     ThemeIcon { msg: playground.theme_icon_panel.Msg }
     Timeline { msg: playground.timeline_panel.Msg }
@@ -212,6 +213,7 @@ pub struct State {
     pub table: playground.table_panel.State = playground.table_panel.State {}
     pub tabs: playground.tabs_panel.State = playground.tabs_panel.State {}
     pub tags_input: playground.tags_input_panel.State = playground.tags_input_panel.State {}
+    pub textarea: playground.textarea_panel.State = playground.textarea_panel.State {}
     pub text_input: playground.text_input_panel.State = playground.text_input_panel.State {}
     pub theme_icon: playground.theme_icon_panel.State = playground.theme_icon_panel.State {}
     pub timeline: playground.timeline_panel.State = playground.timeline_panel.State {}
@@ -348,6 +350,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Table => show(s.table, mut v, t, part, { move msg => .Table { msg } })
         .Tabs => show(s.tabs, mut v, t, part, { move msg => .Tabs { msg } })
         .TagsInput => show(s.tags_input, mut v, t, part, { move msg => .TagsInput { msg } })
+        .Textarea => show(s.textarea, mut v, t, part, { move msg => .Textarea { msg } })
         .TextInput => show(s.text_input, mut v, t, part, { move msg => .TextInput { msg } })
         .ThemeIcon => show(s.theme_icon, mut v, t, part, { move msg => .ThemeIcon { msg } })
         .Timeline => show(s.timeline, mut v, t, part, { move msg => .Timeline { msg } })
@@ -437,6 +440,7 @@ pub fn State.code(s: State) -> str {
         .Table => s.table.code()
         .Tabs => s.tabs.code()
         .TagsInput => s.tags_input.code()
+        .Textarea => s.textarea.code()
         .TextInput => s.text_input.code()
         .ThemeIcon => s.theme_icon.code()
         .Timeline => s.timeline.code()
@@ -534,6 +538,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Table { msg } => raikou.playground.tell_panel(mut s.table, msg, mut cmds, { move msg => .Table { msg } })
         .Tabs { msg } => raikou.playground.tell_panel(mut s.tabs, msg, mut cmds, { move msg => .Tabs { msg } })
         .TagsInput { msg } => raikou.playground.tell_panel(mut s.tags_input, msg, mut cmds, { move msg => .TagsInput { msg } })
+        .Textarea { msg } => raikou.playground.tell_panel(mut s.textarea, msg, mut cmds, { move msg => .Textarea { msg } })
         .TextInput { msg } => raikou.playground.tell_panel(mut s.text_input, msg, mut cmds, { move msg => .TextInput { msg } })
         .ThemeIcon { msg } => raikou.playground.tell_panel(mut s.theme_icon, msg, mut cmds, { move msg => .ThemeIcon { msg } })
         .Timeline { msg } => raikou.playground.tell_panel(mut s.timeline, msg, mut cmds, { move msg => .Timeline { msg } })

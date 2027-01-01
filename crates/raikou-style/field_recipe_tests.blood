@@ -55,3 +55,11 @@ test "a slider's thumb is twice its track, white in light and coloured in dark" 
     assert a.track.radius == 4.0
     assert raikou.style.slider_recipe(light, .Teal, .Md, .Some(.Xs), false).track.radius == 2.0
 }
+
+test "one line of several is as tall as any other field" {
+    for size in [raikou.core.ControlSize.Xs, .Sm, .Md, .Lg, .Xl] {
+        let line = size.font_size() * 1.193
+        assert std.f32.abs(raikou.style.field_inset(size) * 2.0 + line - size.height()) < 0.01
+        assert raikou.style.field_line(size) > line
+    }
+}

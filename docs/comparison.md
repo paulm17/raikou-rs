@@ -2,7 +2,7 @@
 
 Pages for each component are in the [map](components/README.md).
 
-Raikou at the end of M14, against Mantine 9.9.2 (the copy in `mantine/`), on 2026-12-28. Hooks and `@mantine/form` are left out.
+Raikou at the end of M14, with Textarea added since, against Mantine 9.9.2 (the copy in `mantine/`), on 2026-12-28. Hooks and `@mantine/form` are left out.
 
 This compares the options and code on each side. The components weren't run next to each other. The Mostly and Partly ratings are judgement calls.
 
@@ -25,14 +25,14 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
 | 1. Primitives: layout, text and building blocks | 30 | 19 | 6 | 5 | 8 | 11 |
-| 2. Simple: buttons, indicators and basic inputs | 47 | 32 | 5 | 20 | 7 | 15 |
+| 2. Simple: buttons, indicators and basic inputs | 47 | 33 | 5 | 21 | 7 | 14 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 12 | 13 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 4 | 1 | 2 | 1 | 6 |
-| **Total** | **193** | **85** | **12** | **40** | **33** | **108** |
+| **Total** | **193** | **86** | **12** | **41** | **33** | **107** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -93,7 +93,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | SegmentedControl | Yes | Mostly: options are text only and can't be disabled one at a time |
 | Input | Yes, only `InputLabel` | Partly: the frame shared by text fields is internal, so apps can't build their own field with it |
 | TextInput | Yes | Mostly: side sections hold only icons; no success or loading state |
-| Textarea | No | – |
+| Textarea | Yes | Mostly: no read-only form, resize handle or bottom section; the wheel doesn't scroll it |
 | PasswordInput | No | – |
 | NativeSelect | No | – |
 | FileButton | No | – |
@@ -269,7 +269,6 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 ## Notes on missing ones
 
-- **Textarea** is blocked: Blood 0.0.25 draws multi-line text but doesn't connect typing to it (see [what is still open](components/tbd.md)).
 - **Center and Space** need no component of their own: Stack and Flex can centre, and gaps cover most spacing.
 - **Portal, FocusTrap and Overlay** have no public component, but raikou's Modal, Drawer and Popover already handle layering, dimming and keyboard focus themselves.
 - **CodeHighlight:** the playground has its own code panel, but it isn't part of the widget library.

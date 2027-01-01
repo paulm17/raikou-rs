@@ -82,6 +82,7 @@ pub fn samples() -> str {
     out.push(raikou.playground.sample_tests("playground.table_panel", s.table, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.tabs_panel", s.tabs, raikou.playground.PanelKind { plain_messages: true }))
     out.push(raikou.playground.sample_tests("playground.tags_input_panel", s.tags_input, raikou.playground.PanelKind { overlays: true }))
+    out.push(raikou.playground.sample_tests("playground.textarea_panel", s.textarea, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.text_input_panel", s.text_input, raikou.playground.PanelKind {}))
     out.push(raikou.playground.sample_tests("playground.theme_icon_panel", s.theme_icon, raikou.playground.PanelKind { overlays: true }))
     out.push(raikou.playground.sample_tests("playground.timeline_panel", s.timeline, raikou.playground.PanelKind { plain_messages: true }))

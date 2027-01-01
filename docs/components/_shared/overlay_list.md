@@ -33,7 +33,7 @@ An internal part that several components share. Read the [rules for every compon
 ## Looks and sums it calls
 
 - `crates/raikou-core/placement.blood`: `PanelWish`, `Placement`, `WINDOW_MARGIN`, `place`. Also used by drawer, hover_card, modal, overlay_layers, overlays, popover, spotlight, trigger
-- `crates/raikou-style/field_recipe.blood`: `FieldState`, `FieldVariant`, `field_padding`, `field_recipe`. Also used by autocomplete, date_input, field_frame, file_input, input_label, json_input, mask_input, multi_select, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+- `crates/raikou-style/field_recipe.blood`: `FieldState`, `FieldVariant`, `field_padding`, `field_recipe`. Also used by autocomplete, date_input, field_frame, file_input, input_label, json_input, mask_input, multi_select, pin_input, select, step_input, tags_input, textarea, text_input, tree_select. Its functions are also called by the recipes of pin
 - `crates/raikou-style/overlay_recipe.blood`: `LIST_MAX_HEIGHT`, `LIST_PAD`, `RowState`, `panel_recipe`, `row_divider_recipe`, `row_heading_recipe`, `row_height`, `row_padding`, `row_recipe`. Also used by dialog, drawer, menu_bar, menu_item, modal, overlay_layers, overlays, popover, select, spotlight, tree_select
 - `crates/raikou-style/spotlight_recipe.blood`: `spotlight_row_height`. Also used by spotlight
 

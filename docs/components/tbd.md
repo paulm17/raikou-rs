@@ -19,7 +19,6 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 ## Blocked by Blood
 
 ### Components
-- **Textarea:** `ui` draws multi-line text but doesn't connect typing to it. The other way is a thin one built from Blood's document and cursor functions.
 - **PasswordInput:** `ui` has no way to hide typed text. If it is tried without that, the text must never reach the clipboard or screen readers. Skipped in M11.
 - **Dropzone (M15):** `ui` doesn't tell an app when files are dragged in or dropped. Blood only reserves a slot for it (`CAP_FILE_DROP`), still so at 0.0.29: see [Blood issue 166](https://github.com/anomalyco/blood/issues/166). We won't write our own Objective-C for it. Test a real drop from Finder first, then plan it. The likely contents are in the [plan](../history/PLAN.md).
 

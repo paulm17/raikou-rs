@@ -54,17 +54,7 @@ pub fn MaskState.apply(mut s: MaskState, edit: MaskEdit) -> bool {
 pub struct MaskEdit { change: ui.FieldChange }
 
 impl std.Eq for MaskEdit {
-    fn eq(a: MaskEdit, b: MaskEdit) -> bool {
-        let (x, y) = (a.change.selection, b.change.selection)
-        edit_kind(a) == edit_kind(b) && x.anchor == y.anchor && x.caret == y.caret && a.change.text == b.change.text && a.change.time_ns == b.change.time_ns && a.change.basis == b.change.basis
-    }
-}
-
-/// `ui` can't compare these.
-priv fn edit_kind(e: MaskEdit) -> u8 {
-    match e.change.operation {
-        .Select => 0, .Type => 1, .Commit => 2, .Paste => 3, .Backspace => 4, .ForwardDelete => 5, .Cut => 6, .Undo => 7, .Redo => 8
-    }
+    fn eq(a: MaskEdit, b: MaskEdit) -> bool { same_change(a.change, b.change) }
 }
 
 pub struct MaskInput<M> {

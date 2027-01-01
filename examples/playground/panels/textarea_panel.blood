@@ -1,0 +1,105 @@
+namespace playground.textarea_panel
+
+const VARIANTS: [(str, raikou.style.FieldVariant); 3] = [("Default", .Default), ("Filled", .Filled), ("Unstyled", .Unstyled)]
+
+const LINES: [(str, u32); 3] = [("2", 2), ("4", 4), ("6", 6)]
+
+pub struct State {
+    pub label: str = "Notes"
+    pub description: str = "Enter starts a new line"
+    pub error: str = ""
+    pub variant: raikou.style.FieldVariant = .Default
+    pub size: raikou.core.ControlSize = .Sm
+    pub radius: raikou.core.ControlSize = .Md
+    pub required: bool = false
+    pub disabled: bool = false
+    pub placeholder: str = "Anything we should know?"
+    /// Grows from two lines to `lines`, or is always that tall.
+    pub autosize: bool = true
+    pub lines: u32 = 6
+    pub notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("playground notes", "Milk\nBread\nEggs\nButter\nA very long list")
+}
+
+@derive(Eq)
+pub enum Msg {
+    Label { text: str }
+    Description { text: str }
+    Error { text: str }
+    Variant { value: raikou.style.FieldVariant, id: ui.Id }
+    Size { value: raikou.core.ControlSize }
+    Radius { value: raikou.core.ControlSize }
+    Required { on: bool }
+    Disabled { on: bool }
+    Placeholder { text: str }
+    Autosize { on: bool }
+    Lines { value: u32, id: ui.Id }
+    Notes { edit: raikou.widgets.TextareaEdit }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.textarea<Msg>(s.label)
+            .description(s.description).placeholder(s.placeholder).error(s.error).variant(s.variant).size(s.size).radius(s.radius).disabled(s.disabled)
+        if s.required { b = b.required() }
+        b = if s.autosize { b.autosize(2, .Some(s.lines)) } else { b.rows(s.lines) }
+        b.build(mut v, "notes", t, s.notes) { move edit => .Notes { edit } }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.text_input<Msg>("Label", s.label).build(mut v, "label", t) { move text => .Label { text } }
+        raikou.widgets.text_input<Msg>("Description", s.description).build(mut v, "description", t) { move text => .Description { text } }
+        raikou.widgets.text_input<Msg>("Placeholder", s.placeholder).build(mut v, "placeholder", t) { move text => .Placeholder { text } }
+        raikou.widgets.text_input<Msg>("Error", s.error).build(mut v, "error", t) { move text => .Error { text } }
+        raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("Grow with the text", s.autosize).on_change { on => .Autosize { on } }.build(mut v, "autosize", t)
+        raikou.playground.choice_control(mut v, "lines", t, "Most lines", LINES, s.lines) { value, id => Msg.Lines { value, id } }
+        raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Label { text } => s.label = text
+            .Description { text } => s.description = text
+            .Error { text } => s.error = text
+            .Variant { value, id } => {
+                s.variant = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .Required { on } => s.required = on
+            .Disabled { on } => s.disabled = on
+            .Placeholder { text } => s.placeholder = move text
+            .Autosize { on } => s.autosize = on
+            .Lines { value, id } => {
+                s.lines = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Notes { edit } => { let _ = s.notes.apply(edit) }
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.textarea<Msg>(${raikou.playground.quoted(s.label)})")
+            .words(!s.description.is_empty(), "description", s.description)
+            .words(!s.placeholder.is_empty(), "placeholder", s.placeholder)
+            .words(!s.error.is_empty(), "error", s.error)
+            .variant(s.variant != .Default, "variant", raikou.playground.name_of(VARIANTS, s.variant))
+            .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.autosize, "autosize", "2, .Some(${s.lines})")
+            .option(!s.autosize, "rows", "${s.lines}")
+            .option(s.required, "required", "")
+            .option(s.disabled, "disabled", "true")
+            .line(".build(mut v, \"notes\", t, s.notes) { move edit => .Notes { edit } }").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
+
+    fn changed(_s: State) -> State { State { autosize: false, lines: 4, label: "Comment", placeholder: "Something else", description: "Something else", error: "Too late", variant: .Filled, size: .Lg, radius: .Xl, required: true, disabled: true } }
+}

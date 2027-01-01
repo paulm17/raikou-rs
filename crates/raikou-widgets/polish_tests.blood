@@ -154,6 +154,7 @@ priv fn fields(s: App, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.group().build(mut v, "fields") { mut v =>
         raikou.widgets.text_input<Msg>("Name", "Ada").width(.Fixed(120.0)).error("Too short").build(mut v, "name", t) { move _text => .Nothing }
         raikou.widgets.text_input<Msg>("Code", "A1").width(.Fixed(100.0)).right_icon("lock").read_only(true).build(mut v, "code", t) { move _text => .Nothing }
+        raikou.widgets.textarea<Msg>("Notes").placeholder("Any").width(.Fixed(120.0)).build(mut v, "notes", t, raikou.widgets.textarea_state("notes", "One\nTwo")) { move _edit => .Nothing }
         raikou.widgets.date_input<Msg>("Born", "2023-02-29").width(.Fixed(120.0)).build(mut v, "born", t) { move _text => .Nothing }
         raikou.widgets.file_input<Msg>("Photos", ["/a/cat.png"]).width(.Fixed(120.0)).on_clear(.Nothing).build(mut v, "photos", t, .Nothing)
         raikou.widgets.step_input<Msg>("Guests", "2").width(.Fixed(120.0)).build(mut v, "guests", t) { move _text => .Nothing }

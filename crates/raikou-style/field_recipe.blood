@@ -79,6 +79,12 @@ pub fn field_recipe(
 /// Space between a field's edge and its text.
 pub fn field_padding(size: raikou.core.ControlSize) -> f32 { size.height() / 3.0 }
 
+/// From one line of a field's text to the next.
+pub fn field_line(size: raikou.core.ControlSize) -> f32 { size.font_size() * 1.55 }
+
+/// Space above the first line of several, and below the last. It makes one line as tall as any other field.
+pub fn field_inset(size: raikou.core.ControlSize) -> f32 { (size.height() - size.font_size() * NATURAL_LINE) / 2.0 }
+
 /// Size of StepInput's arrows.
 pub fn step_arrow_size(size: raikou.core.ControlSize) -> f32 {
     match size { .Xs => 10.0, .Sm => 14.0, .Md => 16.0, .Lg => 18.0, .Xl => 20.0 }

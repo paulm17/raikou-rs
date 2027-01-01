@@ -1,0 +1,196 @@
+namespace raikou.widgets.textarea_tests
+
+@derive(Eq)
+priv enum Msg { Notes { edit: raikou.widgets.TextareaEdit }, Other { edit: raikou.widgets.TextareaEdit } }
+
+priv struct App {
+    notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("notes", "")
+    other: raikou.widgets.TextareaState = raikou.widgets.textarea_state("other", "")
+    rows: Option<u32> = .None
+    least: u32 = 2
+    most: Option<u32> = .Some(4)
+    disabled: bool = false
+    width: f32 = 300.0
+    changes: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 10.0 }) { mut v =>
+            let b = raikou.widgets.textarea<Msg>("Notes").required().placeholder("Anything else?").error(if s.notes.text() == "bad" { "No" } else { "" })
+                .autosize(s.least, s.most).disabled(s.disabled).width(.Fixed(s.width))
+            if s.rows is .Some(n) { b = b.rows(n) }
+            b.build(mut v, "notes", t, s.notes) { move edit => .Notes { edit } }
+            raikou.widgets.textarea<Msg>("Other").width(.Fixed(300.0)).build(mut v, "other", t, s.other) { move edit => .Other { edit } }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Notes { edit } => if s.notes.apply(edit) { s.changes += 1 }
+            .Other { edit } => { let _ = s.other.apply(edit) }
+        }
+    }
+}
+
+priv fn part(key: str) -> ui.Id { ui.Id.root().child("root").child("notes").child(key) }
+
+priv fn input() -> ui.Id { part("control").child("input") }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(128, 400.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    w
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn, mods: ui.Mods) {
+    w.input(mut app, .Key { key, mods })
+    step(mut w, app)
+}
+
+priv fn kind(mut w: ui.Scene<Msg>, mut app: App, text: str) {
+    for c in text.chars() { press(mut w, mut app, if c == '\n' { .Enter } else { .Char { ch: c } }, ui.Mods {}) }
+}
+
+priv fn height(w: ui.Scene<Msg>, id: ui.Id) -> f32 {
+    let .Some(r) = w.rect_of(id) else { assert false; return 0.0 }
+    r.h
+}
+
+priv fn near(a: f32, b: f32) -> bool { std.f32.abs(a - b) < 0.6 }
+
+/// Lines of small text, with the space above and below.
+priv fn tall(lines: f32) -> f32 { 36.0 + (lines - 1.0) * 14.0 * 1.55 }
+
+test "typing goes in, Enter starts a line, and Up goes back to the one above" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert w.focused() == input()
+    kind(mut w, mut app, "ab\ncd")
+    assert app.notes.text() == "ab\ncd"
+    press(mut w, mut app, .Up, ui.Mods {})
+    kind(mut w, mut app, "X")
+    assert app.notes.text() == "abX\ncd"
+    // Moving isn't a change.
+    assert app.changes == 6
+}
+
+test "the mouse places the caret on a line, and a drag selects over lines" {
+    let app = App { notes: raikou.widgets.textarea_state("notes", "ab\ncd") }
+    let w = opened(app)
+    let .Some(r) = w.rect_of(input()) else { assert false; return }
+    let second = r.y + 7.0 + 14.0 * 1.55 * 1.5
+    w.input(mut app, .Down { x: r.x + r.w - 20.0, y: second })
+    w.input(mut app, .Up { x: r.x + r.w - 20.0, y: second })
+    step(mut w, app)
+    kind(mut w, mut app, "Y")
+    assert app.notes.text() == "ab\ncdY"
+    w.input(mut app, .Down { x: r.x + 2.0, y: r.y + 15.0 })
+    w.input(mut app, .Move { x: r.x + r.w - 20.0, y: second })
+    w.input(mut app, .Up { x: r.x + r.w - 20.0, y: second })
+    step(mut w, app)
+    kind(mut w, mut app, "Z")
+    assert app.notes.text() == "Z"
+    press(mut w, mut app, .Char { ch: 'z' }, ui.Mods { cmd: true })
+    assert app.notes.text() == "ab\ncdY"
+}
+
+test "Tab moves on, and each box gets only its own text" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    kind(mut w, mut app, "a")
+    press(mut w, mut app, .Tab, ui.Mods {})
+    kind(mut w, mut app, "b")
+    assert app.notes.text() == "a" && app.other.text() == "b"
+}
+
+test "pasted line breaks are kept, and made the same" {
+    let app = App {}
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    w.input(mut app, .Commit { text: "a\r\nb\rc" })
+    step(mut w, app)
+    assert app.notes.text() == "a\nb\nc"
+    let cmd = ui.Mods { cmd: true }
+    press(mut w, mut app, .Char { ch: 'a' }, cmd)
+    press(mut w, mut app, .Char { ch: 'c' }, cmd)
+    press(mut w, mut app, .Right, ui.Mods {})
+    press(mut w, mut app, .Char { ch: 'v' }, cmd)
+    assert app.notes.text() == "a\nb\nca\nb\nc"
+    assert raikou.widgets.textarea_state("x", "a\r\nb\rc").text() == "a\nb\nc"
+}
+
+test "it grows with its text and then stops, or keeps to its rows" {
+    let sizes: [(str, f32); 4] = [("", 2.0), ("a", 2.0), ("a\nb\nc", 3.0), ("a\nb\nc\nd\ne\nf", 4.0)]
+    for (text, lines) in sizes {
+        let w = opened(App { notes: raikou.widgets.textarea_state("notes", text) })
+        assert near(height(w, input()), tall(lines))
+        assert near(height(w, part("control")), tall(lines))
+    }
+    let long = "a\nb\nc\nd\ne\nf"
+    let free = opened(App { notes: raikou.widgets.textarea_state("notes", long), most: .None })
+    assert near(height(free, input()), tall(6.0))
+    let fixed = opened(App { notes: raikou.widgets.textarea_state("notes", long), rows: .Some(5) })
+    assert near(height(fixed, input()), tall(5.0))
+    // Lines broken to fit count too.
+    let wrapped = opened(App { notes: raikou.widgets.textarea_state("notes", "one two three four five six seven eight nine ten"), width: 120.0, most: .None })
+    assert height(wrapped, input()) > tall(3.0)
+}
+
+test "one row is as tall as a TextInput" {
+    let w = opened(App { rows: .Some(1) })
+    assert near(height(w, input()), raikou.core.ControlSize.Sm.height())
+}
+
+test "a disabled one can't be clicked or typed in" {
+    let app = App { disabled: true }
+    let w = opened(app)
+    let .Some(r) = w.rect_of(input()) else { assert false; return }
+    w.input(mut app, .Down { x: r.x + 20.0, y: r.y + 15.0 })
+    w.input(mut app, .Up { x: r.x + 20.0, y: r.y + 15.0 })
+    kind(mut w, mut app, "a")
+    assert app.notes.is_empty()
+    press(mut w, mut app, .Tab, ui.Mods {})
+    assert w.focused() != input()
+}
+
+test "the app can replace the text, which can be undone" {
+    let app = App { notes: raikou.widgets.textarea_state("notes", "old") }
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    app.notes.set("new\r\ntext")
+    step(mut w, app)
+    assert app.notes.text() == "new\ntext"
+    press(mut w, mut app, .Char { ch: 'z' }, ui.Mods { cmd: true })
+    assert app.notes.text() == "old"
+    app.notes.set("")
+    assert app.notes.is_empty()
+    app.notes.set("")
+    assert app.notes.is_empty()
+}
+
+test "screen readers hear its name and text" {
+    let w = opened(App { notes: raikou.widgets.textarea_state("notes", "bad") })
+    let spoken = w.a11y.speak(input())
+    assert spoken.contains("Notes, required") && spoken.contains("bad")
+    assert w.rect_of(part("error")).is_some()
+}
+
+test "one for a second window works there" {
+    let app = App { notes: raikou.widgets.textarea_state_in(2, "notes", ""), other: raikou.widgets.textarea_state_in(2, "other", "") }
+    let w = ui.Scene.open_in<Msg>(2, 128, 400.0, 600.0)
+    w.prefer(.Instant)
+    step(mut w, app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    kind(mut w, mut app, "a")
+    assert app.notes.text() == "a"
+}

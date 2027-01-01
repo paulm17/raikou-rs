@@ -32,7 +32,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Looks and sums it calls
 
 - `crates/raikou-style/action_icon_recipe.blood`: `close_button_recipe`. Also used by action_icon, action_icon_group, alert, close_button, file_input, lightbox, select, tags_input, theme_icon
-- `crates/raikou-style/field_recipe.blood`: `FieldVariant`, `field_padding`, `step_arrow_size`. Also used by autocomplete, date_input, field_frame, file_input, input_label, json_input, mask_input, overlay_list, pin_input, select, step_input, tags_input, text_input, tree_select. Its functions are also called by the recipes of pin
+- `crates/raikou-style/field_recipe.blood`: `FieldVariant`, `field_padding`, `step_arrow_size`. Also used by autocomplete, date_input, field_frame, file_input, input_label, json_input, mask_input, overlay_list, pin_input, select, step_input, tags_input, textarea, text_input, tree_select. Its functions are also called by the recipes of pin
 - `crates/raikou-style/pill_recipe.blood`: `pill_font`, `pill_height`, `pill_recipe`. Also used by pill, tags_input
 
 ## Watch out for

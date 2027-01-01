@@ -23,7 +23,7 @@ To see the components together on one page, run `blood run gallery.main`.
 - **Layout:** AppShell, Box, Card, Container, Flex, Grid, Group, Paper, ScrollArea, SimpleGrid, Stack
 - **Text:** Blockquote, Code, Highlight, Kbd, Label, List, Mark, Spoiler, Title
 - **Buttons and links:** ActionIcon, ActionIconGroup, Anchor, Burger, Button, CloseButton, CopyButton, UnstyledButton
-- **Fields:** Autocomplete, ColorPicker, Combobox, DateInput, FileInput, JsonInput, MaskInput, MultiSelect, PinInput, Select, StepInput, TagsInput, TextInput, TreeSelect
+- **Fields:** Autocomplete, ColorPicker, Combobox, DateInput, FileInput, JsonInput, MaskInput, MultiSelect, PinInput, Select, StepInput, TagsInput, Textarea, TextInput, TreeSelect
 - **Choices and sliders:** Checkbox, Chip, Radio, RadioGroup, RangeSlider, Rating, SegmentedControl, Slider, Switch
 - **Finding your way:** Breadcrumbs, MenuBar, NavLink, Pagination, Spotlight, Stepper, Tabs
 - **Messages and progress:** Alert, LoadingIndicator, LoadingOverlay, NavigationProgress, Notification, ProgressBar, RingProgress, Skeleton

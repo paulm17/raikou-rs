@@ -342,6 +342,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 mask_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("ColorPicker").build(mut v, "d0-color", t)
                 color_section(s.newer, mut v, t)
+                raikou.widgets.divider().label("Textarea").build(mut v, "d0-area", t)
+                textarea_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("JsonInput").build(mut v, "d0-json", t)
                 json_section(s.newer, mut v, t)
                 raikou.widgets.divider().label("TreeSelect").build(mut v, "d0-tree", t)

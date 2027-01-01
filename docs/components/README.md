@@ -18,7 +18,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 1. Look in the [main list](tbd.md) for why it isn't there yet, and in the [comparison](../comparison.md) for what Mantine has.
 2. Follow the [rules for every component](develop.md).
 3. Pick a similar one below to start from, and reuse what it uses:
-   - Text field: [field_frame](_shared/field_frame.md), or wrap a [TextInput](text_input/develop.md)
+   - Text field: [field_frame](_shared/field_frame.md), or wrap a [TextInput](text_input/develop.md). For several lines see [Textarea](textarea/develop.md)
    - Control with a label beside it: [choice_row](_shared/choice_row.md)
    - Button: [Button](button/develop.md), or [UnstyledButton](unstyled_button/develop.md) for your own content
    - Anything that floats: [overlays](_shared/overlays.md) and [overlay_layers](_shared/overlay_layers.md)
@@ -82,6 +82,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Switch](switch/README.md) | `switch.blood` | Knitted | choice_row |  |
 | [SegmentedControl](segmented_control/README.md) | `segmented_control.blood` | Standalone |  |  |
 | [InputLabel](input_label/README.md) | `input_label.blood` | Standalone |  |  |
+| [Textarea](textarea/README.md) | `textarea.blood` | Knitted | field_frame |  |
 | [TextInput](text_input/README.md) | `text_input.blood` | Knitted | field_frame | autocomplete, date_input, json_input, mask_input |
 | [FileInput](file_input/README.md) | `file_input.blood` | Knitted | field_frame, icon, overlay_list |  |
 | [Chip, ChipGroup](chip/README.md) | `chip.blood` | Knitted | checkbox, group |  |
@@ -167,7 +168,7 @@ These aren't components, but the components are knitted together through them.
 | Part | Source | Kind | Uses | Used by |
 |---|---|---|---|---|
 | [choice_row](_shared/choice_row.md) | `choice_row.blood` | Standalone |  | checkbox, radio, switch |
-| [field_frame](_shared/field_frame.md) | `field_frame.blood` | Standalone |  | autocomplete, date_input, file_input, json_input, mask_input, multi_select, select, step_input, tags_input, text_input |
+| [field_frame](_shared/field_frame.md) | `field_frame.blood` | Standalone |  | autocomplete, date_input, file_input, json_input, mask_input, multi_select, select, step_input, tags_input, textarea, text_input |
 | [dialog](_shared/dialog.md) | `dialog.blood` | Knitted | action_icon, label, overlay_layers, overlays | drawer, modal |
 | [list_state](_shared/list_state.md) | `list_state.blood` | Standalone |  | table, tree |
 | [overlays](_shared/overlays.md) | `overlays.blood` | Knitted | menu_item, multi_select, overlay_layers, tree_select | autocomplete, dialog, drawer, hover_card, lightbox, menu_bar, modal, multi_select, overlay_layers, overlay_list, popover, select, spotlight, tags_input, tree_select, trigger |
