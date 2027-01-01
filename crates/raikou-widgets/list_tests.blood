@@ -71,6 +71,9 @@ test "a quote's circle sits over its top left corner" {
     assert badge.x + 20.0 == frame.x && badge.y + 20.0 == frame.y
     assert w.rect_of(id("plain").child("badge")).is_none()
     assert rect(w, id("plain").child("place").child("frame")).x == 0.0
+    // The circle hangs over the edge, so quotes with and without one line up.
+    assert frame.x == 0.0 && badge.x == -20.0
+    assert frame.w == rect(w, id("plain").child("place").child("frame")).w
 }
 
 test "a screen reader hears the quote and where it is from" {

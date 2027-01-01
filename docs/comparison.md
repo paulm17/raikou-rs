@@ -66,7 +66,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Highlight | Yes | Partly: needs its width in points to wrap; one colour for all words; accents and case can't be set |
 | Code | Yes | Mostly: long lines wrap instead of scrolling |
 | Kbd | Yes | Yes |
-| Blockquote | Yes | Mostly: the icon's circle takes up room instead of hanging outside |
+| Blockquote | Yes | Mostly: the icon's circle takes up room above the quote instead of hanging outside |
 | List | Yes | Mostly: items are plain text in one style |
 
 ## 2. Simple: buttons, indicators and basic inputs

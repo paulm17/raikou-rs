@@ -24,6 +24,10 @@ None.
 
 - `crates/raikou-style/blockquote_recipe.blood`: `blockquote_recipe`
 
+## Watch out for
+
+- The circle hangs over the left edge with a negative `v.margin_x`. Anything around the quote that clips what is inside cuts it off.
+
 ## After a change
 
 - Run `blood check`, `blood test`, `blood lint`, `scripts/check_layers.sh` and `scripts/check_docs.sh`.

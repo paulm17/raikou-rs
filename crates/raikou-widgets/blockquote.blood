@@ -15,7 +15,8 @@ pub fn blockquote(text: str) -> Blockquote { Blockquote { text: text.clone() } }
 /// Who said it, or where it is from. Shown under the text.
 pub fn Blockquote.cite(move b: Blockquote, words: str) -> Blockquote { Blockquote { cite: words.clone(), ..b } }
 
-/// An SF Symbol in a circle over the top left corner.
+/// An SF Symbol in a circle over the top left corner. Half of it is left of the quote, so leave 20
+/// points free there. Anything around the quote that clips what is inside cuts the circle off.
 pub fn Blockquote.icon(move b: Blockquote, symbol: str) -> Blockquote { Blockquote { symbol: symbol.clone(), ..b } }
 
 pub fn Blockquote.color(move b: Blockquote, hue: raikou.style.Hue) -> Blockquote { Blockquote { hue, ..b } }
@@ -29,9 +30,9 @@ pub fn Blockquote.build<M>(move b: Blockquote, mut v: ui.View<M>, key: str, t: r
     let look = raikou.style.blockquote_recipe(t, b.hue, b.radius)
     let framed = !b.symbol.is_empty()
     let root = v.open_stack(key, ui.Box {})
-    // `ui` can't draw outside a box, so the quote is moved in by the half of the circle that hangs over it.
+    // The circle hangs over the left edge, but `ui` has no such margin upwards, so the quote is moved down.
     let hang = if framed { BADGE / 2.0 } else { 0.0 }
-    let place = v.open_row("place", ui.Box { pad: ui.Insets { left: hang, top: hang, right: 0.0, bottom: 0.0 } })
+    let place = v.open_row("place", ui.Box { pad: ui.Insets { left: 0.0, top: hang, right: 0.0, bottom: 0.0 } })
     let frame = v.open_stack("frame", ui.Box { style: v.style(look.frame) })
     v.rect("bar", ui.Box { w: .Fixed(3.0), h: .Fill, style: v.style(look.bar) })
     v.decorative()
@@ -45,6 +46,7 @@ pub fn Blockquote.build<M>(move b: Blockquote, mut v: ui.View<M>, key: str, t: r
         let badge = v.open_row("badge", ui.Box { w: .Fixed(BADGE), h: .Fixed(BADGE), align: .Center, justify: .Center, style: v.style(look.badge) })
         icon(b.symbol).points(BADGE * 0.6).ink(look.ink).build(mut v, "icon", t)
         v.end(move badge)
+        v.margin_x(-hang, 0.0)
     }
     v.end(move root)
 }

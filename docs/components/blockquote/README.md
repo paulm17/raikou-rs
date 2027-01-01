@@ -24,7 +24,7 @@ raikou.widgets.blockquote("The Analytical Engine weaves algebraic patterns, just
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
 | `cite` | `words: str` | none | Who said it, or where it is from. Shown under the text. |
-| `icon` | `symbol: str` | none | An SF Symbol in a circle over the top left corner. |
+| `icon` | `symbol: str` | none | An SF Symbol in a circle over the top left corner. Leave 20 points free to the left of the quote, where half of it hangs. |
 | `color` | `hue: Hue` | `.Primary` | The colour, from the theme's palettes. |
 | `radius` | `size: ControlSize` | the theme's radius | Rounding of the corners. |
 
