@@ -76,7 +76,7 @@ pub struct More {
 }
 
 @derive(Eq)
-pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Folder { node: u64 }, Food { node: u64 }, NoFood, Json { edit: raikou.widgets.TextareaEdit }, WrongJson { edit: raikou.widgets.TextareaEdit }, HalfJson { edit: raikou.widgets.TextareaEdit }, Notes { edit: raikou.widgets.TextareaEdit }, Reply { edit: raikou.widgets.TextareaEdit }, Wrong { edit: raikou.widgets.TextareaEdit }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
+pub enum MoreMsg { Topic { option: u64 }, Plan { option: u64 }, RemovePill { index: u64 }, Link { index: u64 }, FoldLinks, Copy, CopyDone, Rate { value: f32 }, PointAtStar { value: Option<f32> }, FoldMenu, FoldStory, Price { value: raikou.widgets.RangeValue, id: ui.Id }, Tags { state: raikou.widgets.TagsState }, Pin { code: str }, Folder { node: u64 }, Food { node: u64 }, NoFood, Json { edit: raikou.widgets.TextareaEdit }, WrongJson { edit: raikou.widgets.TextareaEdit }, HalfJson { edit: raikou.widgets.TextareaEdit }, Notes { edit: raikou.widgets.TextareaEdit }, Reply { edit: raikou.widgets.TextareaEdit }, SendReply, Wrong { edit: raikou.widgets.TextareaEdit }, Color { color: raikou.core.Hsv }, Phone { edit: raikou.widgets.MaskEdit }, Plate { edit: raikou.widgets.MaskEdit } }
 
 fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
@@ -105,6 +105,7 @@ fn change_more(mut s: More, move msg: MoreMsg, mut cmds: ui.Cmds<Msg>) {
         .HalfJson { edit } => { let _ = s.half_json.apply(edit) }
         .Notes { edit } => { let _ = s.notes.apply(edit) }
         .Reply { edit } => { let _ = s.reply.apply(edit) }
+        .SendReply => s.reply.set("")
         .Wrong { edit } => { let _ = s.wrong.apply(edit) }
         .Color { color } => s.color = color
         .Phone { edit } => { let _ = s.phone.apply(edit) }
@@ -264,7 +265,7 @@ fn color_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 fn textarea_section(s: More, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.textarea<Msg>("Shopping").description("Grows up to six lines").autosize(2, .Some(6)).width(.Fixed(420.0))
         .build(mut v, "notes", t, s.notes) { move edit => .More { change: .Notes { edit } } }
-    raikou.widgets.textarea<Msg>("Reply").placeholder("Say something nice").left_icon("envelope").variant(.Filled).rows(3).width(.Fixed(420.0))
+    raikou.widgets.textarea<Msg>("Reply").description("Enter sends it, and Shift with Enter starts a line").placeholder("Say something nice").on_enter(.More { change: .SendReply }).left_icon("envelope").variant(.Filled).rows(3).width(.Fixed(420.0))
         .build(mut v, "reply", t, s.reply) { move edit => .More { change: .Reply { edit } } }
     raikou.widgets.textarea<Msg>("Reason").required().error("Use at least ten letters").right_icon("exclamationmark.circle").width(.Fixed(420.0))
         .build(mut v, "wrong", t, s.wrong) { move edit => .More { change: .Wrong { edit } } }

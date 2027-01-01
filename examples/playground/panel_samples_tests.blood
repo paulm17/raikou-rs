@@ -3820,6 +3820,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .size(.Lg)
         .radius(.Xl)
         .rows(4)
+        .on_enter(.Sent)
         .required()
         .disabled(true)
         .build(mut v, "notes", t, s.notes) { move edit => .Notes { edit } }

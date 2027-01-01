@@ -1,7 +1,7 @@
 namespace raikou.widgets.textarea_tests
 
 @derive(Eq)
-priv enum Msg { Notes { edit: raikou.widgets.TextareaEdit }, Other { edit: raikou.widgets.TextareaEdit } }
+priv enum Msg { Notes { edit: raikou.widgets.TextareaEdit }, Other { edit: raikou.widgets.TextareaEdit }, Sent }
 
 priv struct App {
     notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("notes", "")
@@ -12,6 +12,8 @@ priv struct App {
     disabled: bool = false
     width: f32 = 300.0
     changes: u64 = 0
+    sends: bool = false
+    sent: Vec<str> = []
 }
 
 impl ui.App<Msg> for App {
@@ -21,6 +23,7 @@ impl ui.App<Msg> for App {
             let b = raikou.widgets.textarea<Msg>("Notes").required().placeholder("Anything else?").error(if s.notes.text() == "bad" { "No" } else { "" })
                 .autosize(s.least, s.most).disabled(s.disabled).width(.Fixed(s.width))
             if s.rows is .Some(n) { b = b.rows(n) }
+            if s.sends { b = b.on_enter(.Sent) }
             b.build(mut v, "notes", t, s.notes) { move edit => .Notes { edit } }
             raikou.widgets.textarea<Msg>("Other").width(.Fixed(300.0)).build(mut v, "other", t, s.other) { move edit => .Other { edit } }
         }
@@ -29,6 +32,10 @@ impl ui.App<Msg> for App {
         match msg {
             .Notes { edit } => if s.notes.apply(edit) { s.changes += 1 }
             .Other { edit } => { let _ = s.other.apply(edit) }
+            .Sent => {
+                s.sent.push(s.notes.text())
+                s.notes.set("")
+            }
         }
     }
 }
@@ -193,4 +200,41 @@ test "one for a second window works there" {
     press(mut w, mut app, .Tab, ui.Mods {})
     kind(mut w, mut app, "a")
     assert app.notes.text() == "a"
+}
+
+test "Enter sends, and Shift with Enter starts a line" {
+    let app = App { sends: true }
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    kind(mut w, mut app, "a")
+    press(mut w, mut app, .Enter, ui.Mods { shift: true })
+    kind(mut w, mut app, "b")
+    assert app.notes.text() == "a\nb" && app.sent.is_empty()
+    press(mut w, mut app, .Enter, ui.Mods {})
+    assert app.sent == ["a\nb"] && app.notes.is_empty()
+    // It keeps the keyboard, ready for the next one.
+    kind(mut w, mut app, "c\n")
+    assert app.sent == ["a\nb", "c"]
+}
+
+test "finishing composed text doesn't send it" {
+    let app = App { sends: true }
+    let w = opened(app)
+    press(mut w, mut app, .Tab, ui.Mods {})
+    w.input(mut app, .Preedit { text: "にほん" })
+    step(mut w, app)
+    w.input(mut app, .Commit { text: "日本", composed: true })
+    step(mut w, app)
+    assert app.notes.text() == "日本" && app.sent.is_empty()
+    press(mut w, mut app, .Enter, ui.Mods {})
+    assert app.sent == ["日本"]
+}
+
+test "a disabled one doesn't send" {
+    let app = App { sends: true, disabled: true }
+    let w = opened(app)
+    w.input(mut app, .Focus { id: input() })
+    step(mut w, app)
+    press(mut w, mut app, .Enter, ui.Mods {})
+    assert app.sent.is_empty()
 }

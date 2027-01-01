@@ -29,6 +29,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 - `ui` refuses an edit made to older text than the document has now, and one meant for another document. That is why every state needs its own name.
 - `build` borrows the state, so that a long text and its history aren't copied on every draw.
 - The height is set by the frame's smallest and largest height, and the editor fills it. Don't give the editor a height of its own.
+- `on_enter` is an ordinary `v.on_key`, which comes before the editor's own Enter.
 
 ## Inside the file
 

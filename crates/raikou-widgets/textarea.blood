@@ -78,6 +78,7 @@ pub struct Textarea<M> {
     pub radius: Option<raikou.core.ControlSize> = .None
     pub width: raikou.core.Length = .Fill
     lines: FieldLines = FieldLines { least: 2, most: .Some(2) }
+    pub enter: Option<M> = .None
 }
 
 pub fn textarea<M>(label: str) -> Textarea<M> { Textarea { label: label.clone() } }
@@ -149,18 +150,26 @@ pub fn Textarea.disabled<M>(move b: Textarea<M>, disabled: bool) -> Textarea<M> 
     Textarea { disabled, ..b }
 }
 
+/// Enter sends `msg` instead of starting a line, as in a chat box. Shift and Enter start one.
+pub fn Textarea.on_enter<M>(move b: Textarea<M>, move msg: M) -> Textarea<M> {
+    Textarea { enter: .Some(move msg), ..b }
+}
+
 /// `on_edit` is given what was done and returns what to send.
 pub fn Textarea.build<M: std.Storable>(move b: Textarea<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, state: TextareaState, on_edit: |move TextareaEdit| -> M) {
+    let enter = std.mem.replace(mut b.enter, .None)
     let frame = b.into_frame()
     let open = open_field(frame, mut v, key, t, state.is_empty(), 0.0)
     draw_editor(mut v, open, state, on_edit)
     if frame.disabled { v.describe(ui.DISABLED, "") }
+    // While text is being composed, macOS keeps Enter for itself, so this can't send half a word.
+    else if move enter is .Some(msg) { v.on_key(.Enter, ui.Mods {}, move msg) }
     close_field(frame, mut v, move open)
 }
 
 /// The frame around the box.
 fn Textarea.into_frame<M>(move b: Textarea<M>) -> FieldFrame {
-    let Textarea { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines } = move b
+    let Textarea { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines, .. } = move b
     FieldFrame { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, lines: .Some(lines) }
 }
 

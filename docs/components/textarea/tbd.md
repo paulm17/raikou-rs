@@ -4,7 +4,7 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## To do
 
-- Type, select, copy and paste, and scroll in a real window, and try it with VoiceOver and with a language that composes its text, such as Japanese.
+- Type, select, copy and paste, and scroll in a real window, and try it with VoiceOver and with a language that composes its text, such as Japanese. With `on_enter`, the Enter that finishes a composed word must not send: read from Blood's Mac code, not tried.
 
 ## Blocked by Blood
 
@@ -16,4 +16,3 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 - No read-only form. Use `disabled`, or don't apply the edits.
 - No handle for resizing, and no section at the bottom, as Mantine has.
-- Enter can't send the text instead of starting a line, as in a chat box.

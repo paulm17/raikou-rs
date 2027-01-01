@@ -1,6 +1,6 @@
 # Textarea
 
-Text of several lines. Enter starts a new line, and Tab moves on to the next control.
+Text of several lines. Enter starts a new line, or sends the text as in a chat box, and Tab moves on to the next control.
 
 The app keeps a `TextareaState`, which holds the text, the caret and what can be undone, and passes it every edit:
 
@@ -28,6 +28,7 @@ raikou.widgets.textarea<Msg>("Notes")
 
 - Keep a `TextareaState` for each Textarea, each with its own name, and pass it every `TextareaEdit`. Moving the caret is an edit too.
 - In any window but the first, start it with `textarea_state_in`. In the wrong window the box is empty and can't be typed in.
+- With `on_enter`, send the text and then empty the box with `set("")`. Ignore the message if the box is empty: holding Enter down sends it again.
 
 ## Made with
 
@@ -60,6 +61,7 @@ raikou.widgets.textarea<Msg>("Notes")
 | `radius` | `size: ControlSize` | the theme's radius | Rounding of the corners. |
 | `width` | `width: Length` | `.Fill` | How wide it is. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |
+| `on_enter` | `move msg: M` | starts a line | Enter sends this message instead of starting a line. Shift and Enter start one. |
 
 ## Drawing it
 

@@ -17,6 +17,7 @@ pub struct State {
     /// Grows from two lines to `lines`, or is always that tall.
     pub autosize: bool = true
     pub lines: u32 = 6
+    pub sends: bool = false
     pub notes: raikou.widgets.TextareaState = raikou.widgets.textarea_state("playground notes", "Milk\nBread\nEggs\nButter\nA very long list")
 }
 
@@ -34,6 +35,8 @@ pub enum Msg {
     Autosize { on: bool }
     Lines { value: u32, id: ui.Id }
     Notes { edit: raikou.widgets.TextareaEdit }
+    Sends { on: bool }
+    Sent
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -42,6 +45,7 @@ impl raikou.playground.Panel<Msg> for State {
             .description(s.description).placeholder(s.placeholder).error(s.error).variant(s.variant).size(s.size).radius(s.radius).disabled(s.disabled)
         if s.required { b = b.required() }
         b = if s.autosize { b.autosize(2, .Some(s.lines)) } else { b.rows(s.lines) }
+        if s.sends { b = b.on_enter(.Sent) }
         b.build(mut v, "notes", t, s.notes) { move edit => .Notes { edit } }
     }
 
@@ -55,6 +59,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Grow with the text", s.autosize).on_change { on => .Autosize { on } }.build(mut v, "autosize", t)
         raikou.playground.choice_control(mut v, "lines", t, "Most lines", LINES, s.lines) { value, id => Msg.Lines { value, id } }
+        raikou.widgets.switch<Msg>("Enter sends", s.sends).on_change { on => .Sends { on } }.build(mut v, "sends", t)
         raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
     }
@@ -81,6 +86,8 @@ impl raikou.playground.Panel<Msg> for State {
                 raikou.widgets.move_focus(id, mut cmds)
             }
             .Notes { edit } => { let _ = s.notes.apply(edit) }
+            .Sends { on } => s.sends = on
+            .Sent => s.notes.set("")
         }
     }
 
@@ -94,6 +101,7 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(true, "radius", raikou.playground.size_name(s.radius))
             .option(s.autosize, "autosize", "2, .Some(${s.lines})")
             .option(!s.autosize, "rows", "${s.lines}")
+            .option(s.sends, "on_enter", ".Sent")
             .option(s.required, "required", "")
             .option(s.disabled, "disabled", "true")
             .line(".build(mut v, \"notes\", t, s.notes) { move edit => .Notes { edit } }").done()
@@ -101,5 +109,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { autosize: false, lines: 4, label: "Comment", placeholder: "Something else", description: "Something else", error: "Too late", variant: .Filled, size: .Lg, radius: .Xl, required: true, disabled: true } }
+    fn changed(_s: State) -> State { State { autosize: false, lines: 4, sends: true, label: "Comment", placeholder: "Something else", description: "Something else", error: "Too late", variant: .Filled, size: .Lg, radius: .Xl, required: true, disabled: true } }
 }
