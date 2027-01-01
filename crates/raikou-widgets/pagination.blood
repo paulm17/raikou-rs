@@ -88,5 +88,6 @@ priv fn page_button<M>(b: Pagination, mut v: ui.View<M>, key: str, t: raikou.sty
     v.end(move root)
     if face is .Arrow { label, .. } { v.describe_label(label) }
     v.on_click(move msg)
+    if !disabled { v.cursor(.Pointer) }
     v.describe((if disabled { ui.DISABLED } else { 0 }) | (if current { ui.SELECTED } else { 0 }), "")
 }

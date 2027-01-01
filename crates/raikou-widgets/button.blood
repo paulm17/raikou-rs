@@ -150,6 +150,7 @@ priv fn close_frame<M: std.Clone + std.Storable>(
         v.describe(ui.DISABLED, "")
         return
     }
+    v.cursor(.Pointer)
     if is_default { v.key(.Enter, ui.Mods {}, move enter) }
     if is_cancel { v.key(.Escape, ui.Mods {}, move escape) }
 }

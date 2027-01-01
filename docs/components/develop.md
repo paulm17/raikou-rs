@@ -70,6 +70,7 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 - A text field starts with `open_field` and ends with `close_field`, as TextInput does. They draw the label, border, icon, placeholder and error.
 - Blood makes everything clickable or draggable a Tab stop. To add a small part that Tab should skip, draw it over the control and handle presses with the control's `v.on_input`, as StepInput does.
 - A control with a label beside it starts with `open_choice` and ends with `close_choice`, as Checkbox does.
+- A link or a button shows a hand, as in Mantine: call `v.cursor(.Pointer)` after `v.on_click`, unless it is disabled.
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.
 - A component with no visible text must ask for a label in its constructor, as ActionIcon does, and give it to `v.describe_label` after closing the button.

@@ -101,3 +101,15 @@ test "the arrows are square, and as large as the pages" {
         assert r.w == 32.0 && r.h == 32.0
     }
 }
+
+test "numbers and arrows show a hand, but not past the last page" {
+    let app = App { page: 10 }
+    let w = opened(app)
+    let wants: [(str, ui.PointerCursor); 3] = [("page9", .Pointer), ("previous", .Pointer), ("next", .Default)]
+    for (key, want) in wants {
+        let .Some(r) = w.rect_of(button(key)) else { assert false; return }
+        w.input(mut app, .Move { x: r.x + r.w / 2.0, y: r.y + r.h / 2.0 })
+        step(mut w, app)
+        assert w.cursor() == want
+    }
+}

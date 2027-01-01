@@ -80,5 +80,5 @@ fn draw_action_icon<M>(
     v.describe_label(label)
     let .Some(msg) = move click else { return }
     v.on_click(move msg)
-    if disabled || loading { v.describe(ui.DISABLED, "") }
+    if disabled || loading { v.describe(ui.DISABLED, "") } else { v.cursor(.Pointer) }
 }

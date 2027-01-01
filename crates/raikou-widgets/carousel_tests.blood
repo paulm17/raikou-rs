@@ -142,3 +142,14 @@ test "with one slide or none there is nothing to press" {
         assert w.rect_of(control("next")).is_none() && w.rect_of(dot(0)).is_none()
     }
 }
+
+test "its buttons and dots show a hand, and so does a button in a slide" {
+    let app = App {}
+    let w = opened(app)
+    for id in [control("next"), dot(2), slide(0).child("b")] {
+        let .Some(r) = w.rect_of(id) else { assert false; return }
+        w.input(mut app, .Move { x: r.x + r.w / 2.0, y: r.y + r.h / 2.0 })
+        step(mut w, app)
+        assert w.cursor() == .Pointer
+    }
+}

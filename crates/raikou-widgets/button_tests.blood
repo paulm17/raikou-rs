@@ -185,3 +185,15 @@ test "screen readers get a role, a name and the disabled state" {
         assert ((node.flags & ui.DISABLED) != 0) == (i == 0)
     }
 }
+
+test "it shows a hand only while it can be clicked" {
+    let apps: [(App, ui.PointerCursor); 3] = [(App {}, .Pointer), (App { disabled: true }, .Default), (App { loading: true }, .Default)]
+    for (start, want) in apps {
+        let app = start
+        let w = opened(app)
+        let r = rect(w, "save")
+        w.input(mut app, .Move { x: r.x + r.w / 2.0, y: r.y + r.h / 2.0 })
+        step(mut w, app)
+        assert w.cursor() == want
+    }
+}

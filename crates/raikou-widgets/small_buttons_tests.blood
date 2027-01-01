@@ -122,3 +122,21 @@ test "only the ends of a joined bar are rounded" {
     assert raikou.widgets.joined_corners(8.0, 0, 3, true) == ui.CornerRadii.new(8.0, 8.0, 0.0, 0.0)
     assert raikou.widgets.joined_corners(8.0, 0, 1, true) == ui.CornerRadii.new(8.0, 8.0, 8.0, 8.0)
 }
+
+priv fn pointer(mut w: ui.Scene<Msg>, mut app: App, path: str) -> ui.PointerCursor {
+    let r = at(w, path)
+    w.input(mut app, .Move { x: r.x + r.w / 2.0, y: r.y + r.h / 2.0 })
+    step(mut w, app)
+    w.cursor()
+}
+
+test "each one shows a hand, unless it is disabled" {
+    let app = App {}
+    let w = opened(app)
+    for path in ["plain", "close", "link", "row/slot0/0"] { assert pointer(mut w, mut app, path) == .Pointer }
+    let off = App { disabled: true }
+    let o = opened(off)
+    assert pointer(mut o, mut off, "plain") == .Default
+    assert pointer(mut o, mut off, "close") == .Default
+    assert pointer(mut o, mut off, "link") == .Pointer
+}

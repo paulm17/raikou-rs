@@ -39,7 +39,10 @@ pub fn Burger.build<M>(move b: Burger<M>, mut v: ui.View<M>, key: str, t: raikou
     v.end(move face)
     v.end(move root)
     v.describe_label(label)
-    if move click is .Some(msg) { v.on_click(move msg) }
+    if move click is .Some(msg) {
+        v.on_click(move msg)
+        if !disabled { v.cursor(.Pointer) }
+    }
     v.describe((if opened { ui.EXPANDED } else { 0 }) | (if disabled { ui.DISABLED } else { 0 }), "")
 }
 

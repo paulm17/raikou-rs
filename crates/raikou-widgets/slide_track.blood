@@ -99,6 +99,7 @@ pub struct Slide {
 pub fn Slide.on_click<M: std.Clone + std.Storable + SlideMsg>(s: Slide, mut v: ui.View<M>, message: M) {
     // For the keyboard. `ui` leaves out the mouse's clicks on anything that can be dragged.
     v.on_click(message.clone())
+    v.cursor(.Pointer)
     let run = s.run
     let name = s.name.clone()
     v.on_drag { ev =>

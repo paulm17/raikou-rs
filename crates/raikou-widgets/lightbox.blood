@@ -234,6 +234,7 @@ priv fn lightbox_toolbar<M: std.Clone + std.Storable + OverlayMsg + SlideMsg>(
 priv fn dark_button<M: std.Clone + std.Storable>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, name: str, move message: M) {
     icon_button(mut v, t, key, symbol, 20.0, name, raikou.style.LIGHTBOX_TOOL, raikou.style.lightbox_tool_recipe(t))
     v.on_click(move message)
+    v.cursor(.Pointer)
 }
 
 priv fn icon_button<M>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, points: f32, name: str, side: f32, look: raikou.style.ActionIconLook) {
@@ -255,6 +256,7 @@ priv fn lightbox_arrows<M: std.Clone + std.Storable + SlideMsg>(run: SlideRun, s
         let symbol = if (i == 1) != run.mirrored { "chevron.right" } else { "chevron.left" }
         icon_button(mut v, t, key, symbol, 32.0, name, raikou.style.LIGHTBOX_NAV, raikou.style.lightbox_nav_recipe(to == run.index))
         v.on_click(s.msg(.Go { index: to }))
+        v.cursor(.Pointer)
     }
     v.end(move row)
 }
@@ -279,6 +281,7 @@ priv fn lightbox_thumbs<M: std.Clone + std.Storable + SlideMsg>(b: Lightbox<M>, 
         v.end(move thumb)
         v.describe_label("Go to slide ${i + 1}")
         v.on_click(s.msg(.Go { index: i }))
+        v.cursor(.Pointer)
         v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")
         v.end(move place)
     }

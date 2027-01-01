@@ -125,6 +125,7 @@ priv fn slide_controls<M: std.Clone + std.Storable + SlideMsg>(b: Carousel, run:
         v.end(move button)
         v.describe_label(name)
         v.on_click(s.msg(.Go { index: to }))
+        v.cursor(.Pointer)
         run.keys(s, mut v)
     }
     v.end(move ends)
@@ -150,6 +151,7 @@ priv fn slide_dots<M: std.Clone + std.Storable + SlideMsg>(b: Carousel, run: Sli
         v.end(move dot)
         v.describe_label("Go to slide ${i + 1}")
         v.on_click(s.msg(.Go { index: i }))
+        v.cursor(.Pointer)
         run.keys(s, mut v)
         v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")
     }
