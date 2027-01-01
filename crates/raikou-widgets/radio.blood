@@ -11,7 +11,11 @@ pub struct Radio<M> {
     pub size: raikou.core.ControlSize = .Sm
     pub label_left: bool = false
     pub disabled: bool = false
+    /// An SF Symbol in place of the dot.
+    pub symbol: str = ""
     pub click: Option<M> = .None
+    /// Keys that move to other options, from RadioGroup.
+    keys: Vec<ChoiceKey<M>> = []
 }
 
 pub fn radio<M>(label: str, selected: bool) -> Radio<M> { Radio { label: label.clone(), selected } }
@@ -38,20 +42,68 @@ pub fn Radio.disabled<M>(move b: Radio<M>, disabled: bool) -> Radio<M> { Radio {
 /// Sent when this option is clicked, even if it is already selected.
 pub fn Radio.on_select<M>(move b: Radio<M>, move msg: M) -> Radio<M> { Radio { click: .Some(move msg), ..b } }
 
+/// An SF Symbol in place of the dot.
+pub fn Radio.icon<M>(move b: Radio<M>, symbol: str) -> Radio<M> { Radio { symbol: symbol.clone(), ..b } }
+
 pub fn Radio.build<M>(move b: Radio<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let Radio { label, selected, variant, description, error, hue, size, label_left, disabled, click } = move b
-    let state = raikou.style.ChoiceState { on: selected, disabled, error: !error.is_empty() }
-    let look = raikou.style.radio_recipe(t, variant, hue, size, state)
-    let side = raikou.style.choice_size(size)
-    let dot = raikou.style.radio_dot_size(size)
-    let row = ChoiceRow { label, description, error, size, label_left, disabled }
-    let open = open_choice(row, mut v, key, t, .Radio, selected, move click)
-    let frame = v.style(ui.Style { focus_for: open.action, transition: .Curve(motion.INSTANT.enter), ..look.frame })
-    v.row("circle", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
-        if selected {
+    let mark = b.mark()
+    let row = b.row()
+    let Radio { selected, click, keys, .. } = move b
+    let open = open_choice(row, mut v, key, t, .Radio, selected, move click, move keys)
+    mark.draw(mut v, "circle", t, open.action)
+    close_choice(row, mut v, move open, t, raikou.style.choice_size(row.size))
+}
+
+/// Draws a card that is clicked as a whole, with the circle at its left. `body` draws what goes under
+/// the label and description.
+pub fn Radio.build_card<M>(move b: Radio<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let mark = b.mark()
+    let row = b.row()
+    let look = raikou.style.choice_card_recipe(t, b.hue, .None, mark.state)
+    let Radio { selected, click, .. } = move b
+    let open = open_choice_card(row, mut v, key, .Radio, selected, look, move click)
+    mark.draw(mut v, "circle", t, ui.NO_KEY)
+    v.decorative()
+    let words = open_card_words(row, mut v, t)
+    body(mut v)
+    close_choice_card(mut v, move open, move words)
+}
+
+/// Draws only the circle, which can't be clicked and is skipped by screen readers.
+pub fn Radio.build_indicator<M>(b: Radio<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.mark().draw(mut v, key, t, ui.NO_KEY)
+    v.decorative()
+}
+
+priv fn Radio.row<M>(b: Radio<M>) -> ChoiceRow {
+    ChoiceRow { label: b.label.clone(), description: b.description.clone(), error: b.error.clone(), size: b.size, label_left: b.label_left, disabled: b.disabled }
+}
+
+priv fn Radio.mark<M>(b: Radio<M>) -> RadioMark {
+    let state = raikou.style.ChoiceState { on: b.selected, disabled: b.disabled, error: !b.error.is_empty() }
+    RadioMark { state, variant: b.variant, hue: b.hue, size: b.size, symbol: b.symbol.clone() }
+}
+
+/// The circle and what is in it.
+priv struct RadioMark {
+    state: raikou.style.ChoiceState
+    variant: raikou.style.ChoiceVariant
+    hue: raikou.style.Hue
+    size: raikou.core.ControlSize
+    symbol: str
+}
+
+/// `focus_for` is the button whose focus ring goes around the circle.
+priv fn RadioMark.draw<M>(b: RadioMark, mut v: ui.View<M>, key: str, t: raikou.style.Theme, focus_for: ui.Id) {
+    let look = raikou.style.radio_recipe(t, b.variant, b.hue, b.size, b.state)
+    let side = raikou.style.choice_size(b.size)
+    let frame = v.style(ui.Style { focus_for, transition: .Curve(motion.INSTANT.enter), ..look.frame })
+    v.row(key, ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
+        if b.state.on && !b.symbol.is_empty() { icon(b.symbol).points(side * 0.6).ink(look.ink).build(mut v, "icon", t) }
+        else if b.state.on {
+            let dot = raikou.style.radio_dot_size(b.size)
             let st = v.style(ui.Style { bg: .Some(look.ink), radius: dot / 2.0, fade_enter: true, fade_exit: true, transition: .Curve(motion.INSTANT.enter) })
             v.row("dot", ui.Box { w: .Fixed(dot), h: .Fixed(dot), style: st }) { mut _v => }
         }
     }
-    close_choice(row, mut v, move open, t, side)
 }

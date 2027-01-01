@@ -1,0 +1,81 @@
+namespace playground.choice_group_panel
+
+pub struct State {
+    pub picked: Vec<u64> = [0, 2]
+    pub hue: raikou.style.Hue = .Blue
+    pub size: raikou.core.ControlSize = .Sm
+    pub horizontal: bool = false
+    pub required: bool = false
+    pub one_off: bool = false
+    pub two_at_most: bool = false
+    pub disabled: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Toggled { option: u64 }
+    Hue { value: raikou.style.Hue }
+    Size { value: raikou.core.ControlSize }
+    Horizontal { value: bool }
+    Required { value: bool }
+    OneOff { value: bool }
+    TwoAtMost { value: bool }
+    Disabled { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.checkbox_group<Msg>(["Email", "Text message", "Post"], s.picked)
+        b = b.color(s.hue)
+        b = b.size(s.size)
+        if s.horizontal { b = b.horizontal() }
+        if s.required { b = b.required() }
+        if s.one_off { b = b.disable(1) }
+        if s.two_at_most { b = b.most(2) }
+        if s.disabled { b = b.disabled(true) }
+        b = b.label("How to reach you").on_change { option => .Toggled { option } }
+        b.build(mut v, "ways", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Horizontal", s.horizontal).on_change { on => .Horizontal { value: on } }.build(mut v, "horizontal", t)
+        raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { value: on } }.build(mut v, "required", t)
+        raikou.widgets.switch<Msg>("One off", s.one_off).on_change { on => .OneOff { value: on } }.build(mut v, "one_off", t)
+        raikou.widgets.switch<Msg>("Two at most", s.two_at_most).on_change { on => .TwoAtMost { value: on } }.build(mut v, "two_at_most", t)
+        raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { value: on } }.build(mut v, "disabled", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Toggled { option } => raikou.widgets.toggle_option(mut s.picked, option)
+            .Hue { value } => s.hue = value
+            .Size { value } => s.size = value
+            .Horizontal { value } => s.horizontal = value
+            .Required { value } => s.required = value
+            .OneOff { value } => s.one_off = value
+            .TwoAtMost { value } => s.two_at_most = value
+            .Disabled { value } => s.disabled = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.checkbox_group<Msg>([\"Email\", \"Text message\", \"Post\"], s.picked)")
+            .variant(true, "color", raikou.playground.hue_name(s.hue))
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .option(s.horizontal, "horizontal", "")
+            .option(s.required, "required", "")
+            .option(s.one_off, "disable", "1")
+            .option(s.two_at_most, "most", "2")
+            .option(s.disabled, "disabled", "true")
+            .line(".label(\"How to reach you\").on_change { option => .Toggled { option } }")
+            .line(".build(mut v, \"ways\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { hue: .Teal, size: .Lg, horizontal: true, required: true, one_off: true, two_at_most: true, disabled: true } }
+}

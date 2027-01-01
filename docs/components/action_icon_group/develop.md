@@ -14,6 +14,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Uses
 
 - [ActionIcon](../action_icon/develop.md): `ActionIcon`, `draw_action_icon`
+- [ButtonGroup](../button_group/develop.md): `GroupText`, `JoinedBar.draw_texts`, `joined_bar`, `joined_corners`
 
 ## Used by
 
@@ -26,6 +27,7 @@ None.
 ## Watch out for
 
 - Where two outlines meet, the second is drawn over the first, so that they look like one line.
+- How pieces join, and the words between them, are in `JoinedBar` of [ButtonGroup](../button_group/develop.md).
 
 ## Inside the file
 

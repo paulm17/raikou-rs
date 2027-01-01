@@ -18,6 +18,8 @@ pub struct TextInput<M> {
     /// `.None` uses the theme's radius.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub width: raikou.core.Length = .Fill
+    pub success: str = ""
+    pub loading: bool = false
 }
 
 pub fn text_input<M>(label: str, text: str) -> TextInput<M> { TextInput { label: label.clone(), text: text.clone() } }
@@ -35,6 +37,17 @@ pub fn TextInput.description<M>(move b: TextInput<M>, description: str) -> TextI
 /// An error message under the field. Also marks the field as wrong.
 pub fn TextInput.error<M>(move b: TextInput<M>, error: str) -> TextInput<M> {
     TextInput { error: error.clone(), ..b }
+}
+
+/// Good news under the field, such as "That name is free", which also makes the field green. An error
+/// hides it.
+pub fn TextInput.success<M>(move b: TextInput<M>, words: str) -> TextInput<M> {
+    TextInput { success: words.clone(), ..b }
+}
+
+/// Shows a loading indicator at the right end, in place of the icon. The field still works.
+pub fn TextInput.loading<M>(move b: TextInput<M>, loading: bool) -> TextInput<M> {
+    TextInput { loading, ..b }
 }
 
 /// Faint text shown while the field is empty.
@@ -88,6 +101,39 @@ pub fn TextInput.build<M>(move b: TextInput<M>, mut v: ui.View<M>, key: str, t: 
     let read_only = b.read_only
     let (frame, text) = b.into_frame()
     let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
+    draw_typed(mut v, open, text, read_only, frame.disabled, on_change)
+    close_field(frame, mut v, move open, t)
+}
+
+/// The same, with your own content at the ends of the field, such as a button. `left` and `right` are
+/// how many points to keep for each. `side` draws the one it is given, and isn't called for one of 0.
+pub fn TextInput.build_sides<M: std.Storable>(
+    move b: TextInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, left: f32, right: f32,
+    on_change: |move str| -> M, side: |mut ui.View<M>, FieldSide| -> (),
+) {
+    let read_only = b.read_only
+    let (plain, text) = b.into_frame()
+    let frame = FieldFrame { left_room: left, ..plain }
+    let open = open_field(frame, mut v, key, t, text.is_empty(), right)
+    draw_typed(mut v, open, text, read_only, frame.disabled, on_change)
+    for end in [FieldSide.Left, FieldSide.Right] {
+        let room = if end == .Left { left } else { right }
+        if room > 0.0 {
+            let row = v.open_row(if end == .Left { "left side" } else { "right side" }, ui.Box { h: .Fill, justify: if end == .Left { .Start } else { .End } })
+            let place = v.open_row("place", ui.Box { w: .Fixed(room), h: .Fill, align: .Center, justify: .Center })
+            side(mut v, end)
+            v.end(move place)
+            v.end(move row)
+        }
+    }
+    close_field(frame, mut v, move open, t)
+}
+
+/// An end of a field.
+@derive(Copy, Eq, Show)
+pub enum FieldSide { Left, Right }
+
+priv fn draw_typed<M>(mut v: ui.View<M>, open: OpenField, text: str, read_only: bool, disabled: bool, on_change: |move str| -> M) {
     if read_only {
         let shown = ui.TextField {}
         shown.set(text)
@@ -95,12 +141,11 @@ pub fn TextInput.build<M>(move b: TextInput<M>, mut v: ui.View<M>, key: str, t: 
         // `ui` never calls this for a read-only field.
         v.text_field("input", open.name, shown, open.spec) { move _change => on_change(text.clone()) }
     } else { v.field("input", open.name, text, open.spec, on_change) }
-    if frame.disabled { v.describe(ui.DISABLED, "") }
-    close_field(frame, mut v, move open)
+    if disabled { v.describe(ui.DISABLED, "") }
 }
 
 /// The frame around the field, and the text in it.
 fn TextInput.into_frame<M>(move b: TextInput<M>) -> (FieldFrame, str) {
-    let TextInput { label, text, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, .. } = move b
-    (FieldFrame { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width }, text)
+    let TextInput { label, text, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, success, loading, .. } = move b
+    (FieldFrame { label, hide_label, description, error, placeholder, left_icon, right_icon, required, disabled, variant, size, radius, width, success, loading }, text)
 }

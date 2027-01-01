@@ -14,7 +14,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-- [choice_row](../_shared/choice_row.md): `ChoiceRow`, `close_choice`, `open_choice`
+- [choice_row](../_shared/choice_row.md): `ChoiceKey`, `ChoiceRow`, `close_choice`, `close_choice_card`, `open_card_words`, `open_choice`, `open_choice_card`
+- [Icon](../icon/develop.md): `icon`
 
 ## Used by
 
@@ -28,6 +29,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Watch out for
 
 - The label, description and error are drawn by [choice_row](../_shared/choice_row.md).
+- The circle is drawn by `RadioMark`, which `build`, `build_card` and `build_indicator` share.
+- `keys` is set only by RadioGroup, for its arrow keys.
 
 ## After a change
 

@@ -14,11 +14,13 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-- [choice_row](../_shared/choice_row.md): `ChoiceRow`, `close_choice`, `open_choice`
+- [choice_row](../_shared/choice_row.md): `ChoiceRow`, `close_choice`, `close_choice_card`, `open_card_words`, `open_choice`, `open_choice_card`
+- [Icon](../icon/develop.md): `icon`
 
 ## Used by
 
 - [Chip, ChipGroup](../chip/develop.md): `draw_tick`
+- [ChoiceGroup](../choice_group/develop.md): `Checkbox`
 - [ColorPicker](../color_picker/develop.md): `draw_tick`
 
 ## Looks and sums it calls
@@ -30,6 +32,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - The label, description and error are drawn by [choice_row](../_shared/choice_row.md). Draw only the box between `open_choice` and `close_choice`.
 - `draw_tick` is also used by Chip and ColorPicker.
+- The box is drawn by `CheckMark`, which `build`, `build_card` and `build_indicator` share.
+- Something clickable inside a card is a button in a button. It works with the mouse, but keep cards to text and pictures.
 
 ## Inside the file
 

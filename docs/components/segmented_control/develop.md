@@ -12,7 +12,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
-None.
+- [Icon](../icon/develop.md): `icon`
+- [Tabs](../tabs/develop.md): `step_index`
 
 ## Used by
 
@@ -21,6 +22,10 @@ None.
 ## Looks and sums it calls
 
 - `crates/raikou-style/segmented_control_recipe.blood`: `SEGMENT_INSET`, `SegmentState`, `segment_height`, `segment_label_recipe`, `segment_padding`, `segmented_control_recipe`
+
+## Watch out for
+
+- It asks `v.is_hovered` for each option, because the words are drawn under the buttons and not in them.
 
 ## After a change
 

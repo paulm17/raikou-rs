@@ -9,6 +9,8 @@ pub struct Switch<M> {
     pub on_label: str = ""
     pub off_label: str = ""
     pub thumb_dot: bool = true
+    pub on_icon: str = ""
+    pub off_icon: str = ""
     pub description: str = ""
     pub error: str = ""
     pub hue: raikou.style.Hue = .Primary
@@ -27,6 +29,11 @@ pub fn Switch.track_labels<M>(move b: Switch<M>, on: str, off: str) -> Switch<M>
 
 /// Whether the thumb has a dot in the track's colour. It does by default.
 pub fn Switch.thumb_dot<M>(move b: Switch<M>, shown: bool) -> Switch<M> { Switch { thumb_dot: shown, ..b } }
+
+/// SF Symbols in the thumb for each state, in place of its dot. An empty one shows the dot.
+pub fn Switch.thumb_icons<M>(move b: Switch<M>, on: str, off: str) -> Switch<M> {
+    Switch { on_icon: on.clone(), off_icon: off.clone(), ..b }
+}
 
 /// Text under the label, for more detail.
 pub fn Switch.description<M>(move b: Switch<M>, description: str) -> Switch<M> {
@@ -54,13 +61,14 @@ pub fn Switch.on_change<M>(move b: Switch<M>, message: |bool| -> M) -> Switch<M>
 
 pub fn Switch.build<M>(move b: Switch<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
     let Switch {
-        label, checked, radius, on_label, off_label, thumb_dot, description, error, hue, size, label_left, disabled, click
+        label, checked, radius, on_label, off_label, thumb_dot, on_icon, off_icon, description, error, hue, size, label_left, disabled, click
     } = move b
     let look = raikou.style.switch_recipe(t, hue, size, radius, raikou.style.ChoiceState { on: checked, disabled })
     let m = raikou.style.switch_metrics(size)
+    let symbol = if checked { move on_icon } else { move off_icon }
     let words = if checked { move on_label } else { move off_label }
     let row = ChoiceRow { label, description, error, size, label_left, disabled }
-    let open = open_choice(row, mut v, key, t, .Toggle, checked, move click)
+    let open = open_choice(row, mut v, key, t, .Toggle, checked, move click, [])
     let track = v.style(ui.Style { focus_for: open.action, transition: .Curve(motion.SWIFT.enter), ..look.track })
     let label_st = v.style(look.label)
     let thumb_st = v.style(ui.Style { transition: .Curve(motion.SWIFT.enter), ..look.thumb })
@@ -81,7 +89,8 @@ pub fn Switch.build<M>(move b: Switch<M>, mut v: ui.View<M>, key: str, t: raikou
         }) { mut v =>
             let thumb = ui.Box { w: .Fixed(m.thumb), h: .Fixed(m.thumb), align: .Center, justify: .Center, style: thumb_st }
             v.row("thumb", thumb) { mut v =>
-                if thumb_dot {
+                if !symbol.is_empty() { icon(symbol).points(m.thumb * 0.65).ink(look.dot.bg ?? t.text).build(mut v, "icon", t) }
+                else if thumb_dot {
                     let dot = m.thumb * 0.4
                     v.row("dot", ui.Box { w: .Fixed(dot), h: .Fixed(dot), style: dot_st }) { mut _v => }
                 }

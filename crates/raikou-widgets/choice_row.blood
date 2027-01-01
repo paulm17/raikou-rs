@@ -16,6 +16,13 @@ struct ChoiceRow {
 @derive(Copy, Eq)
 enum ChoiceKind { Toggle, Radio }
 
+/// A key that moves to another option, and what it sends.
+@derive(Copy)
+struct ChoiceKey<M> {
+    key: ui.KeyIn
+    msg: M
+}
+
 /// The containers `close_choice` must close.
 struct OpenChoice {
     root: ui.Group
@@ -34,11 +41,21 @@ fn open_choice<M>(
     kind: ChoiceKind,
     on: bool,
     move click: Option<M>,
+    move keys: Vec<ChoiceKey<M>>,
 ) -> OpenChoice {
     let root = v.open_col(key, ui.Box { w: .Hug, gap: raikou.core.ControlSize.Xs.spacing() / 2.0 })
     let control = v.open_stack("control", ui.Box { w: .Hug })
     // The label on the button is only for screen readers, so its text takes no space.
     let st = v.style(ui.Style { bg: .Some(ui.Color.clear()), font: ui.Font.sized(0.0, ui.FACE_REGULAR) })
+    let action = choice_action(row, mut v, st, kind, on, move click, move keys)
+    let face = v.open_row("face", ui.Box { w: .Hug, gap: raikou.core.ControlSize.Sm.spacing() })
+    v.decorative()
+    if row.label_left { choice_label(row, mut v, t) }
+    OpenChoice { root: move root, control: move control, face: move face, action }
+}
+
+/// Draws the part that is clicked, as large as what it is in, and returns its id.
+priv fn choice_action<M>(row: ChoiceRow, mut v: ui.View<M>, st: ui.StyleId, kind: ChoiceKind, on: bool, move click: Option<M>, move keys: Vec<ChoiceKey<M>>) -> ui.Id {
     match move click {
         .Some(msg) => {
             v.button_box("action", row.label, .Fill, .Fill, st, move msg)
@@ -47,18 +64,62 @@ fn open_choice<M>(
                 .Radio => v.describe_radio(on)
             }
             v.describe(if row.disabled { ui.DISABLED } else { 0 }, if row.mixed { "mixed" } else { radio_words(kind, on) })
+            if !row.disabled {
+                for k in move keys {
+                    let ChoiceKey { key, msg: sent } = move k
+                    v.on_key(key, ui.Mods {}, move sent)
+                }
+            }
         }
         .None => {
             v.row("action", ui.Box { h: .Fill, style: st }) { mut _v => }
             v.describe_image(row.label)
         }
     }
-    let action = v.last_id()
-    let face = v.open_row("face", ui.Box { w: .Hug, gap: raikou.core.ControlSize.Sm.spacing() })
-    v.decorative()
-    if row.label_left { choice_label(row, mut v, t) }
-    OpenChoice { root: move root, control: move control, face: move face, action }
+    v.last_id()
 }
+
+/// The containers `close_choice_card` must close.
+struct OpenCard {
+    root: ui.Group
+    face: ui.Group
+}
+
+/// Starts a card that is clicked as a whole. Draw only the box or circle before calling
+/// `open_card_words`.
+fn open_choice_card<M>(row: ChoiceRow, mut v: ui.View<M>, key: str, kind: ChoiceKind, on: bool, look: ui.Style, move click: Option<M>) -> OpenCard {
+    let root = v.open_stack(key, ui.Box {})
+    // The label on the button is only for screen readers, so its text takes no space.
+    let st = v.style(ui.Style { font: ui.Font.sized(0.0, ui.FACE_REGULAR), transition: .Curve(motion.INSTANT.enter), ..look })
+    choice_action(row, mut v, st, kind, on, move click, [])
+    let gap = raikou.core.ControlSize.Md.spacing()
+    let face = v.open_row("face", ui.Box { gap, pad: ui.Insets.all(gap) })
+    OpenCard { root: move root, face: move face }
+}
+
+/// The words beside the box. What is drawn next, until both groups are ended, goes under them.
+fn open_card_words<M>(row: ChoiceRow, mut v: ui.View<M>, t: raikou.style.Theme) -> ui.Group {
+    let words = v.open_col("words", ui.Box { gap: raikou.core.ControlSize.Xs.spacing() / 2.0 })
+    if !row.label.is_empty() {
+        choice_label(row, mut v, t)
+        // The button says it already.
+        v.decorative()
+    }
+    let text = raikou.style.choice_text(t, row.size, row.disabled)
+    choice_note(mut v, "description", row.description, text.description, 0.0)
+    choice_note(mut v, "error", row.error, text.error, 0.0)
+    words
+}
+
+fn close_choice_card<M>(mut v: ui.View<M>, move open: OpenCard, move words: ui.Group) {
+    let OpenCard { root, face } = move open
+    v.end(move words)
+    v.end(move face)
+    v.end(move root)
+}
+
+/// Id of the part that takes the keyboard in a Checkbox, Radio or Switch with this id.
+fn choice_id(control: ui.Id) -> ui.Id { control.child("control").child("action") }
 
 /// On a Mac, `ui` tells VoiceOver that a radio button is a plain group, so its state is said in words.
 priv fn radio_words(kind: ChoiceKind, on: bool) -> str {

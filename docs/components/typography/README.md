@@ -4,7 +4,7 @@ A page of text, with the space around each part that an article needs.
 
 Mantine's styles the HTML it is given. `ui` has no HTML, so this takes the parts one by one.
 
-**Source:** `crates/raikou-widgets/typography.blood` · **Knitted:** uses 7 other widget files, used by none
+**Source:** `crates/raikou-widgets/typography.blood` · **Knitted:** uses 8 other widget files, used by none
 
 ## Example
 
@@ -28,6 +28,7 @@ raikou.widgets.typography([
 - `image_part(move image: Image) -> TextPart`
 - `line_part() -> TextPart`: A thin line across.
 - `typography(move parts: Vec<TextPart>) -> Typography`
+- `mixed_part(move runs: Vec<TextRun>, width: f32) -> TextPart`: A paragraph with bold words, code or colours in it. It wraps at `width` points.
 
 ## Options
 

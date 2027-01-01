@@ -141,6 +141,8 @@ priv fn unseen(setting: str) -> bool {
     // Changes what can be picked, not what is.
     if setting.starts_with("RangeSlider: Smallest range") { return true }
     if setting.starts_with("Rating: Half stars") { return true }
+    // Another SF Symbol in a box of the same size.
+    if setting.starts_with("CloseButton: An arrow for the cross") || setting.starts_with("Notification: A clock for the cross") { return true }
     // Drawn as lines on a canvas that stays the same size.
     for name in ["RingProgress: First", "RingProgress: Second", "RingProgress: Thickness", "RingProgress: Round", "RingProgress: Degrees", "RingProgress: Moves"] { if setting.starts_with(name) { return true } }
     if setting.starts_with("RingProgress:") && setting.contains(", selected") { return true }

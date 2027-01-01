@@ -366,6 +366,19 @@ No components are built here. Each question ends with a short written answer in 
 - A full-window version that appears while files are dragged over.
 - Dropping onto FileInput.
 
+### M16: Mantine's primitives and simple components
+
+**Goal:** everything in the first two groups of `comparison.md`, with Mantine's options, as far as Blood allows. That is the missing components, and what the existing ones lacked.
+
+**Try by hand:**
+- Arrow keys in a RadioGroup and in a SegmentedControl with an option switched off.
+- The file windows of FileButton and DownloadTrigger, in `examples/open_file` and the playground.
+- What moves: LoadingIndicator's bars and dots, ProgressBar's stripes, the halos of Indicator and Persona.
+- Scroll sideways in a long line of Code.
+- Listen to ChoiceGroup, RadioGroup, the cards, Input and the new indicators with VoiceOver.
+
+**Left out:** PasswordInput, Transition and FocusTrap are out of scope. AspectRatio and BackgroundImage wait for Blood. The reasons are in the [main list](../components/tbd.md).
+
 ## Risks
 - **Blood is pre-alpha.** Pin the workspace to one toolchain (now 0.0.30) and upgrade only between milestones.
 - **`ui.kit` already has many of these controls**, but its theme is only `.Dark` or `.Light`. Reuse its state helpers (such as `MenuState`) and study its drawing, but draw ours with our recipes.
@@ -387,3 +400,4 @@ No components are built here. Each question ends with a short written answer in 
 - Whether to copy more of Embla is TBD and out of scope for now (M13-pre A); `ui.desktop` is used for file pickers (M13-pre B).
 - M14 adds 24 text, small and input components, including Burger, Spoiler, MaskInput and JsonInput. JsonInput is one line, because `ui` has no multi-line typing.
 - M15, Dropzone, is TBD until Blood can receive dropped files.
+- M16 covers Mantine's primitives and simple components. PasswordInput, Transition and FocusTrap are out of scope, and AspectRatio and BackgroundImage wait until `ui` can say how wide a parent is.

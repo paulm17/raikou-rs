@@ -26,6 +26,8 @@ raikou.widgets.text_input<Msg>("Your name", s.text)
 | `hide_label` | nothing | off | Hides the label but keeps it for screen readers, as in a search box. |
 | `description` | `description: str` | none | Text under the label, for more detail. |
 | `error` | `error: str` | none | An error message under the field. Also marks the field as wrong. |
+| `success` | `words: str` | none | Good news under the field, such as "That name is free", which also makes the field green. An error hides it. |
+| `loading` | `loading: bool` | off | Shows a loading indicator at the right end, in place of the icon. The field still works. |
 | `placeholder` | `placeholder: str` | none | Faint text shown while the field is empty. |
 | `required` | nothing | off | Adds a star to the label. Checking the value is up to the app. |
 | `left_icon` | `symbol: str` | none | An SF Symbol before the text. |
@@ -40,6 +42,7 @@ raikou.widgets.text_input<Msg>("Your name", s.text)
 ## Drawing it
 
 - `build(mut v: ui.View<M>, key: str, t: Theme, on_change: |move str| -> M)`: `on_change` is given the new text and returns what to send.
+- `build_sides(mut v: ui.View<M>, key: str, t: Theme, left: f32, right: f32, on_change: |move str| -> M, side: |mut ui.View<M>, FieldSide| -> ())`: The same, with your own content at the ends of the field, such as a button. `left` and `right` are how many points to keep for each. `side` draws the one it is given, and isn't called for one of 0.
 
 ## Screen readers
 

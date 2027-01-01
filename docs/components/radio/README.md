@@ -2,7 +2,7 @@
 
 One option of several, with a label. RadioGroup lays out a whole set.
 
-**Source:** `crates/raikou-widgets/radio.blood` · **Knitted:** uses 1 other widget file, used by 1
+**Source:** `crates/raikou-widgets/radio.blood` · **Knitted:** uses 2 other widget files, used by 1
 
 ## Example
 
@@ -30,10 +30,13 @@ raikou.widgets.radio<Msg>("Send me the news", s.checked)
 | `label_left` | nothing | off | Puts the label before the control instead of after it. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |
 | `on_select` | `msg: M` | none | Sent when this option is clicked, even if it is already selected. |
+| `icon` | `symbol: str` | a dot | An SF Symbol in place of the dot. |
 
 ## Drawing it
 
 - `build(mut v: ui.View<M>, key: str, t: Theme)`
+- `build_card(mut v: ui.View<M>, key: str, t: Theme, body: |mut ui.View<M>| -> ())`: Draws a card that is clicked as a whole, with the circle at its left. `body` draws what goes under the label and description.
+- `build_indicator(mut v: ui.View<M>, key: str, t: Theme)`: Draws only the circle, which can't be clicked and is skipped by screen readers.
 
 ## Screen readers
 

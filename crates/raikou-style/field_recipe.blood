@@ -17,6 +17,7 @@ pub struct FieldState {
     pub empty: bool = false
     pub disabled: bool = false
     pub error: bool = false
+    pub success: bool = false
 }
 
 @derive(Eq)
@@ -28,6 +29,7 @@ pub struct FieldLook {
     pub required: ui.Style
     pub description: ui.Style
     pub error: ui.Style
+    pub success: ui.Style
     /// Colour of icons and of StepInput's arrows.
     pub ink: ui.Color
 }
@@ -47,8 +49,8 @@ pub fn field_recipe(
     }
     let framed = !(variant is .Unstyled)
     let shown_bg = if state.disabled && framed { t.disabled_bg } else { bg }
-    let shown_border = if !framed { clear } else if state.error { t.error } else if state.disabled { t.disabled_border } else { border }
-    let focused = if !framed { clear } else if state.error { t.error } else { t.accent }
+    let shown_border = if !framed { clear } else if state.error { t.error } else if state.disabled { t.disabled_border } else if state.success { t.success } else { border }
+    let focused = if !framed { clear } else if state.error { t.error } else if state.success { t.success } else { t.accent }
     let ink = if state.disabled { t.disabled_text } else if state.error { t.error } else { t.text }
     let font = ui.Font.sized(size.font_size(), ui.FACE_REGULAR)
     let note = size.font_size() - 2.0
@@ -72,7 +74,8 @@ pub fn field_recipe(
         required: text_style(t.error, size.font_size(), 1.55, ui.FACE_MEDIUM)
         description: text_style(t.text_muted, note, 1.2, ui.FACE_REGULAR)
         error: text_style(t.error, note, 1.2, ui.FACE_REGULAR)
-        ink: if state.error { t.error } else if state.disabled { t.disabled_text } else { t.text_muted }
+        success: text_style(t.success, note, 1.2, ui.FACE_REGULAR)
+        ink: if state.error { t.error } else if state.disabled { t.disabled_text } else if state.success { t.success } else { t.text_muted }
     }
 }
 

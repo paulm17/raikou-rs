@@ -14,7 +14,10 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
+- [choice_row](../_shared/choice_row.md): `ChoiceKey`, `choice_id`
+- [ChoiceGroup](../choice_group/develop.md): `GroupWords`
 - [Radio](../radio/develop.md): `Radio`
+- [Tabs](../tabs/develop.md): `step_index`
 
 ## Used by
 
@@ -28,6 +31,7 @@ None.
 ## Watch out for
 
 - It takes the option's index, and builds one message for each option in `on_change`.
+- `build` has no arrow keys, because moving the keyboard takes an id that the app passes to `move_focus`. `build_arrows` sends it.
 
 ## After a change
 

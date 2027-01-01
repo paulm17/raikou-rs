@@ -2,7 +2,7 @@
 
 Sends a message when clicked, or when Space or Enter is pressed while it has focus.
 
-**Source:** `crates/raikou-widgets/button.blood` · **Knitted:** uses 2 other widget files, used by 3
+**Source:** `crates/raikou-widgets/button.blood` · **Knitted:** uses 2 other widget files, used by 4
 
 ## Example
 

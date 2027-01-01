@@ -26,6 +26,8 @@ None.
 - [Breadcrumbs](../breadcrumbs/develop.md): `icon`
 - [Button](../button/develop.md): `icon`
 - [Carousel](../carousel/develop.md): `icon`
+- [Checkbox](../checkbox/develop.md): `icon`
+- [Chip, ChipGroup](../chip/develop.md): `icon`
 - [Dropzone](../dropzone/develop.md): `icon`
 - [EmptyState](../empty_state/develop.md): `icon`
 - [FileInput](../file_input/develop.md): `icon`
@@ -37,12 +39,15 @@ None.
 - [overlay_list](../_shared/overlay_list.md): `icon`
 - [Pagination](../pagination/develop.md): `icon`
 - [Pill](../pill/develop.md): `icon`
+- [Radio](../radio/develop.md): `icon`
 - [Rating](../rating/develop.md): `icon`
+- [SegmentedControl](../segmented_control/develop.md): `icon`
 - [Select](../select/develop.md): `icon`
 - [Sortable](../sortable/develop.md): `icon`
 - [Spotlight](../spotlight/develop.md): `icon`
 - [Stat](../stat/develop.md): `icon`
 - [Stepper](../stepper/develop.md): `icon`
+- [Switch](../switch/develop.md): `icon`
 - [Tabs](../tabs/develop.md): `icon`
 - [TagsInput](../tags_input/develop.md): `icon`
 - [ThemeIcon](../theme_icon/develop.md): `icon`

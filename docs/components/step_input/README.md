@@ -40,6 +40,9 @@ raikou.widgets.step_input<Msg>("Guests", s.text)
 | `placeholder` | `placeholder: str` | none | Faint text shown while the field is empty. |
 | `required` | nothing | off | Adds a star to the label. Checking the value is up to the app. |
 | `left_icon` | `symbol: str` | none | An SF Symbol before the text. |
+| `prefix` | `words: str` | none | Quiet text at the start of the field, such as `"$$"`. It isn't part of the number. |
+| `suffix` | `words: str` | none | Quiet text at the end of the field, such as `"kg"`. It isn't part of the number. |
+| `hide_arrows` | nothing | off | Draws no arrow buttons. The arrow keys still work. |
 | `variant` | `variant: FieldVariant` | `.Default` | The look. |
 | `size` | `size: ControlSize` | `.Sm` | The size. |
 | `radius` | `size: ControlSize` | the theme's radius | Rounding of the corners. |

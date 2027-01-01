@@ -49,6 +49,13 @@ pub fn choice_text(t: Theme, size: raikou.core.ControlSize, disabled: bool) -> C
     }
 }
 
+/// The whole card of a Checkbox or Radio that is drawn as one.
+pub fn choice_card_recipe(t: Theme, hue: Hue, radius: Option<raikou.core.ControlSize>, state: ChoiceState) -> ui.Style {
+    let border = if state.disabled { t.disabled_border } else if state.error { t.error } else if state.on { t.tones(hue).filled } else { t.border }
+    let bg = if state.disabled { t.disabled_bg } else { t.surface }
+    ui.Style { bg: .Some(bg), border: .Some(border), border_w: 1.0, radius: match radius { .Some(r) => r.radius(), .None => t.radius } }
+}
+
 /// The box or circle, and the colour of the mark in it.
 fn choice_recipe(t: Theme, variant: ChoiceVariant, hue: Hue, state: ChoiceState, radius: f32) -> ChoiceLook {
     let c = t.tones(hue)

@@ -13,6 +13,9 @@ pub struct State {
     pub required: bool = false
     pub disabled: bool = false
     pub text: str = "2"
+    pub prefix: str = ""
+    pub suffix: str = ""
+    pub hide_arrows: bool = false
 }
 
 @derive(Eq)
@@ -27,6 +30,9 @@ pub enum Msg {
     Radius { value: raikou.core.ControlSize }
     Required { on: bool }
     Disabled { on: bool }
+    Prefix { value: str }
+    Suffix { value: str }
+    HideArrows { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -35,6 +41,9 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.variant).placeholder(s.placeholder).description(s.description).error(s.error).size(s.size)
             .radius(s.radius).disabled(s.disabled)
         if s.required { b = b.required() }
+        b = b.prefix(s.prefix)
+        b = b.suffix(s.suffix)
+        if s.hide_arrows { b = b.hide_arrows() }
         b.build(mut v, "guests", t) { move text => .Typed { text } }
     }
 
@@ -48,6 +57,9 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.text_input<Msg>("Prefix", s.prefix).build(mut v, "prefix", t) { move text => .Prefix { value: text } }
+        raikou.widgets.text_input<Msg>("Suffix", s.suffix).build(mut v, "suffix", t) { move text => .Suffix { value: text } }
+        raikou.widgets.switch<Msg>("Hide arrows", s.hide_arrows).on_change { on => .HideArrows { value: on } }.build(mut v, "hide_arrows", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -67,6 +79,9 @@ impl raikou.playground.Panel<Msg> for State {
             .Radius { value } => s.radius = value
             .Required { on } => s.required = on
             .Disabled { on } => s.disabled = on
+            .Prefix { value } => s.prefix = value
+            .Suffix { value } => s.suffix = value
+            .HideArrows { value } => s.hide_arrows = value
         }
     }
 
@@ -80,10 +95,13 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
             .option(s.required, "required", "")
             .option(s.disabled, "disabled", "true")
+            .words(!s.prefix.is_empty(), "prefix", s.prefix)
+            .words(!s.suffix.is_empty(), "suffix", s.suffix)
+            .option(s.hide_arrows, "hide_arrows", "")
             .line(".build(mut v, \"guests\", t) { move text => .Typed { text } }").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Xl, required: true, disabled: true } }
+    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Xl, required: true, disabled: true, prefix: "about", suffix: "kg", hide_arrows: true } }
 }

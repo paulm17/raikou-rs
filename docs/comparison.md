@@ -2,7 +2,7 @@
 
 Pages for each component are in the [map](components/README.md).
 
-Raikou at the end of M14, with Textarea and a JsonInput of several lines added since, against Mantine 9.9.2 (the copy in `mantine/`), on 2026-12-28. Hooks and `@mantine/form` are left out.
+Raikou at the end of M16, against Mantine 9.9.2 (the copy in `mantine/`), on 2027-01-01. M16 went through the first two groups; the other groups were last compared on 2026-12-28. Hooks and `@mantine/form` are left out.
 
 This compares the options and code on each side. The components weren't run next to each other. The Mostly and Partly ratings are judgement calls.
 
@@ -24,15 +24,15 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
-| 1. Primitives: layout, text and building blocks | 30 | 26 | 10 | 15 | 1 | 4 |
-| 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 11 | 31 | 4 | 1 |
-| 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
+| 1. Primitives: layout, text and building blocks | 30 | 26 | 10 | 16 | 0 | 4 |
+| 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 25 | 20 | 1 | 1 |
+| 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 1 | 13 | 11 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
-| **Total** | **193** | **107** | **22** | **62** | **23** | **86** |
+| **Total** | **193** | **107** | **37** | **52** | **18** | **86** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -61,7 +61,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Transition | No | – |
 | VisuallyHidden | Yes | Mostly: takes one point of room; VoiceOver calls it a group |
 | FloatingIndicator | Yes | Mostly: drawn inside the chosen item; no messages when it starts or stops moving |
-| Typography | Yes | Partly: takes parts instead of HTML; no bold words, links or tables inside text |
+| Typography | Yes | Mostly: takes parts instead of HTML; no links or tables in the text |
 | Mark | Yes | Yes |
 | Highlight | Yes | Mostly: needs its width in points to wrap |
 | Code | Yes | Mostly: no scrollbar for long lines |
@@ -73,33 +73,33 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Component | Exists | Matches functionality |
 |---|---|---|
-| Button | Yes | Mostly: no Button.Group |
-| ActionIcon | Yes | Mostly: groups can't include a text section |
-| CloseButton | Yes | Mostly: the cross can't be swapped for another icon |
+| Button | Yes | Yes |
+| ActionIcon | Yes | Yes |
+| CloseButton | Yes | Yes |
 | Anchor | Yes | Mostly: one line only; screen readers call it a button |
 | ThemeIcon | Yes | Yes |
 | Badge | Yes | Yes |
 | Avatar | Yes | Mostly: the avatars in a group must be given together |
 | Loader | Yes, as `LoadingIndicator` | Mostly: bars and dots light up in turn instead of growing |
 | Progress | Yes, as `ProgressBar` | Mostly: moving stripes fade instead of sliding |
-| LoadingOverlay | Yes | Mostly: dimming and indicator type can't be changed |
+| LoadingOverlay | Yes | Yes |
 | Alert | Yes | Yes |
 | Collapse | Yes | Mostly: fades, but doesn't animate its size |
 | Skeleton | Yes | Mostly: must be told its size; can't take that of its content |
-| Notification | Yes | Mostly: the card only, as in Mantine; no custom close button |
-| Checkbox | Yes | Partly: no Checkbox.Group, Card, Indicator, or custom icon |
-| Radio | Yes, as `Radio`, `RadioGroup` | Partly: no Radio.Card or Indicator; arrow keys don't move between options |
-| Switch | Yes | Mostly: no Switch.Group or thumb icon |
-| SegmentedControl | Yes | Mostly: options are text only and can't be disabled one at a time |
-| Input | Yes, only `InputLabel` | Partly: the frame shared by text fields is internal, so apps can't build their own field with it |
-| TextInput | Yes | Mostly: side sections hold only icons; no success or loading state |
+| Notification | Yes | Yes |
+| Checkbox | Yes | Yes |
+| Radio | Yes, as `Radio`, `RadioGroup` | Yes |
+| Switch | Yes | Yes |
+| SegmentedControl | Yes | Mostly: options hold text and an icon, not any component |
+| Input | Yes, as `Input`, `InputLabel` | Yes |
+| TextInput | Yes | Yes |
 | Textarea | Yes | Mostly: no read-only form, resize handle or bottom section; the wheel doesn't scroll it |
 | PasswordInput | No | – |
 | NativeSelect | Yes | Mostly: our own list, not the system's |
 | FileButton | Yes | Mostly: the app opens the picker; file types are endings, not MIME types |
 | FileInput | Yes | Mostly: the app opens the picker and sets the file types; no custom way to draw the names |
-| Fieldset | Yes | Mostly: can't disable everything inside it at once |
-| Chip | Yes | Mostly: the tick can't be swapped for another icon |
+| Fieldset | Yes | Yes |
+| Chip | Yes | Yes |
 | Pill | Yes | Mostly: a group of pills is a Group; no dragging to reorder |
 | Toggle | Yes | Yes |
 | CopyButton | Yes | Partly: the app writes to the clipboard from its window loop |
@@ -112,12 +112,12 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Rating | Yes | Mostly: whole or half symbols only |
 | NumberFormatter | Yes | Mostly: no numbers kept as text, so about 15 digits |
 | Breadcrumbs | Yes | Yes |
-| NavLink | Yes | Mostly: the right-hand side takes text or an icon, not any component |
+| NavLink | Yes | Yes |
 | EmptyState | Yes | Yes |
 | Stat | Yes | Mostly: the app keeps the countdown |
-| Persona | Yes | Mostly: no fading dot for a state that is loading |
+| Persona | Yes | Yes |
 | DataList | Yes | Yes |
-| Timeline | Yes | Mostly: line on the left only, always solid |
+| Timeline | Yes | Mostly: nothing can go on the other side of the line |
 | Spoiler | Yes | Mostly: doesn't slide open; needs the text's width in points |
 | Affix | Yes | Mostly: has to be drawn after the page; no z-index, because later ones are on top |
 
@@ -125,8 +125,8 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Component | Exists | Matches functionality |
 |---|---|---|
-| Card | Yes | Mostly: no horizontal form |
-| NumberInput | Yes, as `StepInput` | Partly: no prefix, suffix, thousands separator, or way to hide the arrows |
+| Card | Yes | Yes |
+| NumberInput | Yes, as `StepInput` | Mostly: no thousands separator; the prefix and suffix stay at the ends of the field |
 | Slider | Yes | Partly: no value label, mark labels, vertical form, or custom scale |
 | Select | Yes | Partly: no option groups, disabled options, custom option content, or deselecting by picking again |
 | Combobox | Yes | Partly: a searchable Select, not Mantine's toolkit for building custom dropdowns |

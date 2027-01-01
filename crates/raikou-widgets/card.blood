@@ -18,7 +18,7 @@ pub fn card_content() -> CardPart { CardPart {} }
 /// Reaches the card's edges, for a picture or a coloured strip.
 pub fn card_section() -> CardPart { CardPart { section: true, pad: false } }
 
-/// A line above and below, except at the ends of the card and between two bordered sections,
+/// A line above and below, or beside it in a horizontal card, except at the ends of the card and between two bordered sections,
 /// which share one. Only for sections.
 pub fn CardPart.border(b: CardPart) -> CardPart { CardPart { border: b.section, ..b } }
 
@@ -34,6 +34,7 @@ pub struct Card {
     pub radius: Option<raikou.core.ControlSize> = .None
     pub shadow: Option<raikou.core.ControlSize> = .None
     pub border: bool = false
+    pub horizontal: bool = false
 }
 
 pub fn card(move parts: Vec<CardPart>) -> Card { Card { parts: move parts } }
@@ -51,14 +52,18 @@ pub fn Card.shadow(move b: Card, size: raikou.core.ControlSize) -> Card { Card {
 
 pub fn Card.border(move b: Card) -> Card { Card { border: true, ..b } }
 
+/// Puts the parts side by side. Each is as wide as its content, except the last, which takes what is left.
+pub fn Card.horizontal(move b: Card) -> Card { Card { horizontal: true, ..b } }
+
 /// `body` draws what is inside the part with the given index.
 pub fn Card.build<M>(move b: Card, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>, u64| -> ()) {
     let frame = v.style(raikou.style.card_recipe(t, b.radius, b.shadow, b.border))
     let line = v.style(raikou.style.divider_recipe(t, .None))
-    let root = v.open_col(key, ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), style: frame })
+    let layout = ui.Box { w: b.width.to_sizing(), h: b.height.to_sizing(), style: frame }
+    let root = if b.horizontal { v.open_row(key, layout) } else { v.open_col(key, layout) }
     for i in 0..b.parts.len() {
-        if b.line_before(i) { v.rect("line$i", ui.Box { h: .Fixed(1.0), style: line }) }
-        let part = v.open_col("part$i", ui.Box { pad: ui.Insets.all(if b.parts[i].pad { b.pad } else { 0.0 }) })
+        if b.line_before(i) { v.rect("line$i", if b.horizontal { ui.Box { w: .Fixed(1.0), h: .Fill, style: line } } else { ui.Box { h: .Fixed(1.0), style: line } }) }
+        let part = v.open_col("part$i", ui.Box { w: if b.horizontal && i + 1 < b.parts.len() { .Hug } else { .Fill }, pad: ui.Insets.all(if b.parts[i].pad { b.pad } else { 0.0 }) })
         body(mut v, i)
         v.end(move part)
     }

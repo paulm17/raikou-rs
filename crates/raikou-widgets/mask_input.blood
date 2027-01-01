@@ -140,5 +140,5 @@ pub fn MaskInput.build<M>(move b: MaskInput<M>, mut v: ui.View<M>, key: str, t: 
     let open = open_field(frame, mut v, key, t, text.is_empty(), 0.0)
     v.text_field("input", open.name, state.field, open.spec) { move change => on_edit(MaskEdit { change }) }
     if frame.disabled { v.describe(ui.DISABLED, "") }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }

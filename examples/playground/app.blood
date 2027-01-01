@@ -6,10 +6,10 @@ pub const WINDOW_TITLE: str = "Raikou playground"
 @derive(Copy, Eq)
 pub enum Page {
     Accordion, ActionIcon, ActionIconGroup, Affix, Alert, Anchor, AppShell, Autocomplete, Avatar, AvatarGroup, Badge
-    Blockquote, Box, Breadcrumbs, Burger, Button, Card, Carousel, Center, Checkbox, Chip
-    CloseButton, Code, Collapse, ColorPicker, ColorSwatch, Combobox, Container, ContextMenu, CopyButton, DataList, DateInput
+    Blockquote, Box, Breadcrumbs, Burger, Button, ButtonGroup, Card, Carousel, Center, Checkbox, Chip
+    ChoiceGroup, CloseButton, Code, Collapse, ColorPicker, ColorSwatch, Combobox, Container, ContextMenu, CopyButton, DataList, DateInput
     Divider, DownloadTrigger, Drawer, EmptyState, Fieldset, FileButton, FileInput, Flex, FloatingIndicator, Grid, Group, Highlight, HoverCard, Image, Indicator
-    JsonInput, Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput
+    Input, JsonInput, Kbd, Label, Lightbox, List, LoadingIndicator, LoadingOverlay, Mark, MaskInput
     Menu, Modal, MultiSelect, NativeSelect, NavigationProgress, NavLink, Notification, NumberFormatter, Overlay, Pagination, Paper, Persona, Pill
     PinInput, Popover, Portal, ProgressBar, Radio, RangeSlider, Rating, RingProgress, ScrollArea, SegmentedControl
     Select, SemiCircleProgress, SimpleGrid, Skeleton, Slider, Space, Spoiler, Spotlight, Stat, StepInput, Stepper, Switch
@@ -17,15 +17,15 @@ pub enum Page {
     TreeSelect, Typography, UnstyledButton, VisuallyHidden
 }
 
-pub const PAGES: [(str, Page); 106] = [
+pub const PAGES: [(str, Page); 109] = [
     ("Accordion", .Accordion), ("ActionIcon", .ActionIcon), ("ActionIconGroup", .ActionIconGroup), ("Affix", .Affix), ("Alert", .Alert), ("Anchor", .Anchor),
     ("AppShell", .AppShell), ("Autocomplete", .Autocomplete), ("Avatar", .Avatar), ("AvatarGroup", .AvatarGroup), ("Badge", .Badge), ("Blockquote", .Blockquote),
-    ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("Card", .Card),
-    ("Carousel", .Carousel), ("Center", .Center), ("Checkbox", .Checkbox), ("Chip", .Chip), ("CloseButton", .CloseButton), ("Code", .Code),
+    ("Box", .Box), ("Breadcrumbs", .Breadcrumbs), ("Burger", .Burger), ("Button", .Button), ("ButtonGroup", .ButtonGroup), ("Card", .Card),
+    ("Carousel", .Carousel), ("Center", .Center), ("Checkbox", .Checkbox), ("Chip", .Chip), ("ChoiceGroup", .ChoiceGroup), ("CloseButton", .CloseButton), ("Code", .Code),
     ("Collapse", .Collapse), ("ColorPicker", .ColorPicker), ("ColorSwatch", .ColorSwatch), ("Combobox", .Combobox), ("Container", .Container), ("ContextMenu", .ContextMenu),
     ("CopyButton", .CopyButton), ("DataList", .DataList), ("DateInput", .DateInput), ("Divider", .Divider), ("DownloadTrigger", .DownloadTrigger), ("Drawer", .Drawer), ("EmptyState", .EmptyState), ("Fieldset", .Fieldset), ("FileButton", .FileButton), ("FileInput", .FileInput), ("Flex", .Flex),
     ("FloatingIndicator", .FloatingIndicator), ("Grid", .Grid), ("Group", .Group), ("Highlight", .Highlight), ("HoverCard", .HoverCard), ("Image", .Image),
-    ("Indicator", .Indicator), ("JsonInput", .JsonInput), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox),
+    ("Indicator", .Indicator), ("Input", .Input), ("JsonInput", .JsonInput), ("Kbd", .Kbd), ("Label", .Label), ("Lightbox", .Lightbox),
     ("List", .List), ("LoadingIndicator", .LoadingIndicator), ("LoadingOverlay", .LoadingOverlay), ("Mark", .Mark), ("MaskInput", .MaskInput),
     ("Menu", .Menu), ("Modal", .Modal), ("MultiSelect", .MultiSelect), ("NativeSelect", .NativeSelect), ("NavigationProgress", .NavigationProgress), ("NavLink", .NavLink),
     ("Notification", .Notification), ("NumberFormatter", .NumberFormatter), ("Overlay", .Overlay), ("Pagination", .Pagination), ("Paper", .Paper), ("Persona", .Persona), ("Pill", .Pill), ("PinInput", .PinInput),
@@ -60,11 +60,13 @@ pub enum Msg {
     Breadcrumbs { msg: playground.breadcrumbs_panel.Msg }
     Burger { msg: playground.burger_panel.Msg }
     Button { msg: playground.button_panel.Msg }
+    ButtonGroup { msg: playground.button_group_panel.Msg }
     Card { msg: playground.card_panel.Msg }
     Carousel { msg: playground.carousel_panel.Msg }
     Center { msg: playground.center_panel.Msg }
     Checkbox { msg: playground.checkbox_panel.Msg }
     Chip { msg: playground.chip_panel.Msg }
+    ChoiceGroup { msg: playground.choice_group_panel.Msg }
     CloseButton { msg: playground.close_button_panel.Msg }
     Code { msg: playground.code_panel.Msg }
     Collapse { msg: playground.collapse_panel.Msg }
@@ -91,6 +93,7 @@ pub enum Msg {
     HoverCard { msg: playground.hover_card_panel.Msg }
     Image { msg: playground.image_panel.Msg }
     Indicator { msg: playground.indicator_panel.Msg }
+    Input { msg: playground.input_panel.Msg }
     JsonInput { msg: playground.json_input_panel.Msg }
     Kbd { msg: playground.kbd_panel.Msg }
     Label { msg: playground.label_panel.Msg }
@@ -176,11 +179,13 @@ pub struct State {
     pub breadcrumbs: playground.breadcrumbs_panel.State = playground.breadcrumbs_panel.State {}
     pub burger: playground.burger_panel.State = playground.burger_panel.State {}
     pub button: playground.button_panel.State = playground.button_panel.State {}
+    pub button_group: playground.button_group_panel.State = playground.button_group_panel.State {}
     pub card: playground.card_panel.State = playground.card_panel.State {}
     pub carousel: playground.carousel_panel.State = playground.carousel_panel.State {}
     pub center: playground.center_panel.State = playground.center_panel.State {}
     pub checkbox: playground.checkbox_panel.State = playground.checkbox_panel.State {}
     pub chip: playground.chip_panel.State = playground.chip_panel.State {}
+    pub choice_group: playground.choice_group_panel.State = playground.choice_group_panel.State {}
     pub close_button: playground.close_button_panel.State = playground.close_button_panel.State {}
     pub code_sample: playground.code_panel.State = playground.code_panel.State {}
     pub collapse: playground.collapse_panel.State = playground.collapse_panel.State {}
@@ -207,6 +212,7 @@ pub struct State {
     pub hover_card: playground.hover_card_panel.State = playground.hover_card_panel.State {}
     pub image: playground.image_panel.State = playground.image_panel.State {}
     pub indicator: playground.indicator_panel.State = playground.indicator_panel.State {}
+    pub input: playground.input_panel.State = playground.input_panel.State {}
     pub json_input: playground.json_input_panel.State = playground.json_input_panel.State {}
     pub kbd: playground.kbd_panel.State = playground.kbd_panel.State {}
     pub label: playground.label_panel.State = playground.label_panel.State {}
@@ -335,11 +341,13 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .Breadcrumbs => show(s.breadcrumbs, mut v, t, part, { move msg => .Breadcrumbs { msg } })
         .Burger => show(s.burger, mut v, t, part, { move msg => .Burger { msg } })
         .Button => show(s.button, mut v, t, part, { move msg => .Button { msg } })
+        .ButtonGroup => show(s.button_group, mut v, t, part, { move msg => .ButtonGroup { msg } })
         .Card => show(s.card, mut v, t, part, { move msg => .Card { msg } })
         .Carousel => show(s.carousel, mut v, t, part, { move msg => .Carousel { msg } })
         .Center => show(s.center, mut v, t, part, { move msg => .Center { msg } })
         .Checkbox => show(s.checkbox, mut v, t, part, { move msg => .Checkbox { msg } })
         .Chip => show(s.chip, mut v, t, part, { move msg => .Chip { msg } })
+        .ChoiceGroup => show(s.choice_group, mut v, t, part, { move msg => .ChoiceGroup { msg } })
         .CloseButton => show(s.close_button, mut v, t, part, { move msg => .CloseButton { msg } })
         .Code => show(s.code_sample, mut v, t, part, { move msg => .Code { msg } })
         .Collapse => show(s.collapse, mut v, t, part, { move msg => .Collapse { msg } })
@@ -366,6 +374,7 @@ priv fn draw_page(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme, part: Pa
         .HoverCard => show(s.hover_card, mut v, t, part, { move msg => .HoverCard { msg } })
         .Image => show(s.image, mut v, t, part, { move msg => .Image { msg } })
         .Indicator => show(s.indicator, mut v, t, part, { move msg => .Indicator { msg } })
+        .Input => show(s.input, mut v, t, part, { move msg => .Input { msg } })
         .JsonInput => show(s.json_input, mut v, t, part, { move msg => .JsonInput { msg } })
         .Kbd => show(s.kbd, mut v, t, part, { move msg => .Kbd { msg } })
         .Label => show(s.label, mut v, t, part, { move msg => .Label { msg } })
@@ -447,11 +456,13 @@ pub fn State.code(s: State) -> str {
         .Breadcrumbs => s.breadcrumbs.code()
         .Burger => s.burger.code()
         .Button => s.button.code()
+        .ButtonGroup => s.button_group.code()
         .Card => s.card.code()
         .Carousel => s.carousel.code()
         .Center => s.center.code()
         .Checkbox => s.checkbox.code()
         .Chip => s.chip.code()
+        .ChoiceGroup => s.choice_group.code()
         .CloseButton => s.close_button.code()
         .Code => s.code_sample.code()
         .Collapse => s.collapse.code()
@@ -478,6 +489,7 @@ pub fn State.code(s: State) -> str {
         .HoverCard => s.hover_card.code()
         .Image => s.image.code()
         .Indicator => s.indicator.code()
+        .Input => s.input.code()
         .JsonInput => s.json_input.code()
         .Kbd => s.kbd.code()
         .Label => s.label.code()
@@ -567,11 +579,13 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .Breadcrumbs { msg } => raikou.playground.tell_panel(mut s.breadcrumbs, msg, mut cmds, { move msg => .Breadcrumbs { msg } })
         .Burger { msg } => raikou.playground.tell_panel(mut s.burger, msg, mut cmds, { move msg => .Burger { msg } })
         .Button { msg } => raikou.playground.tell_panel(mut s.button, msg, mut cmds, { move msg => .Button { msg } })
+        .ButtonGroup { msg } => raikou.playground.tell_panel(mut s.button_group, msg, mut cmds, { move msg => .ButtonGroup { msg } })
         .Card { msg } => raikou.playground.tell_panel(mut s.card, msg, mut cmds, { move msg => .Card { msg } })
         .Carousel { msg } => raikou.playground.tell_panel(mut s.carousel, msg, mut cmds, { move msg => .Carousel { msg } })
         .Center { msg } => raikou.playground.tell_panel(mut s.center, msg, mut cmds, { move msg => .Center { msg } })
         .Checkbox { msg } => raikou.playground.tell_panel(mut s.checkbox, msg, mut cmds, { move msg => .Checkbox { msg } })
         .Chip { msg } => raikou.playground.tell_panel(mut s.chip, msg, mut cmds, { move msg => .Chip { msg } })
+        .ChoiceGroup { msg } => raikou.playground.tell_panel(mut s.choice_group, msg, mut cmds, { move msg => .ChoiceGroup { msg } })
         .CloseButton { msg } => raikou.playground.tell_panel(mut s.close_button, msg, mut cmds, { move msg => .CloseButton { msg } })
         .Code { msg } => raikou.playground.tell_panel(mut s.code_sample, msg, mut cmds, { move msg => .Code { msg } })
         .Collapse { msg } => raikou.playground.tell_panel(mut s.collapse, msg, mut cmds, { move msg => .Collapse { msg } })
@@ -598,6 +612,7 @@ pub fn on(mut s: State, move event: Msg, mut cmds: ui.Cmds<Msg>) {
         .HoverCard { msg } => raikou.playground.tell_panel(mut s.hover_card, msg, mut cmds, { move msg => .HoverCard { msg } })
         .Image { msg } => raikou.playground.tell_panel(mut s.image, msg, mut cmds, { move msg => .Image { msg } })
         .Indicator { msg } => raikou.playground.tell_panel(mut s.indicator, msg, mut cmds, { move msg => .Indicator { msg } })
+        .Input { msg } => raikou.playground.tell_panel(mut s.input, msg, mut cmds, { move msg => .Input { msg } })
         .JsonInput { msg } => raikou.playground.tell_panel(mut s.json_input, msg, mut cmds, { move msg => .JsonInput { msg } })
         .Kbd { msg } => raikou.playground.tell_panel(mut s.kbd, msg, mut cmds, { move msg => .Kbd { msg } })
         .Label { msg } => raikou.playground.tell_panel(mut s.label, msg, mut cmds, { move msg => .Label { msg } })

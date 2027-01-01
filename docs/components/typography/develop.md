@@ -16,8 +16,9 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 - [Code](../code/develop.md): `code`
 - [Divider](../divider/develop.md): `divider`
 - [Image](../image/develop.md): `Image`
-- [Label](../label/develop.md): `label`
+- [Label](../label/develop.md): `label`, `label_runs`
 - [List](../list/develop.md): `List`
+- [text_lines](../_shared/text_lines.md): `TextRun`
 - [Title](../title/develop.md): `title`
 
 ## Used by

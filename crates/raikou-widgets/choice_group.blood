@@ -1,0 +1,141 @@
+/// ChoiceGroup: several Checkboxes or Switches under one label, where any number can be on.
+///
+/// Mantine has a Checkbox.Group and a Switch.Group. Make them with `checkbox_group` and `switch_group`.
+namespace raikou.widgets
+
+pub struct ChoiceGroup<M> {
+    pub options: Vec<str>
+    /// Indices of the options that are on.
+    pub picked: Vec<u64>
+    pub switches: bool = false
+    pub label: str = ""
+    pub description: str = ""
+    pub error: str = ""
+    pub required: bool = false
+    /// Text under each option, in order.
+    pub details: Vec<str> = []
+    /// Options that can't be changed.
+    pub off: Vec<u64> = []
+    /// The most that can be on. 0 is any number.
+    pub most: u64 = 0
+    pub variant: raikou.style.ChoiceVariant = .Filled
+    pub hue: raikou.style.Hue = .Primary
+    pub size: raikou.core.ControlSize = .Sm
+    pub gap: f32 = 10.0
+    pub horizontal: bool = false
+    pub disabled: bool = false
+    /// The message for each option, in order. Empty until `on_change`.
+    pub clicks: Vec<M>
+}
+
+pub fn checkbox_group<M>(options: [str], picked: [u64]) -> ChoiceGroup<M> {
+    let owned: Vec<str> = []
+    for i in 0..options.len() { owned.push(options[i].clone()) }
+    let on: Vec<u64> = []
+    for i in 0..picked.len() { on.push(picked[i]) }
+    ChoiceGroup { options: move owned, picked: move on, clicks: [] }
+}
+
+pub fn switch_group<M>(options: [str], picked: [u64]) -> ChoiceGroup<M> {
+    let b = checkbox_group<M>(options, picked)
+    ChoiceGroup { switches: true, ..b }
+}
+
+/// A heading above the options.
+pub fn ChoiceGroup.label<M>(move b: ChoiceGroup<M>, label: str) -> ChoiceGroup<M> { ChoiceGroup { label: label.clone(), ..b } }
+
+/// Text under the heading, for more detail.
+pub fn ChoiceGroup.description<M>(move b: ChoiceGroup<M>, words: str) -> ChoiceGroup<M> { ChoiceGroup { description: words.clone(), ..b } }
+
+/// An error message under the options.
+pub fn ChoiceGroup.error<M>(move b: ChoiceGroup<M>, words: str) -> ChoiceGroup<M> { ChoiceGroup { error: words.clone(), ..b } }
+
+/// Adds a star to the heading. Checking that something is on is up to the app.
+pub fn ChoiceGroup.required<M>(move b: ChoiceGroup<M>) -> ChoiceGroup<M> { ChoiceGroup { required: true, ..b } }
+
+/// Text under each option, in order.
+pub fn ChoiceGroup.details<M>(move b: ChoiceGroup<M>, words: [str]) -> ChoiceGroup<M> {
+    for i in 0..words.len() { b.details.push(words[i].clone()) }
+    b
+}
+
+/// The option at this index can't be changed. Call it once for each.
+pub fn ChoiceGroup.disable<M>(move b: ChoiceGroup<M>, index: u64) -> ChoiceGroup<M> {
+    b.off.push(index)
+    b
+}
+
+/// Once this many are on, the others can't be turned on.
+pub fn ChoiceGroup.most<M>(move b: ChoiceGroup<M>, count: u64) -> ChoiceGroup<M> { ChoiceGroup { most: count, ..b } }
+
+/// Only Checkboxes have variants.
+pub fn ChoiceGroup.variant<M>(move b: ChoiceGroup<M>, variant: raikou.style.ChoiceVariant) -> ChoiceGroup<M> { ChoiceGroup { variant, ..b } }
+
+pub fn ChoiceGroup.color<M>(move b: ChoiceGroup<M>, hue: raikou.style.Hue) -> ChoiceGroup<M> { ChoiceGroup { hue, ..b } }
+
+pub fn ChoiceGroup.size<M>(move b: ChoiceGroup<M>, size: raikou.core.ControlSize) -> ChoiceGroup<M> { ChoiceGroup { size, ..b } }
+
+/// Space between options. Starts at `Xs`.
+pub fn ChoiceGroup.gap<M>(move b: ChoiceGroup<M>, size: raikou.core.ControlSize) -> ChoiceGroup<M> { ChoiceGroup { gap: size.spacing(), ..b } }
+
+pub fn ChoiceGroup.horizontal<M>(move b: ChoiceGroup<M>) -> ChoiceGroup<M> { ChoiceGroup { horizontal: true, ..b } }
+
+pub fn ChoiceGroup.disabled<M>(move b: ChoiceGroup<M>, disabled: bool) -> ChoiceGroup<M> { ChoiceGroup { disabled, ..b } }
+
+/// `message` is given the index of the clicked option. Pass it to `toggle_option`.
+pub fn ChoiceGroup.on_change<M>(move b: ChoiceGroup<M>, message: |u64| -> M) -> ChoiceGroup<M> {
+    let clicks: Vec<M> = []
+    for i in 0..b.options.len() { clicks.push(message(i)) }
+    ChoiceGroup { clicks: move clicks, ..b }
+}
+
+pub fn ChoiceGroup.build<M: std.Clone + std.Storable>(move b: ChoiceGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let root = v.open_col(key, ui.Box { w: .Hug, gap: raikou.core.ControlSize.Xs.spacing() })
+    let words = GroupWords { label: b.label.clone(), description: b.description.clone(), error: b.error.clone(), required: b.required, size: b.size }
+    words.draw_head(mut v, t)
+    let layout = ui.Box { w: .Hug, gap: b.gap }
+    let list = if b.horizontal { v.open_row("options", layout) } else { v.open_col("options", layout) }
+    let full = b.most > 0 && b.picked.len() >= b.most
+    for i in 0..b.options.len() {
+        let on = b.picked.contains(i)
+        let label = b.options[i].clone()
+        let description = if i < b.details.len() { b.details[i].clone() } else { "" }
+        let disabled = b.disabled || b.off.contains(i) || (full && !on)
+        let click = b.clicks.get_cloned(i)
+        if b.switches { Switch<M> { label: move label, checked: on, description: move description, hue: b.hue, size: b.size, disabled, click: move click }.build(mut v, "$i", t) }
+        else { Checkbox<M> { label: move label, checked: on, description: move description, variant: b.variant, hue: b.hue, size: b.size, disabled, click: move click }.build(mut v, "$i", t) }
+    }
+    v.end(move list)
+    words.draw_error(mut v, t)
+    v.end(move root)
+}
+
+/// The text around a group of options. RadioGroup has the same.
+struct GroupWords {
+    label: str
+    description: str
+    error: str
+    required: bool
+    size: raikou.core.ControlSize
+}
+
+fn GroupWords.draw_head<M>(b: GroupWords, mut v: ui.View<M>, t: raikou.style.Theme) {
+    if b.label.is_empty() && b.description.is_empty() { return }
+    let look = raikou.style.field_recipe(t, .Default, b.size, .None, raikou.style.FieldState {})
+    let head = v.open_col("about", ui.Box { w: .Hug })
+    if !b.label.is_empty() {
+        let line = v.open_row("line", ui.Box { w: .Hug, gap: 4.0 })
+        v.text("label", b.label, v.style(raikou.style.radio_group_recipe(t, b.size)))
+        if b.required {
+            v.text("star", "*", v.style(look.required))
+            v.describe_label("required")
+        }
+        v.end(move line)
+    }
+    field_note(mut v, "description", b.description, look.description)
+    v.end(move head)
+}
+
+fn GroupWords.draw_error<M>(b: GroupWords, mut v: ui.View<M>, t: raikou.style.Theme) {
+    field_note(mut v, "error", b.error, raikou.style.field_recipe(t, .Default, b.size, .None, raikou.style.FieldState {}).error)
+}

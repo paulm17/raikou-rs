@@ -2,7 +2,7 @@
 
 Titles that switch between panels. The app draws the open panel itself.
 
-**Source:** `crates/raikou-widgets/tabs.blood` · **Knitted:** uses 2 other widget files, used by 1
+**Source:** `crates/raikou-widgets/tabs.blood` · **Knitted:** uses 2 other widget files, used by 3
 
 ## Example
 

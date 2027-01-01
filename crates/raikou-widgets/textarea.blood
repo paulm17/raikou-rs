@@ -164,7 +164,7 @@ pub fn Textarea.build<M: std.Storable>(move b: Textarea<M>, mut v: ui.View<M>, k
     if frame.disabled { v.describe(ui.DISABLED, "") }
     // While text is being composed, macOS keeps Enter for itself, so this can't send half a word.
     else if move enter is .Some(msg) { v.on_key(.Enter, ui.Mods {}, move msg) }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }
 
 /// The frame around the box.

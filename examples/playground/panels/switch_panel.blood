@@ -13,6 +13,7 @@ pub struct State {
     pub radius: raikou.core.ControlSize = .Xl
     pub disabled: bool = false
     pub checked: bool = true
+    pub pictures: bool = false
 }
 
 @derive(Eq)
@@ -27,6 +28,7 @@ pub enum Msg {
     Size { value: raikou.core.ControlSize }
     Radius { value: raikou.core.ControlSize }
     Disabled { on: bool }
+    Pictures { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -35,6 +37,7 @@ impl raikou.playground.Panel<Msg> for State {
             .color(s.hue).thumb_dot(s.thumb_dot).description(s.description).error(s.error).size(s.size)
             .radius(s.radius).disabled(s.disabled)
         if s.label_left { b = b.label_left() }
+        if s.pictures { b = b.thumb_icons("moon.fill", "sun.max.fill") }
         b.on_change { checked => .Toggled { checked } }
             .build(mut v, "switch", t)
     }
@@ -49,6 +52,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.switch<Msg>("Icons in the thumb", s.pictures).on_change { on => .Pictures { value: on } }.build(mut v, "pictures", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -68,6 +72,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Size { value } => s.size = value
             .Radius { value } => s.radius = value
             .Disabled { on } => s.disabled = on
+            .Pictures { value } => s.pictures = value
         }
     }
 
@@ -81,11 +86,12 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .variant(s.radius != .Xl, "radius", raikou.playground.size_name(s.radius))
             .option(s.disabled, "disabled", "true")
+            .option(s.pictures, "thumb_icons", "\"moon.fill\", \"sun.max.fill\"")
             .line(".on_change { checked => .Toggled { checked } }")
             .line(".build(mut v, \"switch\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { hue: .Teal, thumb_dot: false, label_left: true, label: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Sm, disabled: true } }
+    fn changed(_s: State) -> State { State { hue: .Teal, thumb_dot: false, label_left: true, label: "Something else", description: "Something else", error: "Something else", size: .Lg, radius: .Sm, disabled: true, pictures: true } }
 }

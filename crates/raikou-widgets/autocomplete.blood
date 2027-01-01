@@ -112,7 +112,7 @@ pub fn Autocomplete.build<M: std.Clone + OverlayMsg + std.Storable>(
         }
         suggestion_keys(o, layer, mut v)
     }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }
 
 /// The field keeps the keyboard, so the keys that move through the list belong to it.

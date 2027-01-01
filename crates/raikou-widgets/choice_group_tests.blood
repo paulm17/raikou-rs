@@ -1,0 +1,246 @@
+/// Tests for groups and cards of choices, options that are switched off, joined buttons, and the
+/// frame around fields.
+namespace raikou.widgets.choice_group_tests
+
+@derive(Eq)
+priv enum Msg {
+    Way { option: u64 }
+    Radio { option: u64 }
+    Digest { option: u64, id: ui.Id }
+    View { option: u64, id: ui.Id }
+    Card
+    Other
+    Press { which: u64 }
+    Text { text: str }
+}
+
+priv struct App {
+    ways: Vec<u64> = [0]
+    radios: Vec<u64> = []
+    digest: Option<u64> = .None
+    view: u64 = 0
+    card: bool = false
+    pressed: Vec<u64> = []
+    text: str = ""
+    count: u64 = 0
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 4.0 }) { mut v =>
+            raikou.widgets.checkbox_group<Msg>(["A", "B", "C"], s.ways).label("Ways").error("Not enough").required().most(2)
+                .on_change { option => .Way { option } }.build(mut v, "ways", t)
+            raikou.widgets.switch_group<Msg>(["Wi-Fi", "Hotspot"], s.radios).disable(1).on_change { option => .Radio { option } }.build(mut v, "radios", t)
+            raikou.widgets.radio_group<Msg>(["Daily", "Weekly", "Never"], s.digest).disable(1)
+                .on_change { option => .Digest { option, id: ui.Id.none() } }.build_arrows(mut v, "digest", t) { option, id => .Digest { option, id } }
+            raikou.widgets.segmented_control("View", ["Day", "Week", "Month"], s.view).disable(1).icons(["sun.max", "calendar"]).icons_only()
+                .build(mut v, "view", t) { option, id => .View { option, id } }
+            raikou.widgets.checkbox<Msg>("Backups", s.card).description("Every night").on_change { _on => .Card }.build_card(mut v, "card", t) { mut v => raikou.widgets.label("More").build(mut v, "more", t) }
+            raikou.widgets.radio<Msg>("Off", true).disabled(true).on_select(.Other).build_card(mut v, "off card", t) { mut _v => }
+            raikou.widgets.checkbox<Msg>("", true).build_indicator(mut v, "mark", t)
+            for vertical in [false, true] {
+                raikou.widgets.button_group<Msg>([
+                    raikou.widgets.button<Msg>("One").variant(.Default).on_click(.Press { which: 0 }), raikou.widgets.button<Msg>("Number two").variant(.Default).on_click(.Press { which: 1 }), raikou.widgets.button<Msg>("3").on_click(.Press { which: 2 }),
+                ]).text_before(1, "and").text_before(9, "end").vertical(vertical).build(mut v, if vertical { "column" } else { "bar" }, t)
+            }
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        s.count += 1
+        match msg {
+            .Way { option } => raikou.widgets.toggle_option(mut s.ways, option)
+            .Radio { option } => raikou.widgets.toggle_option(mut s.radios, option)
+            .Digest { option, id } => {
+                s.digest = .Some(option)
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .View { option, id } => {
+                s.view = option
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Card => s.card = !s.card
+            .Press { which } => s.pressed.push(which)
+            .Text { text } => s.text = text.clone()
+            .Other => {}
+        }
+    }
+}
+
+/// A form, apart from the rest because it needs the room.
+priv struct Form { off: bool = false, text: str = "", age: str = "12", sent: u64 = 0 }
+
+impl ui.App<Msg> for Form {
+    fn draw(s: Form, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { w: .Fixed(300.0) }) { mut v =>
+            raikou.widgets.fieldset("Address").disabled(s.off).build(mut v, "set", t) { mut v =>
+                raikou.widgets.text_input<Msg>("Street", s.text).build(mut v, "street", t) { move text => .Text { text } }
+                raikou.widgets.button<Msg>("Save").on_click(.Card).build(mut v, "save", t)
+            }
+            raikou.widgets.input("Own").placeholder("Type here").success("Good").error("Bad").build(mut v, "own", t, s.text.is_empty()) { mut v, move name, spec =>
+                v.field("input", name, s.text, spec) { move text => .Text { text } }
+            }
+            raikou.widgets.input("Good").success("It is free").build_wrapper(mut v, "good", t) { mut _v => }
+            raikou.widgets.text_input<Msg>("Code", s.text).build_sides(mut v, "code", t, 0.0, 80.0, { move text => .Text { text } }) { mut v, _side => raikou.widgets.button<Msg>("Send").size(.Xs).on_click(.Card).build(mut v, "send", t) }
+            raikou.widgets.step_input<Msg>("Age", s.age).suffix("years").hide_arrows().build(mut v, "age", t) { move text => .Text { text } }
+        }
+    }
+    fn on(mut s: Form, msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match msg {
+            .Text { text } => s.text = text.clone()
+            .Card => s.sent += 1
+            _ => {}
+        }
+    }
+}
+
+priv fn id(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split("/") { id = id.child(key) }
+    id
+}
+
+priv fn step<A: ui.App<Msg>>(mut w: ui.Scene<Msg>, app: A) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened<A: ui.App<Msg>>(app: A) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(512, 600.0, 1400.0)
+    w.prefer(.Instant)
+    for _ in 0..2 { step(mut w, app) }
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, path: str) -> ui.Rect {
+    let .Some(r) = w.rect_of(id(path)) else { assert false; return ui.Rect.zero() }
+    r
+}
+
+priv fn click<A: ui.App<Msg>>(mut w: ui.Scene<Msg>, mut app: A, path: str) {
+    let r = rect(w, path)
+    let (x, y) = (r.x + r.w / 2.0, r.y + r.h / 2.0)
+    w.input(mut app, .Move { x, y })
+    w.input(mut app, .Down { x, y })
+    w.input(mut app, .Up { x, y })
+    step(mut w, app)
+}
+
+priv fn press(mut w: ui.Scene<Msg>, mut app: App, key: ui.KeyIn) {
+    w.input(mut app, .Key { key })
+    step(mut w, app)
+}
+
+test "a group of checkboxes turns options on and off, up to the most allowed" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "ways/options/2/control/action")
+    assert app.ways == [0, 2]
+    click(mut w, mut app, "ways/options/1/control/action")
+    assert app.ways == [0, 2]
+    assert w.a11y.speak(id("ways/options/1/control/action")).contains("dimmed")
+    click(mut w, mut app, "ways/options/0/control/action")
+    click(mut w, mut app, "ways/options/1/control/action")
+    assert app.ways == [2, 1]
+    assert w.a11y.speak(id("ways/error")).contains("Not enough")
+}
+
+test "a group of switches skips the one that is off" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "radios/options/0/control/action")
+    click(mut w, mut app, "radios/options/1/control/action")
+    assert app.radios == [0]
+}
+
+test "arrow keys choose the next radio that isn't off, go round, and take the keyboard along" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "digest/options/0/control/action")
+    press(mut w, mut app, .Down)
+    assert app.digest == .Some(2)
+    assert w.focused() == id("digest/options/2/control/action")
+    press(mut w, mut app, .Right)
+    assert app.digest == .Some(0)
+    press(mut w, mut app, .Up)
+    assert app.digest == .Some(2)
+    press(mut w, mut app, .Left)
+    assert app.digest == .Some(0)
+    assert w.focused() == id("digest/options/0/control/action")
+}
+
+test "a segment that is off can't be clicked, and arrow keys pass it" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "view/options/1")
+    assert app.view == 0
+    click(mut w, mut app, "view/options/0")
+    press(mut w, mut app, .Right)
+    assert app.view == 2
+    assert w.focused() == id("view/options/2")
+    // Only icons are drawn, but the option is still said.
+    assert w.a11y.speak(id("view/options/2")).contains("Month")
+}
+
+test "a card is clicked anywhere, and says its label and state" {
+    let app = App {}
+    let w = opened(app)
+    click(mut w, mut app, "card")
+    assert app.card
+    assert w.a11y.speak(id("card/action")) == "Backups, switch, checked"
+    let count = app.count
+    click(mut w, mut app, "off card")
+    click(mut w, mut app, "mark")
+    assert app.count == count
+}
+
+test "joined buttons share an edge, and texts go where they are told" {
+    let app = App {}
+    let w = opened(app)
+    let (one, and, two, three, end) = (rect(w, "bar/slot0/0"), rect(w, "bar/text0"), rect(w, "bar/slot1/1"), rect(w, "bar/slot2/2"), rect(w, "bar/text1"))
+    assert (and.x - (one.x + one.w - 1.0)).abs() < 0.1 && (two.x - (and.x + and.w - 1.0)).abs() < 0.1
+    // The third has no outline to share.
+    assert (three.x - (two.x + two.w)).abs() < 0.1 && end.x >= three.x + three.w - 0.1
+    let (top, next, last) = (rect(w, "column/slot0/0"), rect(w, "column/slot1/1"), rect(w, "column/slot2/2"))
+    assert top.w == next.w && next.w == last.w && top.h == 36.0
+    assert (next.y - (top.y + 70.0)).abs() < 0.1
+    for path in ["bar/slot0/0", "bar/slot1/1", "column/slot2/2"] { click(mut w, mut app, path) }
+    assert app.pressed == [0, 1, 2]
+}
+
+test "a disabled fieldset switches off everything inside it" {
+    let app = Form {}
+    let w = opened(app)
+    click(mut w, mut app, "set/below/frame/fields/save")
+    assert app.sent == 1
+    app.off = true
+    step(mut w, app)
+    click(mut w, mut app, "set/below/frame/fields/save")
+    assert app.sent == 1
+    w.input(mut app, .Key { key: .Tab })
+    step(mut w, app)
+    assert w.focused() == id("own/control/input")
+}
+
+test "an app's own field types in the shared frame, and an error hides the good news" {
+    let app = Form {}
+    let w = opened(app)
+    assert w.rect_of(id("own/control/hint")).is_some()
+    click(mut w, mut app, "own/control/input")
+    w.input(mut app, .Commit { text: "hi" })
+    step(mut w, app)
+    assert app.text == "hi"
+    assert w.rect_of(id("own/control/hint")).is_none()
+    assert w.rect_of(id("own/error")).is_some() && w.rect_of(id("own/success")).is_none()
+    assert w.rect_of(id("good/success")).is_some()
+}
+
+test "a field's side can hold a button, and a number can have a unit without arrows" {
+    let app = Form {}
+    let w = opened(app)
+    click(mut w, mut app, "code/control/right side/place/send")
+    assert app.sent == 1
+    assert w.rect_of(id("age/control/suffix/text")).is_some() && w.rect_of(id("age/control/steps")).is_none()
+}

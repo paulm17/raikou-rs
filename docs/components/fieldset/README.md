@@ -28,6 +28,7 @@ raikou.widgets.fieldset("Address")
 | `variant` | `variant: FieldsetVariant` | `.Default` | `.Unstyled` has no frame, only the name above the fields. |
 | `radius` | `size: ControlSize` | the theme's radius | Rounding of the corners. |
 | `gap` | `size: ControlSize` | none | Space between the fields. |
+| `disabled` | `disabled: bool` | off | Fades everything inside, and nothing in it can be clicked, typed in or reached with Tab. |
 
 ## Drawing it
 

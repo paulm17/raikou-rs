@@ -1,11 +1,15 @@
 namespace playground.loading_overlay_panel
 
+const KINDS: [(str, raikou.widgets.LoadingKind); 3] = [("Oval", .Oval), ("Bars", .Bars), ("Dots", .Dots)]
+
 @derive(Copy)
 pub struct State {
     pub busy: bool = true
     pub size: raikou.core.ControlSize = .Md
     pub hue: raikou.style.Hue = .Blue
     pub radius: raikou.core.ControlSize = .Md
+    pub kind: raikou.widgets.LoadingKind = .Oval
+    pub faint: bool = false
 }
 
 @derive(Copy, Eq)
@@ -14,17 +18,21 @@ pub enum Msg {
     Size { value: raikou.core.ControlSize }
     Hue { value: raikou.style.Hue }
     Radius { value: raikou.core.ControlSize }
+    Kind { value: raikou.widgets.LoadingKind, id: ui.Id }
+    Faint { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        raikou.widgets.loading_overlay(s.busy)
+        let b = raikou.widgets.loading_overlay(s.busy)
             .size(s.size).color(s.hue).radius(s.radius)
-            .build(mut v, "overlay", t) { mut v =>
-                raikou.widgets.paper().border().pad(.Xl).build(mut v, "paper", t) { mut v =>
-                    raikou.widgets.button<Msg>("Can't be clicked while busy").build(mut v, "button", t)
-                }
+        b = b.kind(s.kind)
+        if s.faint { b = b.dim(0.4) }
+        b.build(mut v, "overlay", t) { mut v =>
+            raikou.widgets.paper().border().pad(.Xl).build(mut v, "paper", t) { mut v =>
+                raikou.widgets.button<Msg>("Can't be clicked while busy").build(mut v, "button", t)
             }
+        }
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
@@ -32,16 +40,23 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.playground.choice_control(mut v, "kind", t, "Kind", KINDS, s.kind) { value, id => Msg.Kind { value, id } }
+        raikou.widgets.switch<Msg>("Dims less", s.faint).on_change { on => .Faint { value: on } }.build(mut v, "faint", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
 
-    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         match move msg {
             .Busy { on } => s.busy = on
             .Size { value } => s.size = value
             .Hue { value } => s.hue = value
             .Radius { value } => s.radius = value
+            .Kind { value, id } => {
+                s.kind = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Faint { value } => s.faint = value
         }
     }
 
@@ -50,6 +65,8 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
             .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
             .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .variant(true, "kind", raikou.playground.name_of(KINDS, s.kind))
+            .option(s.faint, "dim", "0.4")
             .line(".build(mut v, \"overlay\", t) { mut v =>")
             .line("    raikou.widgets.paper().border().pad(.Xl).build(mut v, \"paper\", t) { mut v =>")
             .line("        raikou.widgets.button<Msg>(\"Can't be clicked while busy\").build(mut v, \"button\", t)")
@@ -59,5 +76,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { busy: false, size: .Xl, hue: .Red, radius: .Xl } }
+    fn changed(_s: State) -> State { State { busy: false, size: .Xl, hue: .Red, radius: .Xl, kind: .Dots, faint: true } }
 }

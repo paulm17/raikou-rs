@@ -29,6 +29,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - `into_frame` turns a TextInput into the shared [field_frame](../_shared/field_frame.md). Autocomplete, DateInput, JsonInput and MaskInput wrap a TextInput and rely on it, so a new option usually needs passing through in all four.
 - Tidying or refusing text means sending the old text back. `ui` edits, the app keeps.
+- A button put in with `build_sides` is its own stop for the Tab key.
 
 ## Inside the file
 

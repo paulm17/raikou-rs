@@ -18,6 +18,8 @@ pub struct Button<M> {
     pub is_default: bool = false
     pub is_cancel: bool = false
     pub click: Option<M> = .None
+    /// Set by ButtonGroup, which rounds only its ends.
+    corners: Option<ui.CornerRadii> = .None
 }
 
 pub fn button<M>(label: str) -> Button<M> { Button { label: label.clone() } }
@@ -92,9 +94,11 @@ pub fn Button.build_content<M: std.Clone + std.Storable>(
     close_frame(move b, mut v, move open, t, look)
 }
 
-priv fn Button.look<M>(b: Button<M>, t: raikou.style.Theme) -> raikou.style.ButtonLook {
+fn Button.look<M>(b: Button<M>, t: raikou.style.Theme) -> raikou.style.ButtonLook {
     let state: raikou.style.ButtonState = if b.loading { .Loading } else if b.disabled { .Disabled } else { .Ready }
-    raikou.style.button_recipe(t, b.variant, b.hue, b.size, b.radius, state)
+    let look = raikou.style.button_recipe(t, b.variant, b.hue, b.size, b.radius, state)
+    if b.corners.is_some() { look.frame.radii = b.corners }
+    look
 }
 
 /// The containers `close_frame` must close.

@@ -6,6 +6,7 @@ namespace raikou.widgets
 pub enum TextPart {
     Heading { level: raikou.core.Heading, text: str }
     Paragraph { text: str }
+    Mixed { runs: Vec<TextRun>, width: f32 }
     Quote { text: str, cite: str }
     Bullets { list: List }
     Code { text: str }
@@ -16,6 +17,9 @@ pub enum TextPart {
 pub fn heading_part(level: raikou.core.Heading, text: str) -> TextPart { .Heading { level, text: text.clone() } }
 
 pub fn paragraph_part(text: str) -> TextPart { .Paragraph { text: text.clone() } }
+
+/// A paragraph with bold words, code or colours in it. It wraps at `width` points.
+pub fn mixed_part(move runs: Vec<TextRun>, width: f32) -> TextPart { .Mixed { runs: move runs, width } }
 
 /// Leave `cite` empty for a quote without a source.
 pub fn quote_part(text: str, cite: str = "") -> TextPart { .Quote { text: text.clone(), cite: cite.clone() } }
@@ -48,6 +52,11 @@ pub fn Typography.build<M>(move b: Typography, mut v: ui.View<M>, key: str, t: r
         match b.parts[i] {
             .Heading { level, text } => title(text).level(level).build(mut v, "$i", t)
             .Paragraph { text } => label(text).size(b.size).build(mut v, "$i", t)
+            .Mixed { runs, width } => {
+                let own: Vec<TextRun> = []
+                for n in 0..runs.len() { own.push(runs[n].clone()) }
+                label_runs(move own).size(b.size).width(width).build(mut v, "$i", t)
+            }
             .Quote { text, cite } => blockquote(text).cite(cite).build(mut v, "$i", t)
             .Bullets { list } => list.clone().size(b.size).build(mut v, "$i", t)
             .Code { text } => code(text).block().build(mut v, "$i", t)
@@ -71,6 +80,7 @@ fn space_before(part: TextPart) -> f32 {
 fn space_after(part: TextPart) -> f32 {
     match part {
         .Heading { .. } => raikou.core.ControlSize.Xs.spacing()
+        .Mixed { .. } => raikou.core.ControlSize.Lg.spacing()
         .Paragraph { .. } => raikou.core.ControlSize.Lg.spacing()
         .Image { .. } => raikou.core.ControlSize.Xs.spacing()
         _ => raikou.core.ControlSize.Md.spacing()

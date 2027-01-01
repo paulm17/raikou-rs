@@ -5,6 +5,7 @@ namespace raikou.style
 pub struct SegmentState {
     pub active: bool = false
     pub disabled: bool = false
+    pub hovered: bool = false
 }
 
 @derive(Eq)
@@ -38,7 +39,7 @@ pub fn segmented_control_recipe(t: Theme, hue: Option<Hue>, radius: Option<raiko
 
 pub fn segment_label_recipe(t: Theme, hue: Option<Hue>, size: raikou.core.ControlSize, state: SegmentState) -> ui.Style {
     let resting = match t.scheme { .Light => Palette.gray().shade(7), .Dark => Palette.dark().shade(1) }
-    let color = if state.disabled { t.disabled_text } else if !state.active { resting } else {
+    let color = if state.disabled { t.disabled_text } else if !state.active { if state.hovered { t.text_bright } else { resting } } else {
         match hue { .Some(h) => t.tones(h).on_filled, .None => t.text_bright }
     }
     text_style(color, size.font_size(), 1.55, ui.FACE_MEDIUM)

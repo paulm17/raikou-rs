@@ -31,6 +31,7 @@ None.
 
 - Don't give it `v.describe` text: that would replace the name its text gives it.
 - The arrow is Accordion's `turned_chevron`, and links inside appear with Collapse's fade.
+- `build_with` and `build_side` share `open_link` and `close_link`, because Blood rejects passing one block through another.
 
 ## After a change
 

@@ -25,6 +25,7 @@ None.
 ## Watch out for
 
 - A line in the frame's own colour hides the edge behind the name, so it also works on a card.
+- `disabled` marks the box around the fields, which `ui` applies to everything in it. LoadingOverlay does the same.
 
 ## After a change
 

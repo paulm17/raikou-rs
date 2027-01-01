@@ -2,7 +2,7 @@
 
 A small label for a status or a count. It isn't clickable.
 
-**Source:** `crates/raikou-widgets/badge.blood` · **Knitted:** uses 1 other widget file, used by 1
+**Source:** `crates/raikou-widgets/badge.blood` · **Knitted:** uses 1 other widget file, used by 2
 
 ## Example
 

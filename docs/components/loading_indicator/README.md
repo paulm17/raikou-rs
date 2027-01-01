@@ -2,7 +2,7 @@
 
 A spinning arc for work of unknown length.
 
-**Source:** `crates/raikou-widgets/loading_indicator.blood` · **Standalone:** uses no other widget files, used by 5
+**Source:** `crates/raikou-widgets/loading_indicator.blood` · **Standalone:** uses no other widget files, used by 6
 
 ## Example
 

@@ -13,6 +13,7 @@ pub struct Persona {
     pub out_of_office: bool = false
     pub presence_label: str = ""
     pub presence_only: bool = false
+    pub presence_loading: bool = false
     pub size: raikou.core.ControlSize = .Md
     pub place: PersonaText = .After
     pub centered: bool = false
@@ -22,9 +23,9 @@ pub fn persona(name: str) -> Persona { Persona { name: name.clone() } }
 
 /// A quieter line under the name, such as a job or a place. Call it again for more, up to three.
 pub fn Persona.line(move b: Persona, words: str) -> Persona {
-    let Persona { name, lines, avatar, presence, out_of_office, presence_label, presence_only, size, place, centered } = move b
+    let Persona { name, lines, avatar, presence, out_of_office, presence_label, presence_only, presence_loading, size, place, centered } = move b
     lines.push(words.clone())
-    Persona { name, lines, avatar, presence, out_of_office, presence_label, presence_only, size, place, centered }
+    Persona { name, lines, avatar, presence, out_of_office, presence_label, presence_only, presence_loading, size, place, centered }
 }
 
 /// Another avatar than the one made from the name, such as one with a picture. It gets the persona's size.
@@ -38,6 +39,10 @@ pub fn Persona.out_of_office(move b: Persona) -> Persona { Persona { out_of_offi
 
 /// What a screen reader says for the dot, in another language for example.
 pub fn Persona.presence_label(move b: Persona, words: str) -> Persona { Persona { presence_label: words.clone(), ..b } }
+
+/// A halo around the dot that comes and goes, while the state is being fetched. The window redraws
+/// all the time while it is there.
+pub fn Persona.presence_loading(move b: Persona, loading: bool) -> Persona { Persona { presence_loading: loading, ..b } }
 
 /// Draws the dot instead of the avatar.
 pub fn Persona.presence_only(move b: Persona) -> Persona { Persona { presence_only: true, ..b } }
@@ -85,6 +90,7 @@ fn Persona.draw_face<M>(b: Persona, mut v: ui.View<M>, t: raikou.style.Theme) {
         // Level with the first line of text.
         let line = b.size.font_size() * 1.35
         v.row("presence", ui.Box { w: .Fixed(dot), h: .Fixed(line), align: .Center }) { mut v =>
+            if b.presence_loading { draw_presence_halo(mut v, t, look.ink, dot, ui.canvas.Pt.new(dot / 2.0, 0.5)) }
             v.canvas_static("dot", ui.Size { w: dot, h: dot }) { mut c => draw_presence(mut c, ui.canvas.Pt.new(dot / 2.0, dot / 2.0), dot, look, t.bg, false) }
             v.describe_image(spoken)
         }
@@ -103,10 +109,21 @@ fn Persona.draw_face<M>(b: Persona, mut v: ui.View<M>, t: raikou.style.Theme) {
         // On the edge of a round picture, and on the corner of a square one.
         let inset = if round { side * 0.146 } else { 0.0 }
         let at = ui.canvas.Pt.new(side - inset, side - inset)
+        if b.presence_loading { draw_presence_halo(mut v, t, look.ink, dot, at) }
         v.canvas_static("presence", ui.Size { w: side, h: side }) { mut c => draw_presence(mut c, at, dot, look, t.bg, true) }
         v.describe_image(spoken)
     }
     v.end(move face)
+}
+
+/// Takes no room. `at` is from the top left of a box of one point.
+priv fn draw_presence_halo<M>(mut v: ui.View<M>, t: raikou.style.Theme, ink: ui.Color, size: f32, at: ui.canvas.Pt) {
+    let halo = raikou.style.halo_stroke(t, ink, size)
+    v.canvas("halo", ui.Size { w: 1.0, h: 1.0 }) { mut c, _t =>
+        c.line(ui.canvas.Pt.new(at.x - 0.05, at.y), ui.canvas.Pt.new(at.x + 0.05, at.y), halo)
+    }
+    v.decorative()
+    v.margin_x(0.0, -1.0)
 }
 
 /// Draws the dot around `at`. `ring` adds an edge in the page's colour.

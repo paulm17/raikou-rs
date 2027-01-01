@@ -15,6 +15,8 @@ pub struct Notification<M> {
     pub border: bool = false
     pub width: raikou.core.Length = .Fill
     pub close: Option<M> = .None
+    /// An SF Symbol for the button that closes it.
+    pub close_symbol: str = "xmark"
 }
 
 pub fn notification<M>(message: str) -> Notification<M> { Notification { message: message.clone() } }
@@ -39,8 +41,11 @@ pub fn Notification.width<M>(move b: Notification<M>, width: raikou.core.Length)
 /// Adds a cross, which sends `msg`.
 pub fn Notification.on_close<M>(move b: Notification<M>, move msg: M) -> Notification<M> { Notification { close: .Some(move msg), ..b } }
 
+/// An SF Symbol in place of the cross.
+pub fn Notification.close_icon<M>(move b: Notification<M>, symbol: str) -> Notification<M> { Notification { close_symbol: symbol.clone(), ..b } }
+
 pub fn Notification.build<M>(move b: Notification<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let Notification { message, title, symbol, loading, hue, radius, border, width, close } = move b
+    let Notification { message, title, symbol, loading, hue, radius, border, width, close, close_symbol } = move b
     let look = raikou.style.notification_recipe(t, hue, radius, !title.is_empty())
     let frame = v.style(ui.Style { border_w: if border { 1.0 } else { 0.0 }, ..look.frame })
     let root = v.open_stack(key, ui.Box { w: width.to_sizing(), h: .Hug, style: frame })
@@ -75,7 +80,7 @@ pub fn Notification.build<M>(move b: Notification<M>, mut v: ui.View<M>, key: st
     }
     v.end(move words)
     if move close is .Some(msg) {
-        close_button<M>().label(if title.is_empty() { "Close" } else { "Close $title" }).on_click(move msg).build(mut v, "close", t)
+        close_button<M>().icon(close_symbol).label(if title.is_empty() { "Close" } else { "Close $title" }).on_click(move msg).build(mut v, "close", t)
     }
     v.end(move row)
     v.end(move root)

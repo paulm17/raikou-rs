@@ -1,0 +1,88 @@
+/// Input: the label, border, icons and notes of a text field, around a control of your own.
+///
+/// Every text field here is made with the same frame. Use `build` for something typed in, such as
+/// `v.field`, and `build_wrapper` for anything else that needs a label and an error.
+namespace raikou.widgets
+
+pub struct Input {
+    pub label: str
+    pub hide_label: bool = false
+    pub description: str = ""
+    pub error: str = ""
+    pub success: str = ""
+    pub placeholder: str = ""
+    pub required: bool = false
+    pub disabled: bool = false
+    pub loading: bool = false
+    pub left_icon: str = ""
+    pub right_icon: str = ""
+    pub variant: raikou.style.FieldVariant = .Default
+    pub size: raikou.core.ControlSize = .Sm
+    /// `.None` uses the theme's radius.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub width: raikou.core.Length = .Fill
+}
+
+pub fn input(label: str) -> Input { Input { label: label.clone() } }
+
+/// Hides the label but keeps it for screen readers.
+pub fn Input.hide_label(move b: Input) -> Input { Input { hide_label: true, ..b } }
+
+/// Text under the label, for more detail.
+pub fn Input.description(move b: Input, words: str) -> Input { Input { description: words.clone(), ..b } }
+
+/// An error message under the field. Also marks the field as wrong.
+pub fn Input.error(move b: Input, words: str) -> Input { Input { error: words.clone(), ..b } }
+
+/// Good news under the field, which also makes it green. An error hides it.
+pub fn Input.success(move b: Input, words: str) -> Input { Input { success: words.clone(), ..b } }
+
+/// Faint text shown while the field is empty.
+pub fn Input.placeholder(move b: Input, words: str) -> Input { Input { placeholder: words.clone(), ..b } }
+
+/// Adds a star to the label. Checking the value is up to the app.
+pub fn Input.required(move b: Input) -> Input { Input { required: true, ..b } }
+
+/// Greys it out. Mark your own control as disabled too.
+pub fn Input.disabled(move b: Input, disabled: bool) -> Input { Input { disabled, ..b } }
+
+/// Shows a loading indicator at the right end.
+pub fn Input.loading(move b: Input, loading: bool) -> Input { Input { loading, ..b } }
+
+/// An SF Symbol before the text.
+pub fn Input.left_icon(move b: Input, words: str) -> Input { Input { left_icon: words.clone(), ..b } }
+
+/// An SF Symbol at the right end.
+pub fn Input.right_icon(move b: Input, words: str) -> Input { Input { right_icon: words.clone(), ..b } }
+
+pub fn Input.variant(move b: Input, variant: raikou.style.FieldVariant) -> Input { Input { variant, ..b } }
+
+pub fn Input.size(move b: Input, size: raikou.core.ControlSize) -> Input { Input { size, ..b } }
+
+pub fn Input.radius(move b: Input, size: raikou.core.ControlSize) -> Input { Input { radius: .Some(size), ..b } }
+
+pub fn Input.width(move b: Input, width: raikou.core.Length) -> Input { Input { width, ..b } }
+
+/// Draws the whole frame. `body` is given the spoken name and the look to pass to `v.field` or
+/// `v.text_field`. `empty` says whether there is no text yet, which shows the placeholder.
+pub fn Input.build<M: std.Storable>(move b: Input, mut v: ui.View<M>, key: str, t: raikou.style.Theme, empty: bool, body: |mut ui.View<M>, move str, ui.FieldSpec| -> ()) {
+    let frame = b.into_frame()
+    let open = open_field(frame, mut v, key, t, empty, 0.0)
+    body(mut v, open.name.clone(), open.spec)
+    close_field(frame, mut v, move open, t)
+}
+
+/// Draws only the label, description, error and good news, around any control. Give that control the
+/// same label, since a screen reader doesn't connect the two.
+pub fn Input.build_wrapper<M: std.Storable>(move b: Input, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let frame = b.into_frame()
+    let look = raikou.style.field_recipe(t, frame.variant, frame.size, frame.radius, raikou.style.FieldState {})
+    let root = open_field_words(frame, mut v, key, look)
+    body(mut v)
+    close_field_words(frame, mut v, look, move root)
+}
+
+priv fn Input.into_frame(move b: Input) -> FieldFrame {
+    let Input { label, hide_label, description, error, success, placeholder, required, disabled, loading, left_icon, right_icon, variant, size, radius, width } = move b
+    FieldFrame { label, hide_label, description, error, success, placeholder, required, disabled, loading, left_icon, right_icon, variant, size, radius, width }
+}

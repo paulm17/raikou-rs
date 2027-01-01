@@ -18,6 +18,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Used by
 
 - [DataList](../data_list/develop.md): `divider`
+- [Timeline](../timeline/develop.md): `LineStyle`, `broken_line`
 - [Typography](../typography/develop.md): `divider`
 
 ## Looks and sums it calls

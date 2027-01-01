@@ -5,6 +5,7 @@ const VARIANTS: [(str, raikou.style.Variant); 5] = [("Default", .Default), ("Fil
 pub struct State {
     pub vertical: bool = false
     pub variant: raikou.style.Variant = .Default
+    pub words: bool = false
     pub floats: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("action icon group floats")
 }
 
@@ -13,6 +14,7 @@ pub enum Msg {
     Vertical { on: bool }
     Variant { value: raikou.style.Variant }
     Clicked
+    Words { value: bool }
     Float { change: raikou.widgets.OverlayChange<Msg> }
 }
 
@@ -27,14 +29,16 @@ impl raikou.playground.Panel<Msg> for State {
             raikou.widgets.action_icon<Msg>("italic", "Italic").variant(s.variant).on_click(.Clicked)
             raikou.widgets.action_icon<Msg>("underline", "Underline").variant(s.variant).on_click(.Clicked)
         ]
-        raikou.widgets.action_icon_group(icons)
+        let b = raikou.widgets.action_icon_group(icons)
             .vertical(s.vertical)
-            .build(mut v, "group", t)
+        if s.words { b = b.text_before(1, "12") }
+        b.build(mut v, "group", t)
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         raikou.widgets.switch<Msg>("Vertical", s.vertical).on_change { on => .Vertical { on } }.build(mut v, "vertical", t)
         raikou.playground.list_control(mut v, "variant", t, s.floats, "Variant", VARIANTS, s.variant) { value => Msg.Variant { value } }
+        raikou.widgets.switch<Msg>("Words", s.words).on_change { on => .Words { value: on } }.build(mut v, "words", t)
     }
 
     fn floats(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) { s.floats.build(mut v, t) }
@@ -44,6 +48,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Vertical { on } => s.vertical = on
             .Variant { value } => s.variant = value
             .Clicked => {}
+            .Words { value } => s.words = value
             .Float { change } => s.floats.apply(change, mut cmds)
         }
     }
@@ -56,10 +61,11 @@ impl raikou.playground.Panel<Msg> for State {
             .below("]")
             .below("raikou.widgets.action_icon_group(icons)")
             .option(s.vertical, "vertical", "true")
+            .option(s.words, "text_before", "1, \"12\"")
             .line(".build(mut v, \"group\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { vertical: true, variant: .Outline } }
+    fn changed(_s: State) -> State { State { vertical: true, variant: .Outline, words: true } }
 }

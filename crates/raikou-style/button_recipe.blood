@@ -151,3 +151,9 @@ pub fn button_padding_x(size: raikou.core.ControlSize, compact: bool) -> f32 {
     if !compact { return size.padding_x() }
     match size { .Xs => 7.0, .Sm => 8.0, .Md => 10.0, .Lg => 12.0, .Xl => 14.0 }
 }
+
+/// The frame and the words of a text in a ButtonGroup or ActionIconGroup.
+pub fn group_text_recipe(t: Theme, size: raikou.core.ControlSize) -> (ui.Style, ui.Style) {
+    let bg = match t.scheme { .Light => t.surface, .Dark => Palette.dark().shade(6) }
+    (ui.Style { bg: .Some(bg), border: .Some(t.border), border_w: 1.0 }, text_style(t.text, size.font_size(), 1.0, ui.FACE_MEDIUM))
+}

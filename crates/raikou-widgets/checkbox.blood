@@ -14,6 +14,8 @@ pub struct Checkbox<M> {
     pub size: raikou.core.ControlSize = .Sm
     pub label_left: bool = false
     pub disabled: bool = false
+    /// An SF Symbol in place of the tick.
+    pub symbol: str = ""
     pub click: Option<M> = .None
 }
 
@@ -50,28 +52,78 @@ pub fn Checkbox.on_change<M>(move b: Checkbox<M>, message: |bool| -> M) -> Check
     Checkbox { click: .Some(message(!b.checked)), ..b }
 }
 
+/// An SF Symbol in place of the tick.
+pub fn Checkbox.icon<M>(move b: Checkbox<M>, symbol: str) -> Checkbox<M> { Checkbox { symbol: symbol.clone(), ..b } }
+
 pub fn Checkbox.build<M>(move b: Checkbox<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let Checkbox {
-        label, checked, indeterminate, variant, radius, description, error, hue, size, label_left, disabled, click
-    } = move b
-    let on = checked || indeterminate
-    let state = raikou.style.ChoiceState { on, disabled, error: !error.is_empty() }
-    let look = raikou.style.checkbox_recipe(t, variant, hue, radius, state)
-    let side = raikou.style.choice_size(size)
-    let row = ChoiceRow { label, description, error, size, label_left, disabled, mixed: indeterminate }
-    let open = open_choice(row, mut v, key, t, .Toggle, checked, move click)
-    let frame = v.style(ui.Style { focus_for: open.action, transition: .Curve(motion.INSTANT.enter), ..look.frame })
-    v.row("box", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
-        if on {
+    let mark = b.mark()
+    let row = b.row()
+    let Checkbox { checked, click, .. } = move b
+    let open = open_choice(row, mut v, key, t, .Toggle, checked, move click, [])
+    mark.draw(mut v, "box", t, open.action)
+    close_choice(row, mut v, move open, t, raikou.style.choice_size(row.size))
+}
+
+/// Draws a card that is clicked as a whole, with the box at its left. `body` draws what goes under the
+/// label and description.
+pub fn Checkbox.build_card<M>(move b: Checkbox<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let mark = b.mark()
+    let row = b.row()
+    let look = raikou.style.choice_card_recipe(t, b.hue, b.radius, mark.state)
+    let Checkbox { checked, click, .. } = move b
+    let open = open_choice_card(row, mut v, key, .Toggle, checked, look, move click)
+    mark.draw(mut v, "box", t, ui.NO_KEY)
+    v.decorative()
+    let words = open_card_words(row, mut v, t)
+    body(mut v)
+    close_choice_card(mut v, move open, move words)
+}
+
+/// Draws only the box, which can't be clicked and is skipped by screen readers. Use it inside
+/// something else that is, such as a row of a list.
+pub fn Checkbox.build_indicator<M>(b: Checkbox<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.mark().draw(mut v, key, t, ui.NO_KEY)
+    v.decorative()
+}
+
+priv fn Checkbox.row<M>(b: Checkbox<M>) -> ChoiceRow {
+    ChoiceRow { label: b.label.clone(), description: b.description.clone(), error: b.error.clone(), size: b.size, label_left: b.label_left, disabled: b.disabled, mixed: b.indeterminate }
+}
+
+priv fn Checkbox.mark<M>(b: Checkbox<M>) -> CheckMark {
+    let state = raikou.style.ChoiceState { on: b.checked || b.indeterminate, disabled: b.disabled, error: !b.error.is_empty() }
+    CheckMark { state, mixed: b.indeterminate, variant: b.variant, hue: b.hue, radius: b.radius, size: b.size, symbol: b.symbol.clone() }
+}
+
+/// The box and what is in it.
+priv struct CheckMark {
+    state: raikou.style.ChoiceState
+    mixed: bool
+    variant: raikou.style.ChoiceVariant
+    hue: raikou.style.Hue
+    radius: Option<raikou.core.ControlSize>
+    size: raikou.core.ControlSize
+    symbol: str
+}
+
+/// `focus_for` is the button whose focus ring goes around the box.
+priv fn CheckMark.draw<M>(b: CheckMark, mut v: ui.View<M>, key: str, t: raikou.style.Theme, focus_for: ui.Id) {
+    let look = raikou.style.checkbox_recipe(t, b.variant, b.hue, b.radius, b.state)
+    let side = raikou.style.choice_size(b.size)
+    let frame = v.style(ui.Style { focus_for, transition: .Curve(motion.INSTANT.enter), ..look.frame })
+    v.row(key, ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center, style: frame }) { mut v =>
+        if b.state.on {
             let ink = look.ink
             let w = side * 0.6
-            let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.INSTANT.enter) })
-            v.canvas_static_styled("mark", ui.Size { w, h: w }, fade) { mut c =>
-                if indeterminate { draw_dash(mut c, w, ink) } else { draw_tick(mut c, w, ink) }
+            if !b.symbol.is_empty() && !b.mixed { icon(b.symbol).points(w).ink(ink).build(mut v, "icon", t) }
+            else {
+                let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.INSTANT.enter) })
+                v.canvas_static_styled("mark", ui.Size { w, h: w }, fade) { mut c =>
+                    if b.mixed { draw_dash(mut c, w, ink) } else { draw_tick(mut c, w, ink) }
+                }
             }
         }
     }
-    close_choice(row, mut v, move open, t, side)
 }
 
 /// Mantine's tick, which it draws on a 10 by 7 grid.

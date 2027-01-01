@@ -15,6 +15,11 @@ pub struct SegmentedControl {
     pub width: raikou.core.Length = .Hug
     pub vertical: bool = false
     pub disabled: bool = false
+    /// SF Symbols before the options, in order.
+    pub icons: Vec<str> = []
+    pub bare: bool = false
+    /// Options that can't be chosen.
+    pub off: Vec<u64> = []
 }
 
 pub fn segmented_control(label: str, options: [str], active: u64) -> SegmentedControl {
@@ -49,6 +54,35 @@ pub fn SegmentedControl.disabled(move b: SegmentedControl, disabled: bool) -> Se
     SegmentedControl { disabled, ..b }
 }
 
+/// An SF Symbol before each option, in order.
+pub fn SegmentedControl.icons(move b: SegmentedControl, symbols: [str]) -> SegmentedControl {
+    let owned: Vec<str> = []
+    for i in 0..symbols.len() { owned.push(symbols[i].clone()) }
+    SegmentedControl { icons: move owned, ..b }
+}
+
+/// Shows only the icons. An option without one keeps its text. Screen readers still say them all.
+pub fn SegmentedControl.icons_only(move b: SegmentedControl) -> SegmentedControl { SegmentedControl { bare: true, ..b } }
+
+/// The option at this index can't be chosen. Call it once for each.
+pub fn SegmentedControl.disable(move b: SegmentedControl, index: u64) -> SegmentedControl {
+    b.off.push(index)
+    b
+}
+
+priv fn SegmentedControl.has_icon(b: SegmentedControl, index: u64) -> bool { index < b.icons.len() && !b.icons[index].is_empty() }
+
+priv fn SegmentedControl.has_words(b: SegmentedControl, index: u64) -> bool { !b.bare || !b.has_icon(index) }
+
+/// Width of an option's icon, and of the space between it and the label.
+priv fn SegmentedControl.icon_room(b: SegmentedControl, index: u64) -> f32 {
+    if !b.has_icon(index) { 0.0 } else if b.bare { b.size.icon_size() } else { b.size.icon_size() + SEGMENT_ICON_GAP }
+}
+
+priv const SEGMENT_ICON_GAP: f32 = 6.0
+
+priv fn SegmentedControl.is_off(b: SegmentedControl, index: u64) -> bool { b.disabled || b.off.contains(index) }
+
 /// `on_change` is given the index of the option to choose, and an id for `move_focus`.
 pub fn SegmentedControl.build<M>(
     move b: SegmentedControl, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |u64, ui.Id| -> M,
@@ -60,7 +94,8 @@ pub fn SegmentedControl.build<M>(
     let height = raikou.style.segment_height(b.size)
     let widest: f32 = 0.0
     for i in 0..count {
-        let w = v.measure_text(b.options[i], font) + raikou.style.segment_padding(b.size) * 2.0 + 1.0
+        let words = if b.has_words(i) { v.measure_text(b.options[i], font) } else { 0.0 }
+        let w = words + b.icon_room(i) + raikou.style.segment_padding(b.size) * 2.0 + 1.0
         if w > widest { widest = w }
     }
     let across = if b.vertical { 1 } else { count }
@@ -69,6 +104,7 @@ pub fn SegmentedControl.build<M>(
     let down = if b.vertical { count } else { 1 }
     let frame = v.style(ui.Style { pad: ui.Insets.all(inset), ..look.frame })
     let root = v.open_stack(key, ui.Box { w: width, h: .Fixed(height * down.to_f32() + inset * 2.0), style: frame })
+    let whole = v.scope_id()
     let cols: Vec<ui.GridTrack> = []
     for _ in 0..across { cols.push(.Fr { n: 1.0 }) }
     let line_st = v.style(look.line)
@@ -90,9 +126,13 @@ pub fn SegmentedControl.build<M>(
     let words = v.open_grid("words", ui.Box { h: .Fill }, cols)
     v.decorative()
     for i in 0..count {
-        let state = raikou.style.SegmentState { active: i == b.active, disabled: b.disabled }
-        let label_st = v.style(raikou.style.segment_label_recipe(t, b.hue, b.size, state))
-        v.row("$i", ui.Box { h: .Fixed(height), align: .Center, justify: .Center }) { mut v => v.text("label", b.options[i], label_st) }
+        let hovered = v.is_hovered(whole.child("options").child("$i"))
+        let state = raikou.style.SegmentState { active: i == b.active, disabled: b.is_off(i), hovered }
+        let look = raikou.style.segment_label_recipe(t, b.hue, b.size, state)
+        v.row("$i", ui.Box { h: .Fixed(height), gap: SEGMENT_ICON_GAP, align: .Center, justify: .Center }) { mut v =>
+            if b.has_icon(i) { icon(b.icons[i]).points(b.size.icon_size()).ink(look.color ?? t.text).build(mut v, "icon", t) }
+            if b.has_words(i) { v.text("label", b.options[i], v.style(look)) }
+        }
     }
     v.end(move words)
 
@@ -105,10 +145,10 @@ pub fn SegmentedControl.build<M>(
         v.button_box("$i", b.options[i], .Fill, .Fixed(height), st, on_change(i, ui.Id.none()))
         v.describe_radio(active)
         let spoken = if active { "${b.label}, selected" } else { "${b.label}, not selected" }
-        v.describe(if b.disabled { ui.DISABLED } else { 0 }, spoken)
-        if !b.disabled {
-            let next = (i + 1) % count
-            let last = (i + count - 1) % count
+        v.describe(if b.is_off(i) { ui.DISABLED } else { 0 }, spoken)
+        if !b.is_off(i) {
+            let next = step_index(count, i, true, { n => b.is_off(n) })
+            let last = step_index(count, i, false, { n => b.is_off(n) })
             v.on_key(.Right, ui.Mods {}, on_change(next, scope.child("$next")))
             v.on_key(.Down, ui.Mods {}, on_change(next, scope.child("$next")))
             v.on_key(.Left, ui.Mods {}, on_change(last, scope.child("$last")))

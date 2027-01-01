@@ -11,9 +11,8 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 
 ## To do
 
-- Try M10 to M14 by hand in a real window, and with VoiceOver. The tests drive `ui` without a window, and pictures were rendered straight to files. Each component's own list names what matters most. FileInput was tried in a real window, but not with VoiceOver.
+- Try M10 to M16 by hand in a real window, and with VoiceOver. The tests drive `ui` without a window, and pictures were rendered straight to files. Each component's own list names what matters most. FileInput was tried in a real window, but not with VoiceOver.
 - Connect Lightbox's download to a file picker. See [Lightbox](lightbox/tbd.md).
-- Arrow keys in a [RadioGroup](radio_group/tbd.md).
 
 ## Blocked by Blood
 

@@ -105,7 +105,7 @@ pub fn DateInput.build<M>(move b: DateInput<M>, mut v: ui.View<M>, key: str, t: 
             if next == text { .Pass } else { ui.Reply.Send(on_change(move next)) }
         }
     }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }
 
 priv fn could_be_date(text: str) -> bool {

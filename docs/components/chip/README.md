@@ -2,7 +2,7 @@
 
 A rounded button that is on or off. A ChipGroup picks one or several from a set.
 
-**Source:** `crates/raikou-widgets/chip.blood` · **Knitted:** uses 2 other widget files, used by none
+**Source:** `crates/raikou-widgets/chip.blood` · **Knitted:** uses 3 other widget files, used by none
 
 ## Example
 
@@ -27,6 +27,7 @@ raikou.widgets.chip_group<Msg>(["React", "Svelte", "Vue"], s.picked)
 | `color` | `hue: Hue` | `.Primary` | The colour when it is on. |
 | `size` | `size: ControlSize` | `.Sm` | The size. |
 | `radius` | `size: ControlSize` | fully round | Rounding of the corners. |
+| `icon` | `symbol: str` | a tick | An SF Symbol in place of the tick. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |
 | `on_change` | `message: \|bool\| -> M` | none | `message` is given the new state and returns what to send. |
 
@@ -39,6 +40,7 @@ raikou.widgets.chip_group<Msg>(["React", "Svelte", "Vue"], s.picked)
 | `color` | `hue: Hue` | `.Primary` | The colour, from the theme's palettes. |
 | `size` | `size: ControlSize` | `.Sm` | The size. |
 | `radius` | `size: ControlSize` | none | Rounding of the corners. |
+| `icon` | `symbol: str` | a tick | An SF Symbol in place of the tick. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |
 | `width` | `pt: f32` | one line | Starts a new line where a chip doesn't fit in this many points. Without it there is one line. |
 | `on_change` | `message: \|u64\| -> M` | none | `message` is given the index of the clicked option. If several can be on, pass it to `toggle_option`. |

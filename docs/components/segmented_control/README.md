@@ -2,7 +2,7 @@
 
 A few options side by side, where one is always chosen.
 
-**Source:** `crates/raikou-widgets/segmented_control.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/segmented_control.blood` · **Knitted:** uses 2 other widget files, used by none
 
 ## Example
 
@@ -31,6 +31,9 @@ raikou.widgets.segmented_control("Library", ["Raikou", "Mantine", "Chakra"], s.p
 | `width` | `width: Length` | `.Hug` | Every option has the same width. Use `.Fill` to share out the whole width. |
 | `vertical` | nothing | off | One option above the other. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |
+| `icons` | `symbols: [str]` | none | An SF Symbol before each option, in order. |
+| `icons_only` | nothing | off | Shows only the icons. An option without one keeps its text. Screen readers still say them all. |
+| `disable` | `index: u64` | none | The option at this index can't be chosen. Call it once for each. |
 
 ## Drawing it
 

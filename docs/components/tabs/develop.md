@@ -19,6 +19,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Used by
 
 - [Accordion](../accordion/develop.md): `step_index`
+- [RadioGroup](../radio_group/develop.md): `step_index`
+- [SegmentedControl](../segmented_control/develop.md): `step_index`
 
 ## Looks and sums it calls
 

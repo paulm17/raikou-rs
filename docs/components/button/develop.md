@@ -18,6 +18,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
+- [ButtonGroup](../button_group/develop.md): `Button`
 - [CopyButton](../copy_button/develop.md): `Button`
 - [DownloadTrigger](../download_trigger/develop.md): `Button`
 - [FileButton](../file_button/develop.md): `Button`
@@ -32,6 +33,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 - While loading, the label is almost transparent, not removed: the button keeps its width, and `ui` drops fully transparent text from the spoken name.
 - `build` and `build_content` share `open_frame` and `close_frame`, because Blood rejects passing one block through another.
 - `variant_colors` in its recipe also colours other components. Check them after a colour change.
+- `corners` is set only by [ButtonGroup](../button_group/develop.md), which rounds just the ends of its bar.
 
 ## Inside the file
 

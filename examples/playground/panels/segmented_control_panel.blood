@@ -11,6 +11,9 @@ pub struct State {
     pub hue: Option<raikou.style.Hue> = .None
     pub disabled: bool = false
     pub picked: u64 = 0
+    pub one_off: bool = false
+    pub with_icons: bool = true
+    pub bare: bool = false
 }
 
 @derive(Copy, Eq)
@@ -22,6 +25,9 @@ pub enum Msg {
     Radius { value: raikou.core.ControlSize }
     Color { value: Option<raikou.style.Hue> }
     Disabled { on: bool }
+    OneOff { value: bool }
+    WithIcons { value: bool }
+    Bare { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -31,6 +37,9 @@ impl raikou.playground.Panel<Msg> for State {
         if s.vertical { b = b.vertical() }
         if s.full_width { b = b.width(.Fill) }
         if s.hue is .Some(hue) { b = b.color(hue) }
+        if s.one_off { b = b.disable(1) }
+        if s.with_icons { b = b.icons(["star", "circle", "square"]) }
+        if s.bare { b = b.icons_only() }
         b.build(mut v, "library", t) { option, id => .Picked { option, id } }
     }
 
@@ -41,6 +50,9 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.playground.optional_color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.switch<Msg>("Second one off", s.one_off).on_change { on => .OneOff { value: on } }.build(mut v, "one_off", t)
+        raikou.widgets.switch<Msg>("Icons", s.with_icons).on_change { on => .WithIcons { value: on } }.build(mut v, "with_icons", t)
+        raikou.widgets.switch<Msg>("Only icons", s.bare).on_change { on => .Bare { value: on } }.build(mut v, "bare", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -60,6 +72,9 @@ impl raikou.playground.Panel<Msg> for State {
             .Radius { value } => s.radius = value
             .Color { value } => s.hue = value
             .Disabled { on } => s.disabled = on
+            .OneOff { value } => s.one_off = value
+            .WithIcons { value } => s.with_icons = value
+            .Bare { value } => s.bare = value
         }
     }
 
@@ -71,10 +86,13 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.radius != .Md, "radius", raikou.playground.size_name(s.radius))
             .variant(s.hue.is_some(), "color", raikou.playground.hue_name(s.hue ?? .Blue))
             .option(s.disabled, "disabled", "true")
+            .option(s.one_off, "disable", "1")
+            .option(s.with_icons, "icons", "[\"star\", \"circle\", \"square\"]")
+            .option(s.bare, "icons_only", "")
             .line(".build(mut v, \"library\", t) { option, id => .Picked { option, id } }").done()
     }
 
     fn width(s: State) -> raikou.core.Length { if s.full_width { .Fixed(400.0) } else { .Hug } }
 
-    fn changed(_s: State) -> State { State { vertical: true, full_width: true, size: .Lg, radius: .Xl, hue: .Some(.Teal), disabled: true } }
+    fn changed(_s: State) -> State { State { vertical: true, full_width: true, size: .Lg, radius: .Xl, hue: .Some(.Teal), disabled: true, one_off: true, with_icons: false, bare: true } }
 }

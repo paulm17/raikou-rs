@@ -151,7 +151,7 @@ pub fn MultiSelect.build<M: std.Clone + std.Storable + OverlayMsg>(move b: Multi
     if clearable { icon("xmark").points(mark).ink(raikou.style.close_button_recipe(t, .None, false).ink).build(mut v, "clear", t) }
     else { icon("chevron.up.chevron.down").points(mark).ink(open.look.ink).build(mut v, "icon", t) }
     v.end(move side)
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }
 
 /// What a list that stays open needs to know: the choices, and how much room their pills take.

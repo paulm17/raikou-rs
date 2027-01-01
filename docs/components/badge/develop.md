@@ -17,6 +17,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
+- [ButtonGroup](../button_group/develop.md): `Badge.natural_width`
 - [Tabs](../tabs/develop.md): `Badge`, `Badge.natural_width`
 
 ## Looks and sums it calls

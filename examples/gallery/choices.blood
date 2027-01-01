@@ -1,0 +1,83 @@
+/// The gallery's sections on groups of choices, joined buttons and the frame around fields.
+namespace gallery
+
+/// Groups of checkboxes, switches and radios, cards, marks on their own, and custom icons.
+fn choices_section(mut v: ui.View<Msg>, t: raikou.style.Theme, s: State) {
+    let days = ["Daily", "Weekly", "Never"]
+    let chosen = s.picked ?? 0
+    raikou.widgets.group().gap(.Xl).align(.Start).build(mut v, "groups") { mut v =>
+        raikou.widgets.checkbox_group<Msg>(["Email", "Text message", "Post"], [0, 1]).label("How to reach you").description("Two at most").required().most(2)
+            .details(["Within a day", "Right away", "Within a week"]).on_change { _i => .Clicked }.build(mut v, "ways", t)
+        raikou.widgets.switch_group<Msg>(["Wi-Fi", "Bluetooth", "Hotspot"], [0]).label("Radios").color(.Teal).disable(2).on_change { _i => .Clicked }.build(mut v, "radios", t)
+        raikou.widgets.radio_group<Msg>(days, s.picked).label("Digest").description("Arrow keys work here").details(["Every morning", "On Mondays", "Not at all"])
+            .error("Pick one").on_change { i => .PickSegment { option: i, id: ui.Id.none() } }.build_arrows(mut v, "digest", t) { option, id => .PickSegment { option, id } }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "cards") { mut v =>
+        v.col("one", ui.Box { w: .Fixed(240.0) }) { mut v => raikou.widgets.checkbox<Msg>("Backups", true).description("A copy of everything, every night").on_change { _on => .Clicked }.build_card(mut v, "card", t) { mut v => raikou.widgets.badge("Free").build(mut v, "badge", t) } }
+        v.col("two", ui.Box { w: .Fixed(230.0) }) { mut v => raikou.widgets.radio<Msg>("Standard post", false).description("Three to five days").on_select(.Clicked).build_card(mut v, "card", t) { mut _v => } }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "cards2") { mut v =>
+        v.col("three", ui.Box { w: .Fixed(260.0) }) { mut v => raikou.widgets.radio<Msg>("By courier", true).description("Not on Sundays").disabled(true).on_select(.Clicked).build_card(mut v, "card", t) { mut _v => } }
+    }
+    raikou.widgets.group().gap(.Md).build(mut v, "marks") { mut v =>
+        raikou.widgets.checkbox<Msg>("", true).build_indicator(mut v, "check", t)
+        raikou.widgets.checkbox<Msg>("", false).build_indicator(mut v, "clear", t)
+        raikou.widgets.radio<Msg>("", true).build_indicator(mut v, "dot", t)
+    }
+    raikou.widgets.group().gap(.Md).build(mut v, "marks2") { mut v =>
+        raikou.widgets.checkbox<Msg>("Love it", true).icon("heart.fill").color(.Red).on_change { _on => .Clicked }.build(mut v, "heart", t)
+        raikou.widgets.radio<Msg>("Star", true).icon("star.fill").on_select(.Clicked).build(mut v, "star", t)
+        raikou.widgets.switch<Msg>("Dark", true).size(.Lg).thumb_icons("moon.fill", "sun.max.fill").on_change { _on => .Clicked }.build(mut v, "moon", t)
+        raikou.widgets.switch<Msg>("Light", false).size(.Lg).thumb_icons("moon.fill", "sun.max.fill").on_change { _on => .Clicked }.build(mut v, "sun", t)
+        raikou.widgets.chip<Msg>("Pinned", true).icon("pin.fill").on_change { _on => .Clicked }.build(mut v, "pin", t)
+    }
+    raikou.widgets.group().gap(.Md).build(mut v, "segments") { mut v =>
+        raikou.widgets.segmented_control("View", days, chosen).icons(["sun.max", "calendar", "bell.slash"]).disable(1).build(mut v, "icons", t) { option, id => .PickSegment { option, id } }
+        raikou.widgets.segmented_control("Align", ["Left", "Centre", "Right"], chosen).icons(["text.alignleft", "text.aligncenter", "text.alignright"]).icons_only().build(mut v, "bare", t) { option, id => .PickSegment { option, id } }
+    }
+}
+
+/// Joined buttons, the frame around fields, and small options of other components.
+fn joined_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Xl).align(.Start).build(mut v, "bars") { mut v =>
+        raikou.widgets.button_group<Msg>([
+            raikou.widgets.button<Msg>("Cut").variant(.Default).on_click(.Clicked), raikou.widgets.button<Msg>("Copy").variant(.Default).on_click(.Clicked), raikou.widgets.button<Msg>("Paste").variant(.Default).left_icon("doc.on.clipboard").on_click(.Clicked),
+        ]).build(mut v, "plain", t)
+        raikou.widgets.button_group<Msg>([raikou.widgets.button<Msg>("Top").variant(.Outline).on_click(.Clicked), raikou.widgets.button<Msg>("In the middle").variant(.Outline).on_click(.Clicked), raikou.widgets.button<Msg>("End").variant(.Outline).on_click(.Clicked)]).vertical(true).build(mut v, "tall", t)
+    }
+    raikou.widgets.group().gap(.Xl).align(.Start).build(mut v, "bars2") { mut v =>
+        raikou.widgets.button_group<Msg>([raikou.widgets.button<Msg>("Back").on_click(.Clicked), raikou.widgets.button<Msg>("Next").color(.Teal).on_click(.Clicked)]).text_before(1, "3 of 8").build(mut v, "count", t)
+        raikou.widgets.action_icon_group<Msg>([raikou.widgets.action_icon<Msg>("minus", "Less").variant(.Default).on_click(.Clicked), raikou.widgets.action_icon<Msg>("plus", "More").variant(.Default).on_click(.Clicked)]).text_before(1, "12").build(mut v, "steps", t)
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "fields") { mut v =>
+        raikou.widgets.text_input<Msg>("User name", "ada").width(.Fixed(200.0)).left_icon("person").success("That name is free").build(mut v, "free", t) { move _x => .Clicked }
+        raikou.widgets.text_input<Msg>("Address", "raikou.dev").width(.Fixed(200.0)).loading(true).description("Checking it").build(mut v, "busy", t) { move _x => .Clicked }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "fields2") { mut v =>
+        raikou.widgets.text_input<Msg>("Code", "").width(.Fixed(220.0)).placeholder("Six letters").build_sides(mut v, "sides", t, 0.0, 70.0, { move _x => .Clicked }) { mut v, _side => raikou.widgets.button<Msg>("Send").size(.Xs).compact(true).on_click(.Clicked).build(mut v, "send", t) }
+        raikou.widgets.step_input<Msg>("Weight", "12").width(.Fixed(140.0)).prefix("~").suffix("kg").build(mut v, "weight", t) { move _x => .Clicked }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "fields3") { mut v =>
+        raikou.widgets.step_input<Msg>("Price", "250").width(.Fixed(140.0)).prefix("$$").hide_arrows().build(mut v, "price", t) { move _x => .Clicked }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "frames") { mut v =>
+        raikou.widgets.input("My own field").placeholder("Made by the app").left_icon("magnifyingglass").width(.Fixed(220.0)).build(mut v, "own", t, true) { mut v, move name, spec => v.field("input", name, "", spec) { move _x => .Clicked } }
+        raikou.widgets.input("Volume").description("Any control fits here").error("Too loud").width(.Fixed(220.0)).build_wrapper(mut v, "around", t) { mut v => raikou.widgets.switch<Msg>("Loud", true).on_change { _on => .Clicked }.build(mut v, "in", t) }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "frames2") { mut v =>
+        v.col("set", ui.Box { w: .Fixed(260.0) }) { mut v => raikou.widgets.fieldset("Delivery").gap(.Xs).disabled(true).build(mut v, "off", t) { mut v => raikou.widgets.text_input<Msg>("Street", "1 Main St").build(mut v, "street", t) { move _x => .Clicked } } }
+        v.col("link", ui.Box { w: .Fixed(220.0) }) { mut v => raikou.widgets.nav_link<Msg>("Inbox").left_icon("tray").active(true).on_click(.Clicked).build_side(mut v, "in", t, { mut v => raikou.widgets.badge("12").build(mut v, "count", t) }) { mut _v => } }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "others") { mut v =>
+        v.col("news", ui.Box { w: .Fixed(260.0) }) { mut v => raikou.widgets.notification<Msg>("It can wait").title("Update").border().close_icon("clock").on_close(.Clicked).build(mut v, "in", t) }
+        v.col("busy", ui.Box { w: .Fixed(160.0) }) { mut v => raikou.widgets.loading_overlay(true).kind(.Dots).dim(0.5).build(mut v, "in", t) { mut v => raikou.widgets.button<Msg>("Behind it").build(mut v, "b", t) } }
+    }
+    raikou.widgets.group().gap(.Md).align(.Start).build(mut v, "others2") { mut v =>
+        v.col("card", ui.Box { w: .Fixed(240.0) }) { mut v => raikou.widgets.card([raikou.widgets.card_section().border().padded(), raikou.widgets.card_content()]).horizontal().border().build(mut v, "in", t) { mut v, i => raikou.widgets.label(if i == 0 { "Side" } else { "The rest of the card" }).build(mut v, "x", t) } }
+        raikou.widgets.persona("Grace Hopper").line("Checking the calendar").presence(.Away).presence_loading(true).build(mut v, "grace", t)
+    }
+    v.col("history", ui.Box { w: .Fixed(360.0) }) { mut v =>
+        raikou.widgets.timeline([raikou.widgets.timeline_item("Ordered").line(.Dashed), raikou.widgets.timeline_item("Sent").line(.Dotted), raikou.widgets.timeline_item("Delivered")], .Some(1)).align_right().build(mut v, "in", t) { mut v, i => raikou.widgets.label(["Monday", "Tuesday", "Soon"][i]).muted().size(.Sm).build(mut v, "when", t) }
+    }
+    raikou.widgets.typography([raikou.widgets.mixed_part([raikou.widgets.text_run("A paragraph with "), raikou.widgets.text_run("bold words").weight(.Bold), raikou.widgets.text_run(" and "), raikou.widgets.text_run("code").mono(), raikou.widgets.text_run(" in it.")], 400.0)]).build(mut v, "words", t)
+}

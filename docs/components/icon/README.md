@@ -2,7 +2,7 @@
 
 An SF Symbol, such as `gearshape`. SF Symbols exist only on Apple systems.
 
-**Source:** `crates/raikou-widgets/icon.blood` · **Standalone:** uses no other widget files, used by 31
+**Source:** `crates/raikou-widgets/icon.blood` · **Standalone:** uses no other widget files, used by 36
 
 ## Example
 

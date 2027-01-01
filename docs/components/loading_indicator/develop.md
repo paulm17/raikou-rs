@@ -19,7 +19,8 @@ None.
 
 - [ActionIcon](../action_icon/develop.md): `loading_indicator`
 - [Button](../button/develop.md): `loading_indicator`
-- [LoadingOverlay](../loading_overlay/develop.md): `loading_indicator`
+- [field_frame](../_shared/field_frame.md): `loading_indicator`
+- [LoadingOverlay](../loading_overlay/develop.md): `LoadingKind`, `loading_indicator`
 - [Notification](../notification/develop.md): `loading_indicator`
 - [Stepper](../stepper/develop.md): `loading_indicator`
 

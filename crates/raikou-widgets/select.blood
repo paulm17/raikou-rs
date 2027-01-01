@@ -175,5 +175,5 @@ pub fn Select.build<M: std.Clone + std.Storable + OverlayMsg>(move b: Select<M>,
     if clearable { icon("xmark").points(mark).ink(raikou.style.close_button_recipe(t, .None, false).ink).build(mut v, "clear", t) }
     else { icon("chevron.up.chevron.down").points(mark).ink(open.look.ink).build(mut v, "icon", t) }
     v.end(move side)
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }

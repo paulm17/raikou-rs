@@ -16,6 +16,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - [Checkbox](../checkbox/develop.md): `draw_tick`
 - [Group](../group/develop.md): `wrap_lines`
+- [Icon](../icon/develop.md): `icon`
 
 ## Used by
 

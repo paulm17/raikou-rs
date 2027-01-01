@@ -12,7 +12,11 @@ pub struct IndicatorLook {
 
 /// The halo of a pulsing dot, drawn as a very short line with round ends.
 pub fn indicator_halo_recipe(t: Theme, hue: Hue, size: f32) -> ui.canvas.StrokeStyle {
-    let ink = t.tones(hue).filled
+    halo_stroke(t, t.tones(hue).filled, size)
+}
+
+/// A halo around a dot of this size and colour, which comes and goes. Persona uses it too.
+pub fn halo_stroke(t: Theme, ink: ui.Color, size: f32) -> ui.canvas.StrokeStyle {
     ui.canvas.StrokeStyle { width: size * 2.0, ink: ink.with_alpha(0.4), caps: ui.CAP_ROUND, drift: if t.reduced_motion { .Still } else { .Breathe { period_ns: 1_500_000_000, low: 0.0 } } }
 }
 

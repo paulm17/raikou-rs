@@ -11,6 +11,8 @@ pub struct LoadingOverlay {
     /// Corners of the dimmed area. `.None` is square.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub label: str = "Loading"
+    pub kind: LoadingKind = .Oval
+    pub dim: f32 = 0.75
 }
 
 pub fn loading_overlay(busy: bool) -> LoadingOverlay { LoadingOverlay { busy } }
@@ -20,6 +22,12 @@ pub fn LoadingOverlay.size(move b: LoadingOverlay, size: raikou.core.ControlSize
 
 /// Colours the loading indicator.
 pub fn LoadingOverlay.color(move b: LoadingOverlay, hue: raikou.style.Hue) -> LoadingOverlay { LoadingOverlay { hue, ..b } }
+
+/// A spinning arc, bars or dots.
+pub fn LoadingOverlay.kind(move b: LoadingOverlay, kind: LoadingKind) -> LoadingOverlay { LoadingOverlay { kind, ..b } }
+
+/// How much the content is covered, from 0 to 1. Starts at 0.75.
+pub fn LoadingOverlay.dim(move b: LoadingOverlay, strength: f32) -> LoadingOverlay { LoadingOverlay { dim: std.num.clamp<f32>(strength, 0.0, 1.0), ..b } }
 
 /// Rounds the dimmed area, to match what it covers.
 pub fn LoadingOverlay.radius(move b: LoadingOverlay, size: raikou.core.ControlSize) -> LoadingOverlay { LoadingOverlay { radius: .Some(size), ..b } }
@@ -35,9 +43,9 @@ pub fn LoadingOverlay.build<M>(move b: LoadingOverlay, mut v: ui.View<M>, key: s
     body(mut v)
     v.end(move content)
     if b.busy {
-        let veil = v.style(ui.Style { fade_enter: true, fade_exit: true, transition: .Curve(motion.SETTLE.enter), ..raikou.style.loading_overlay_recipe(t, b.radius) })
+        let veil = v.style(ui.Style { fade_enter: true, fade_exit: true, transition: .Curve(motion.SETTLE.enter), ..raikou.style.loading_overlay_recipe(t, b.radius, b.dim) })
         let cover = v.open_col("cover", ui.Box { h: .Fill, align: .Center, justify: .Center, style: veil })
-        loading_indicator().size(b.size).color(b.hue).label(b.label).build(mut v, "spinner", t)
+        loading_indicator().kind(b.kind).size(b.size).color(b.hue).label(b.label).build(mut v, "spinner", t)
         v.end(move cover)
     }
     v.end(move root)

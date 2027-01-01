@@ -9,6 +9,7 @@ pub struct State {
     pub loading: bool = false
     pub border: bool = true
     pub closable: bool = true
+    pub clock: bool = false
 }
 
 @derive(Eq)
@@ -22,6 +23,7 @@ pub enum Msg {
     Border { on: bool }
     Closable { on: bool }
     Closed
+    Clock { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -31,6 +33,7 @@ impl raikou.playground.Panel<Msg> for State {
         if s.with_icon { b = b.icon("checkmark") }
         if s.border { b = b.border() }
         if s.closable { b = b.on_close(.Closed) }
+        if s.clock { b = b.close_icon("clock") }
         b.build(mut v, "notification", t)
     }
 
@@ -43,6 +46,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.widgets.switch<Msg>("Loading", s.loading).on_change { on => .Loading { on } }.build(mut v, "loading", t)
         raikou.widgets.switch<Msg>("Border", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
         raikou.widgets.switch<Msg>("Can be closed", s.closable).on_change { on => .Closable { on } }.build(mut v, "closable", t)
+        raikou.widgets.switch<Msg>("A clock for the cross", s.clock).on_change { on => .Clock { value: on } }.build(mut v, "clock", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -58,6 +62,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Border { on } => s.border = on
             .Closable { on } => s.closable = on
             .Closed => {}
+            .Clock { value } => s.clock = value
         }
     }
 
@@ -70,10 +75,11 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.loading, "loading", "true")
             .option(s.border, "border", "")
             .option(s.closable, "on_close", ".Closed")
+            .option(s.clock, "close_icon", "\"clock\"")
             .line(".build(mut v, \"notification\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(360.0) }
 
-    fn changed(_s: State) -> State { State { message: "Something else", title: "News", hue: .Green, radius: .Xl, with_icon: true, border: false, closable: false } }
+    fn changed(_s: State) -> State { State { message: "Something else", title: "News", hue: .Green, radius: .Xl, with_icon: true, border: false, closable: false, clock: true } }
 }

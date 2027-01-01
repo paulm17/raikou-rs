@@ -123,7 +123,7 @@ pub fn JsonInput.build<M: std.Storable>(move b: JsonInput<M>, mut v: ui.View<M>,
             match state.replacing(tidy) { .Some(edit) => .Send(on_edit(move edit)), .None => .Pass }
         }
     }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
     // Not an error, because everybody who types JSON is here first.
     if check is .Unfinished && frame.error.is_empty() { field_note(mut v, "unfinished", unfinished, note) }
     v.end(move root)

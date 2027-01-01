@@ -11,6 +11,7 @@ pub struct State {
     pub centered: bool = false
     pub out_of_office: bool = false
     pub presence_only: bool = false
+    pub checking: bool = false
 }
 
 @derive(Copy, Eq)
@@ -21,6 +22,7 @@ pub enum Msg {
     Centered { value: bool }
     OutOfOffice { value: bool }
     PresenceOnly { value: bool }
+    Checking { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -32,6 +34,7 @@ impl raikou.playground.Panel<Msg> for State {
         if s.centered { b = b.centered() }
         if s.out_of_office { b = b.out_of_office() }
         if s.presence_only { b = b.presence_only() }
+        if s.checking { b = b.presence_loading(true) }
         b.build(mut v, "ada", t)
     }
 
@@ -42,6 +45,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.widgets.switch<Msg>("Centered", s.centered).on_change { on => .Centered { value: on } }.build(mut v, "centered", t)
         raikou.widgets.switch<Msg>("Out of office", s.out_of_office).on_change { on => .OutOfOffice { value: on } }.build(mut v, "out_of_office", t)
         raikou.widgets.switch<Msg>("Presence only", s.presence_only).on_change { on => .PresenceOnly { value: on } }.build(mut v, "presence_only", t)
+        raikou.widgets.switch<Msg>("Fetching the state", s.checking).on_change { on => .Checking { value: on } }.build(mut v, "checking", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -60,6 +64,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Centered { value } => s.centered = value
             .OutOfOffice { value } => s.out_of_office = value
             .PresenceOnly { value } => s.presence_only = value
+            .Checking { value } => s.checking = value
         }
     }
 
@@ -71,10 +76,11 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.centered, "centered", "")
             .option(s.out_of_office, "out_of_office", "")
             .option(s.presence_only, "presence_only", "")
+            .option(s.checking, "presence_loading", "true")
             .line(".build(mut v, \"ada\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { size: .Xl, presence: .DoNotDisturb, place: .Below, centered: true, out_of_office: true, presence_only: true } }
+    fn changed(_s: State) -> State { State { size: .Xl, presence: .DoNotDisturb, place: .Below, centered: true, out_of_office: true, presence_only: true, checking: true } }
 }

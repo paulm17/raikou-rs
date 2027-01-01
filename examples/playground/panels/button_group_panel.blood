@@ -1,0 +1,49 @@
+namespace playground.button_group_panel
+
+@derive(Copy)
+pub struct State {
+    pub vertical: bool = false
+    pub words: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Pressed
+    Vertical { value: bool }
+    Words { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.button_group<Msg>([raikou.widgets.button<Msg>("Back").variant(.Default).on_click(.Pressed), raikou.widgets.button<Msg>("Next").variant(.Default).on_click(.Pressed)])
+        if s.vertical { b = b.vertical(true) }
+        if s.words { b = b.text_before(1, "3 of 8") }
+        b.build(mut v, "pages", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.widgets.switch<Msg>("Vertical", s.vertical).on_change { on => .Vertical { value: on } }.build(mut v, "vertical", t)
+        raikou.widgets.switch<Msg>("Words", s.words).on_change { on => .Words { value: on } }.build(mut v, "words", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Pressed => {}
+            .Vertical { value } => s.vertical = value
+            .Words { value } => s.words = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.button_group<Msg>([raikou.widgets.button<Msg>(\"Back\").variant(.Default).on_click(.Pressed), raikou.widgets.button<Msg>(\"Next\").variant(.Default).on_click(.Pressed)])")
+            .option(s.vertical, "vertical", "true")
+            .option(s.words, "text_before", "1, \"3 of 8\"")
+            .line(".build(mut v, \"pages\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { vertical: true, words: true } }
+}

@@ -12,7 +12,7 @@ pub enum Msg {
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        let parts: Vec<raikou.widgets.TextPart> = [raikou.widgets.heading_part(.H3, "The Engine"), raikou.widgets.paragraph_part("A design for a computer."), raikou.widgets.code_part("V1 × V2 = V4")]
+        let parts: Vec<raikou.widgets.TextPart> = [raikou.widgets.heading_part(.H3, "The Engine"), raikou.widgets.mixed_part([raikou.widgets.text_run("A design for a "), raikou.widgets.text_run("computer").weight(.Bold)], 300.0), raikou.widgets.code_part("V1 × V2 = V4")]
         let b = raikou.widgets.typography(parts)
         b = b.size(s.size)
         b.build(mut v, "article", t)
@@ -31,7 +31,7 @@ impl raikou.playground.Panel<Msg> for State {
     }
 
     fn code(s: State) -> str {
-        raikou.playground.code("let parts: Vec<raikou.widgets.TextPart> = [raikou.widgets.heading_part(.H3, \"The Engine\"), raikou.widgets.paragraph_part(\"A design for a computer.\"), raikou.widgets.code_part(\"V1 × V2 = V4\")]")
+        raikou.playground.code("let parts: Vec<raikou.widgets.TextPart> = [raikou.widgets.heading_part(.H3, \"The Engine\"), raikou.widgets.mixed_part([raikou.widgets.text_run(\"A design for a \"), raikou.widgets.text_run(\"computer\").weight(.Bold)], 300.0), raikou.widgets.code_part(\"V1 × V2 = V4\")]")
             .below("raikou.widgets.typography(parts)")
             .variant(true, "size", raikou.playground.size_name(s.size))
             .line(".build(mut v, \"article\", t)").done()

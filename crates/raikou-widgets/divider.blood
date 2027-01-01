@@ -82,16 +82,21 @@ priv fn Divider.draw_line<M>(b: Divider, mut v: ui.View<M>, key: str, t: raikou.
         v.decorative()
         return
     }
-    let ink = look.bg ?? t.border_subtle
-    let (on, period): (f32, f32) = if b.line == .Dotted { (thick, thick * 2.0) } else { (thick * 3.0, thick * 6.0) }
-    let size = if b.vertical { ui.Size { w: thick, h: LONGEST } } else { ui.Size { w: LONGEST, h: thick } }
+    broken_line(mut v, key, thick, b.vertical, b.line, look.bg ?? t.border_subtle)
+}
+
+/// A dashed or dotted line as long as the space there is. Timeline uses it too.
+fn broken_line<M>(mut v: ui.View<M>, key: str, thick: f32, vertical: bool, kind: LineStyle, ink: ui.Color) {
+    let space = if vertical { ui.Box { w: .Fixed(thick), h: .Fill } } else { ui.Box { w: .Fill, h: .Fixed(thick) } }
+    let (on, period): (f32, f32) = if kind == .Dotted { (thick, thick * 2.0) } else { (thick * 3.0, thick * 6.0) }
+    let size = if vertical { ui.Size { w: thick, h: LONGEST } } else { ui.Size { w: LONGEST, h: thick } }
     let window = v.open_stack(key, ui.Box { style: v.style(ui.Style { clip_children: true }), ..space })
     // The line is in a box of one point, or it would make everything around it as long as itself.
     let start = v.open_col("start", ui.Box { w: .Fixed(1.0), h: .Fixed(1.0) })
     v.canvas_static("line", size) { mut c =>
         let half = thick / 2.0
-        let end = if b.vertical { ui.canvas.Pt.new(half, LONGEST) } else { ui.canvas.Pt.new(LONGEST, half) }
-        c.line(if b.vertical { ui.canvas.Pt.new(half, 0.0) } else { ui.canvas.Pt.new(0.0, half) }, end, ui.canvas.StrokeStyle { width: thick, ink, dash_period: period, dash_duty: on / period, caps: ui.CAP_DASH })
+        let end = if vertical { ui.canvas.Pt.new(half, LONGEST) } else { ui.canvas.Pt.new(LONGEST, half) }
+        c.line(if vertical { ui.canvas.Pt.new(half, 0.0) } else { ui.canvas.Pt.new(0.0, half) }, end, ui.canvas.StrokeStyle { width: thick, ink, dash_period: period, dash_duty: on / period, caps: ui.CAP_DASH })
     }
     v.decorative()
     v.end(move start)

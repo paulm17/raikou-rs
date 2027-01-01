@@ -28,6 +28,7 @@ raikou.widgets.persona("Ada Lovelace")
 | `presence` | `presence: Presence` | `.None` | The dot on the avatar. |
 | `out_of_office` | nothing | off | Out of the office as well, which makes the dot a ring with an arrow. |
 | `presence_label` | `words: str` | the name of the state, in English | What a screen reader says for the dot, in another language for example. |
+| `presence_loading` | `loading: bool` | off | A halo around the dot that comes and goes, while the state is being fetched. The window redraws all the time while it is there. |
 | `presence_only` | nothing | off | Draws the dot instead of the avatar. |
 | `size` | `size: ControlSize` | `.Md` | The size. |
 | `text_place` | `place: PersonaText` | `.After` | Where the words are: after the avatar, before it, or below it. |

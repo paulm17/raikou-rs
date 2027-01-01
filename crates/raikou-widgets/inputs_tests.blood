@@ -86,8 +86,8 @@ test "a fieldset's frame starts halfway down its name, and names the group" {
     let name = at(w, "set/legend/name")
     let frame = at(w, "set/below/frame")
     assert (frame.y - name.y - name.h / 2.0).abs() < 0.01
-    assert (at(w, "set/below/frame/in").y - name.y - name.h - 10.0).abs() < 0.01
-    assert at(w, "set/below/frame/in").x == 20.0
+    assert (at(w, "set/below/frame/fields/in").y - name.y - name.h - 10.0).abs() < 0.01
+    assert at(w, "set/below/frame/fields/in").x == 20.0
     // The cover over the edge is on the edge itself.
     let cover = at(w, "set/legend/name/gap/line")
     assert cover.h == 1.0 && cover.y - frame.y < 0.6 && frame.y - cover.y < 0.6

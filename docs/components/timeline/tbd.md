@@ -4,4 +4,4 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## Undecided
 
-- The line is on the left only, and always solid.
+- Mantine can put content on the other side of the line from the title.

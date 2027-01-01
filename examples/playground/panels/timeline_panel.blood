@@ -8,6 +8,7 @@ pub struct State {
     pub line: f32 = 4.0
     pub square: bool = false
     pub icons: bool = false
+    pub on_the_right: bool = false
 }
 
 @derive(Copy, Eq)
@@ -18,6 +19,7 @@ pub enum Msg {
     Line { value: f32 }
     Square { on: bool }
     Icons { on: bool }
+    OnTheRight { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -33,6 +35,7 @@ impl raikou.playground.Panel<Msg> for State {
         let b = raikou.widgets.timeline(move items, if active == 0 { .None } else { .Some(active - 1) })
             .color(s.hue).bullet(s.bullet).line(s.line)
         if s.square { b = b.radius(.Xs) }
+        if s.on_the_right { b = b.align_right() }
         b.build(mut v, "timeline", t) { mut v, i => raikou.widgets.label("Note ${i + 1}").muted().build(mut v, "note", t) }
     }
 
@@ -43,6 +46,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.number_control(mut v, "line", t, "Line", s.line, raikou.playground.Range { min: 1.0, max: 6.0, step: 1.0 }) { value => Msg.Line { value } }
         raikou.widgets.switch<Msg>("Square bullets", s.square).on_change { on => .Square { on } }.build(mut v, "square", t)
         raikou.widgets.switch<Msg>("Icon", s.icons).on_change { on => .Icons { on } }.build(mut v, "icons", t)
+        raikou.widgets.switch<Msg>("On the right", s.on_the_right).on_change { on => .OnTheRight { value: on } }.build(mut v, "on_the_right", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -55,6 +59,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Line { value } => s.line = value
             .Square { on } => s.square = on
             .Icons { on } => s.icons = on
+            .OnTheRight { value } => s.on_the_right = value
         }
     }
 
@@ -69,6 +74,7 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.bullet != 20.0, "bullet", raikou.playground.number(s.bullet))
             .option(s.line != 4.0, "line", raikou.playground.number(s.line))
             .variant(s.square, "radius", "Xs")
+            .option(s.on_the_right, "align_right", "")
             .line(".build(mut v, \"timeline\", t) { mut v, i =>")
             .line("    raikou.widgets.label(\"Note $${i + 1}\").muted().build(mut v, \"note\", t)")
             .line("}").done()
@@ -76,5 +82,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { active: 1.0, hue: .Teal, bullet: 26.0, line: 2.0, square: true, icons: true } }
+    fn changed(_s: State) -> State { State { active: 1.0, hue: .Teal, bullet: 26.0, line: 2.0, square: true, icons: true, on_the_right: true } }
 }

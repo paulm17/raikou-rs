@@ -15,10 +15,11 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Uses
 
 - [choice_row](../_shared/choice_row.md): `ChoiceRow`, `close_choice`, `open_choice`
+- [Icon](../icon/develop.md): `icon`
 
 ## Used by
 
-None.
+- [ChoiceGroup](../choice_group/develop.md): `Switch`
 
 ## Looks and sums it calls
 

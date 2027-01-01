@@ -61,18 +61,64 @@ pub fn NavLink.build<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t: raik
 
 /// `body` draws the links inside it, and is called only while it is open.
 pub fn NavLink.build_with<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
-    let NavLink { label, description, left_icon, right_icon, right_text, active, open, variant, hue, radius, indent, disabled, click } = move b
-    let look = raikou.style.nav_link_recipe(t, variant, hue, radius, raikou.style.NavLinkState { active, disabled })
-    let label_st = v.style(look.label)
-    let quiet_st = v.style(look.description)
+    let (open, indent) = (b.open == .Some(true), b.indent)
+    let link = b.open_link(mut v, key, t)
+    let root = b.close_link(mut v, t, move link)
+    if open {
+        let inside = open_inner_links(mut v, indent)
+        body(mut v)
+        v.end(move inside)
+    }
+    v.end(move root)
+}
+
+/// `side` draws anything at the far end, such as a Badge. Text in it joins the link's spoken name.
+/// `body` is as in `build_with`.
+pub fn NavLink.build_side<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, side: |mut ui.View<M>| -> (), body: |mut ui.View<M>| -> ()) {
+    let (open, indent) = (b.open == .Some(true), b.indent)
+    let link = b.open_link(mut v, key, t)
+    side(mut v)
+    let root = b.close_link(mut v, t, move link)
+    if open {
+        let inside = open_inner_links(mut v, indent)
+        body(mut v)
+        v.end(move inside)
+    }
+    v.end(move root)
+}
+
+priv fn open_inner_links<M>(mut v: ui.View<M>, indent: raikou.core.ControlSize) -> ui.Group {
+    v.open_col("inside", ui.Box { pad: ui.Insets { left: indent.spacing() }, style: v.style(appearing()) })
+}
+
+priv struct OpenLink {
+    root: ui.Group
+    row: ui.Group
+}
+
+priv fn NavLink.look<M>(b: NavLink<M>, t: raikou.style.Theme) -> raikou.style.NavLinkLook {
+    raikou.style.nav_link_recipe(t, b.variant, b.hue, b.radius, raikou.style.NavLinkState { active: b.active, disabled: b.disabled })
+}
+
+/// Starts the link. What is drawn next, until `close_link`, is at its far end.
+priv fn NavLink.open_link<M>(b: NavLink<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) -> OpenLink {
+    let look = b.look(t)
     let root = v.open_col(key, ui.Box {})
     let row = v.open_row("link", ui.Box { gap: raikou.core.ControlSize.Sm.spacing(), align: .Center, pad: ui.Insets.xy(raikou.core.ControlSize.Sm.spacing(), 8.0), style: v.style(look.frame) })
-    if !left_icon.is_empty() { icon(left_icon).points(16.0).ink(look.ink).build(mut v, "left", t) }
+    if !b.left_icon.is_empty() { icon(b.left_icon).points(16.0).ink(look.ink).build(mut v, "left", t) }
     let words = v.open_col("words", ui.Box {})
-    v.text_box("label", label, .Fill, .Hug, label_st)
-    if !description.is_empty() { v.text_box("description", description, .Fill, .Hug, quiet_st) }
+    v.text_box("label", b.label, .Fill, .Hug, v.style(look.label))
+    if !b.description.is_empty() { v.text_box("description", b.description, .Fill, .Hug, v.style(look.description)) }
     v.end(move words)
-    if !right_text.is_empty() { v.text("right text", right_text, quiet_st) }
+    OpenLink { root: move root, row: move row }
+}
+
+/// Ends the link itself, and returns what it and the links inside it are in.
+priv fn NavLink.close_link<M>(move b: NavLink<M>, mut v: ui.View<M>, t: raikou.style.Theme, move link: OpenLink) -> ui.Group {
+    let look = b.look(t)
+    let OpenLink { root, row } = move link
+    let NavLink { right_icon, right_text, active, open, disabled, click, .. } = move b
+    if !right_text.is_empty() { v.text("right text", right_text, v.style(look.description)) }
     if !right_icon.is_empty() { icon(right_icon).points(16.0).ink(look.ink).build(mut v, "right", t) }
     if open is .Some(shown) { turned_chevron(mut v, if shown { 0.0 } else { -0.5 }, 14.0, look.ink) }
     v.end(move row)
@@ -80,10 +126,5 @@ pub fn NavLink.build_with<M>(move b: NavLink<M>, mut v: ui.View<M>, key: str, t:
     let flags = (if active { ui.SELECTABLE | ui.SELECTED } else { 0 }) | (if open == .Some(true) { ui.EXPANDED } else { 0 }) | (if disabled { ui.DISABLED } else { 0 })
     // Words here would replace the name that the text gives it.
     v.describe(flags, "")
-    if open == .Some(true) {
-        let inside = v.open_col("inside", ui.Box { pad: ui.Insets { left: indent.spacing() }, style: v.style(appearing()) })
-        body(mut v)
-        v.end(move inside)
-    }
-    v.end(move root)
+    root
 }

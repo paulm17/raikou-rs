@@ -12,6 +12,13 @@ pub struct RadioGroup<M> {
     pub gap: f32 = 10.0
     pub horizontal: bool = false
     pub disabled: bool = false
+    pub description: str = ""
+    pub error: str = ""
+    pub required: bool = false
+    /// Text under each option, in order.
+    pub details: Vec<str> = []
+    /// Options that can't be chosen.
+    pub off: Vec<u64> = []
     /// The message for each option, in order. Empty until `on_change`.
     pub clicks: Vec<M>
 }
@@ -53,21 +60,79 @@ pub fn RadioGroup.on_change<M>(move b: RadioGroup<M>, message: |u64| -> M) -> Ra
     RadioGroup { clicks: move clicks, ..b }
 }
 
+/// Text under the heading, for more detail.
+pub fn RadioGroup.description<M>(move b: RadioGroup<M>, words: str) -> RadioGroup<M> { RadioGroup { description: words.clone(), ..b } }
+
+/// An error message under the options.
+pub fn RadioGroup.error<M>(move b: RadioGroup<M>, words: str) -> RadioGroup<M> { RadioGroup { error: words.clone(), ..b } }
+
+/// Adds a star to the heading. Checking that something is chosen is up to the app.
+pub fn RadioGroup.required<M>(move b: RadioGroup<M>) -> RadioGroup<M> { RadioGroup { required: true, ..b } }
+
+/// Text under each option, in order.
+pub fn RadioGroup.details<M>(move b: RadioGroup<M>, words: [str]) -> RadioGroup<M> {
+    for i in 0..words.len() { b.details.push(words[i].clone()) }
+    b
+}
+
+/// The option at this index can't be chosen. Call it once for each.
+pub fn RadioGroup.disable<M>(move b: RadioGroup<M>, index: u64) -> RadioGroup<M> {
+    b.off.push(index)
+    b
+}
+
+priv fn RadioGroup.is_off<M>(b: RadioGroup<M>, index: u64) -> bool { b.disabled || b.off.contains(index) }
+
 pub fn RadioGroup.build<M: std.Clone + std.Storable>(move b: RadioGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let open = b.open(mut v, key, t)
+    for i in 0..b.options.len() { b.option(i, []).build(mut v, "$i", t) }
+    b.close(mut v, move open, t)
+}
+
+/// The same, with arrow keys that choose the next or last option. `on_arrow` is given its index, and
+/// an id for `move_focus`.
+pub fn RadioGroup.build_arrows<M: std.Clone + std.Storable>(move b: RadioGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_arrow: |u64, ui.Id| -> M) {
+    let open = b.open(mut v, key, t)
+    let count = b.options.len()
+    let list = v.scope_id()
+    for i in 0..count {
+        let next = step_index(count, i, true, { n => b.is_off(n) })
+        let last = step_index(count, i, false, { n => b.is_off(n) })
+        let keys: Vec<ChoiceKey<M>> = []
+        for arrow in [ui.KeyIn.Down, ui.KeyIn.Right] { keys.push(ChoiceKey { key: arrow, msg: on_arrow(next, choice_id(list.child("$next"))) }) }
+        for arrow in [ui.KeyIn.Up, ui.KeyIn.Left] { keys.push(ChoiceKey { key: arrow, msg: on_arrow(last, choice_id(list.child("$last"))) }) }
+        b.option(i, move keys).build(mut v, "$i", t)
+    }
+    b.close(mut v, move open, t)
+}
+
+priv struct OpenRadios {
+    root: ui.Group
+    list: ui.Group
+}
+
+priv fn RadioGroup.open<M>(b: RadioGroup<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) -> OpenRadios {
     let root = v.open_col(key, ui.Box { w: .Hug, gap: raikou.core.ControlSize.Xs.spacing() })
-    if !b.label.is_empty() {
-        let st = v.style(raikou.style.radio_group_recipe(t, b.size))
-        v.text("label", b.label, st)
-    }
+    b.words().draw_head(mut v, t)
     let layout = ui.Box { w: .Hug, gap: b.gap }
-    let list = if b.horizontal { v.open_row("options", layout) } else { v.open_col("options", layout) }
-    for i in 0..b.options.len() {
-        let option = Radio<M> {
-            label: b.options[i].clone(), selected: b.selected == .Some(i), variant: b.variant
-            hue: b.hue, size: b.size, disabled: b.disabled, click: b.clicks.get_cloned(i)
-        }
-        option.build(mut v, "$i", t)
-    }
+    OpenRadios { root: move root, list: if b.horizontal { v.open_row("options", layout) } else { v.open_col("options", layout) } }
+}
+
+priv fn RadioGroup.close<M>(b: RadioGroup<M>, mut v: ui.View<M>, move open: OpenRadios, t: raikou.style.Theme) {
+    let OpenRadios { root, list } = move open
     v.end(move list)
+    b.words().draw_error(mut v, t)
     v.end(move root)
+}
+
+priv fn RadioGroup.words<M>(b: RadioGroup<M>) -> GroupWords {
+    GroupWords { label: b.label.clone(), description: b.description.clone(), error: b.error.clone(), required: b.required, size: b.size }
+}
+
+priv fn RadioGroup.option<M: std.Clone + std.Storable>(b: RadioGroup<M>, i: u64, move keys: Vec<ChoiceKey<M>>) -> Radio<M> {
+    Radio<M> {
+        label: b.options[i].clone(), selected: b.selected == .Some(i), variant: b.variant
+        description: if i < b.details.len() { b.details[i].clone() } else { "" }
+        hue: b.hue, size: b.size, disabled: b.is_off(i), click: b.clicks.get_cloned(i), keys: move keys
+    }
 }

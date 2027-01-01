@@ -2,7 +2,7 @@
 
 Things that happened in order, joined by a line, with the ones reached in colour.
 
-**Source:** `crates/raikou-widgets/timeline.blood` · **Knitted:** uses 1 other widget file, used by none
+**Source:** `crates/raikou-widgets/timeline.blood` · **Knitted:** uses 2 other widget files, used by none
 
 ## Example
 
@@ -31,6 +31,7 @@ raikou.widgets.timeline(move items, .Some(1))
 |---|---|---|---|
 | `icon` | `symbol: str` | none | An SF Symbol in the bullet. Give the Timeline a `bullet` of about 24 with it. |
 | `color` | `hue: Hue` | none | The colour of this item once it is reached, and of the line under it. |
+| `line` | `line: LineStyle` | `.Solid` | The line under it: solid, dashed or dotted. |
 
 ## Options of Timeline
 
@@ -40,6 +41,7 @@ raikou.widgets.timeline(move items, .Some(1))
 | `bullet` | `pt: f32` | `20.0` | Width of the bullets, in points. |
 | `line` | `pt: f32` | `4.0` | Width of the line, in points. |
 | `radius` | `size: ControlSize` | circles | Rounding of the corners. |
+| `align_right` | nothing | off | Puts the line on the right, and the words to the left of it. |
 
 ## Drawing it
 

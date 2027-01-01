@@ -10,6 +10,7 @@ pub struct State {
     pub size: raikou.core.ControlSize = .Sm
     pub radius: raikou.core.ControlSize = .Xl
     pub disabled: bool = false
+    pub pin: bool = false
 }
 
 @derive(Copy, Eq)
@@ -21,6 +22,7 @@ pub enum Msg {
     Size { value: raikou.core.ControlSize }
     Radius { value: raikou.core.ControlSize }
     Disabled { on: bool }
+    Pin { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -28,6 +30,7 @@ impl raikou.playground.Panel<Msg> for State {
         let b = raikou.widgets.chip_group<Msg>(["React", "Svelte", "Vue"], s.picked)
             .variant(s.variant).color(s.hue).size(s.size).radius(s.radius).disabled(s.disabled)
         if s.single { b = b.single() }
+        if s.pin { b = b.icon("pin.fill") }
         b.on_change { option => .Pick { option } }
             .build(mut v, "chips", t)
     }
@@ -39,6 +42,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.switch<Msg>("A pin for the tick", s.pin).on_change { on => .Pin { value: on } }.build(mut v, "pin", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -58,6 +62,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Size { value } => s.size = value
             .Radius { value } => s.radius = value
             .Disabled { on } => s.disabled = on
+            .Pin { value } => s.pin = value
         }
     }
 
@@ -69,11 +74,12 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .variant(s.radius != .Xl, "radius", raikou.playground.size_name(s.radius))
             .option(s.disabled, "disabled", "true")
+            .option(s.pin, "icon", "\"pin.fill\"")
             .line(".on_change { option => .Pick { option } }")
             .line(".build(mut v, \"chips\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { single: true, variant: .Outline, hue: .Teal, size: .Lg, radius: .Sm, disabled: true } }
+    fn changed(_s: State) -> State { State { single: true, variant: .Outline, hue: .Teal, size: .Lg, radius: .Sm, disabled: true, pin: true } }
 }

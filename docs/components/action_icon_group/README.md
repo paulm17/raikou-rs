@@ -2,7 +2,7 @@
 
 ActionIcons joined into one bar, rounded only at its ends.
 
-**Source:** `crates/raikou-widgets/action_icon_group.blood` · **Knitted:** uses 1 other widget file, used by none
+**Source:** `crates/raikou-widgets/action_icon_group.blood` · **Knitted:** uses 2 other widget files, used by none
 
 ## Example
 
@@ -27,6 +27,7 @@ raikou.widgets.action_icon_group(icons)
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
 | `vertical` | `vertical: bool` | off | Stands it up. |
+| `text_before` | `index: u64, words: str` | none | Words before the icon at this index, such as a count. The number of icons puts them at the end. |
 
 ## Drawing it
 

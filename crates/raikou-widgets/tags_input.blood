@@ -194,7 +194,7 @@ pub fn TagsInput.build<M: std.Clone + OverlayMsg + std.Storable>(
         icon("xmark").points(raikou.style.step_arrow_size(size) * 0.8).ink(raikou.style.close_button_recipe(t, .None, false).ink).build(mut v, "clear", t)
         v.end(move side)
     }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }
 
 /// Where the last thing in the control starts, from its top left corner.

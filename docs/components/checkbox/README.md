@@ -2,7 +2,7 @@
 
 A tick box with a label. The app owns the state and passes it in on every draw.
 
-**Source:** `crates/raikou-widgets/checkbox.blood` · **Knitted:** uses 1 other widget file, used by 2
+**Source:** `crates/raikou-widgets/checkbox.blood` · **Knitted:** uses 2 other widget files, used by 3
 
 ## Example
 
@@ -32,10 +32,13 @@ raikou.widgets.checkbox<Msg>("I agree to sell my privacy", s.checked)
 | `label_left` | nothing | off | Puts the label before the control instead of after it. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |
 | `on_change` | `message: \|bool\| -> M` | none | `message` is given the new state and returns what to send. |
+| `icon` | `symbol: str` | a tick | An SF Symbol in place of the tick. |
 
 ## Drawing it
 
 - `build(mut v: ui.View<M>, key: str, t: Theme)`
+- `build_card(mut v: ui.View<M>, key: str, t: Theme, body: |mut ui.View<M>| -> ())`: Draws a card that is clicked as a whole, with the box at its left. `body` draws what goes under the label and description.
+- `build_indicator(mut v: ui.View<M>, key: str, t: Theme)`: Draws only the box, which can't be clicked and is skipped by screen readers. Use it inside something else that is, such as a row of a list.
 
 ## Screen readers
 

@@ -21,6 +21,7 @@ None.
 - [Label](../label/develop.md): `TextPlan`, `TextRun`, `draw_plain`, `draw_runs`
 - [List](../list/develop.md): `TextRun`
 - [Title](../title/develop.md): `TextPlan`, `TextRun`, `draw_plain`, `draw_runs`
+- [Typography](../typography/develop.md): `TextRun`
 
 ## Watch out for
 

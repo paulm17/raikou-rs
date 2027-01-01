@@ -1,7 +1,5 @@
-# Chip, ChipGroup: still open
+# Chip: still open
 
 What the marks mean, and what applies to every component, is in the [main list](../tbd.md).
 
-## Undecided
-
-- The tick can't be swapped for another icon.
+Nothing of its own.

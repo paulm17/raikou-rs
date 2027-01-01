@@ -24,6 +24,9 @@ pub struct StepInput<M> {
     /// `.None` uses the theme's radius.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub width: raikou.core.Length = .Fill
+    pub prefix: str = ""
+    pub suffix: str = ""
+    pub hide_arrows: bool = false
 }
 
 pub fn step_input<M>(label: str, text: str) -> StepInput<M> { StepInput { label: label.clone(), text: text.clone() } }
@@ -77,6 +80,21 @@ pub fn StepInput.left_icon<M>(move b: StepInput<M>, symbol: str) -> StepInput<M>
     StepInput { left_icon: symbol.clone(), ..b }
 }
 
+/// Quiet text at the start of the field, such as `"$$"`. It isn't part of the number.
+pub fn StepInput.prefix<M>(move b: StepInput<M>, words: str) -> StepInput<M> {
+    StepInput { prefix: words.clone(), ..b }
+}
+
+/// Quiet text at the end of the field, such as `"kg"`. It isn't part of the number.
+pub fn StepInput.suffix<M>(move b: StepInput<M>, words: str) -> StepInput<M> {
+    StepInput { suffix: words.clone(), ..b }
+}
+
+/// Draws no arrow buttons. The arrow keys still work.
+pub fn StepInput.hide_arrows<M>(move b: StepInput<M>) -> StepInput<M> {
+    StepInput { hide_arrows: true, ..b }
+}
+
 pub fn StepInput.variant<M>(move b: StepInput<M>, variant: raikou.style.FieldVariant) -> StepInput<M> {
     StepInput { variant, ..b }
 }
@@ -99,12 +117,12 @@ pub fn StepInput.disabled<M>(move b: StepInput<M>, disabled: bool) -> StepInput<
 
 /// `on_change` is given the new text and returns what to send.
 pub fn StepInput.build<M>(move b: StepInput<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, on_change: |move str| -> M) {
-    let StepInput { label, text, min, max, step, decimals, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width } = move b
+    let StepInput { label, text, min, max, step, decimals, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width, prefix, suffix, hide_arrows } = move b
     let rules = StepRules { min, max, step, decimals }
-    let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width }
+    let frame = FieldFrame { label, hide_label, description, error, placeholder, left_icon, required, disabled, variant, size, radius, width, prefix, suffix }
     let arrow = raikou.style.step_arrow_size(size)
-    let buttons = arrow * 1.7
-    let open = open_field(frame, mut v, key, t, text.is_empty(), buttons + 4.0)
+    let buttons = if hide_arrows { 0.0 } else { arrow * 1.7 }
+    let open = open_field(frame, mut v, key, t, text.is_empty(), if hide_arrows { 0.0 } else { buttons + 4.0 })
     // A character that can't be part of a number is refused by sending the old text back.
     v.field("input", open.name, text, open.spec) { move next =>
         on_change(if rules.accepts(next) { move next } else { text.clone() })
@@ -123,21 +141,23 @@ pub fn StepInput.build<M>(move b: StepInput<M>, mut v: ui.View<M>, key: str, t: 
         v.on_input { move ev =>
             let next = match ev.kind {
                 .Blur => rules.tidied(text)
-                .Down { button: .Left, .. } if ev.x >= ev.rect.w - buttons =>
+                .Down { button: .Left, .. } if !hide_arrows && ev.x >= ev.rect.w - buttons =>
                     rules.moved(text, if ev.y < ev.rect.h / 2.0 { 1.0 } else { -1.0 })
                 _ => return .Pass
             }
             if next == text { .Pass } else { ui.Reply.Send(on_change(move next)) }
         }
-        let side = v.open_row("steps", ui.Box { h: .Fill, justify: .End })
-        v.decorative()
-        let pair = v.open_col("pair", ui.Box { w: .Fixed(buttons), h: .Fill })
-        step_arrow(mut v, "up", "chevron.up", arrow, open.look.ink)
-        step_arrow(mut v, "down", "chevron.down", arrow, open.look.ink)
-        v.end(move pair)
-        v.end(move side)
+        if !hide_arrows {
+            let side = v.open_row("steps", ui.Box { h: .Fill, justify: .End })
+            v.decorative()
+            let pair = v.open_col("pair", ui.Box { w: .Fixed(buttons), h: .Fill })
+            step_arrow(mut v, "up", "chevron.up", arrow, open.look.ink)
+            step_arrow(mut v, "down", "chevron.down", arrow, open.look.ink)
+            v.end(move pair)
+            v.end(move side)
+        }
     }
-    close_field(frame, mut v, move open)
+    close_field(frame, mut v, move open, t)
 }
 
 priv fn step_arrow<M>(mut v: ui.View<M>, key: str, symbol: str, size: f32, ink: ui.Color) {

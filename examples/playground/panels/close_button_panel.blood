@@ -5,6 +5,7 @@ pub struct State {
     pub size: raikou.core.ControlSize = .Md
     pub radius: raikou.core.ControlSize = .Md
     pub disabled: bool = false
+    pub down: bool = false
 }
 
 @derive(Eq)
@@ -14,14 +15,16 @@ pub enum Msg {
     Radius { value: raikou.core.ControlSize }
     Disabled { on: bool }
     Clicked
+    Down { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
-        raikou.widgets.close_button<Msg>()
+        let b = raikou.widgets.close_button<Msg>()
             .label(s.label).size(s.size).radius(s.radius).disabled(s.disabled)
             .on_click(.Clicked)
-            .build(mut v, "close", t)
+        if s.down { b = b.icon("chevron.down") }
+        b.build(mut v, "close", t)
     }
 
     fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
@@ -29,6 +32,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.switch<Msg>("An arrow for the cross", s.down).on_change { on => .Down { value: on } }.build(mut v, "down", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -40,6 +44,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Radius { value } => s.radius = value
             .Disabled { on } => s.disabled = on
             .Clicked => {}
+            .Down { value } => s.down = value
         }
     }
 
@@ -49,11 +54,12 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Md, "size", raikou.playground.size_name(s.size))
             .variant(true, "radius", raikou.playground.size_name(s.radius))
             .option(s.disabled, "disabled", "true")
+            .option(s.down, "icon", "\"chevron.down\"")
             .line(".on_click(.Clicked)")
             .line(".build(mut v, \"close\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { label: "Dismiss", size: .Xl, radius: .Xl, disabled: true } }
+    fn changed(_s: State) -> State { State { label: "Dismiss", size: .Xl, radius: .Xl, disabled: true, down: true } }
 }

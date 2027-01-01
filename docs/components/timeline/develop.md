@@ -13,6 +13,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Uses
 
+- [Divider](../divider/develop.md): `LineStyle`, `broken_line`
 - [Icon](../icon/develop.md): `icon`
 
 ## Used by
@@ -22,6 +23,10 @@ None.
 ## Looks and sums it calls
 
 - `crates/raikou-style/timeline_recipe.blood`: `TimelineState`, `timeline_recipe`
+
+## Watch out for
+
+- A dashed line is Divider's `broken_line`.
 
 ## After a change
 

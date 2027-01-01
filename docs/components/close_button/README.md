@@ -25,6 +25,7 @@ raikou.widgets.close_button<Msg>()
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
 | `label` | `label: str` | `"Close"` | Says what it closes, such as "Close settings". Only screen readers show it. |
+| `icon` | `symbol: str` | `"xmark"` | An SF Symbol in place of the cross. |
 | `size` | `size: ControlSize` | `.Md` | The same sizes as an ActionIcon. |
 | `radius` | `size: ControlSize` | the theme's radius | Rounding of the corners. |
 | `disabled` | `disabled: bool` | off | Ignores the mouse and the keyboard. |

@@ -39,6 +39,7 @@ raikou.widgets.notification<Msg>("All 12 files are safe.")
 | `border` | nothing | off | Draws an outline. |
 | `width` | `width: Length` | `.Fill` | How wide it is. |
 | `on_close` | `msg: M` | none | Adds a cross, which sends `msg`. |
+| `close_icon` | `symbol: str` | `"xmark"` | An SF Symbol in place of the cross. |
 
 ## Drawing it
 

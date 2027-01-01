@@ -13,6 +13,7 @@ pub struct State {
     pub variant: raikou.style.ChoiceVariant = .Filled
     pub disabled: bool = false
     pub checked: bool = true
+    pub star: bool = false
 }
 
 @derive(Eq)
@@ -26,6 +27,7 @@ pub enum Msg {
     Color { value: raikou.style.Hue }
     Variant { value: raikou.style.ChoiceVariant, id: ui.Id }
     Disabled { on: bool }
+    Star { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -34,6 +36,7 @@ impl raikou.playground.Panel<Msg> for State {
             .description(s.description).error(s.error).size(s.size).color(s.hue).variant(s.variant)
             .disabled(s.disabled)
         if s.label_left { b = b.label_left() }
+        if s.star { b = b.icon("star.fill") }
         b.on_select(.Toggled { checked: !s.checked })
             .build(mut v, "radio", t)
     }
@@ -47,6 +50,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.color_control(mut v, "color", t, s.hue) { value => Msg.Color { value } }
         raikou.playground.choice_control(mut v, "variant", t, "Variant", VARIANTS, s.variant) { value, id => Msg.Variant { value, id } }
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.switch<Msg>("A star for the dot", s.star).on_change { on => .Star { value: on } }.build(mut v, "star", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -68,6 +72,7 @@ impl raikou.playground.Panel<Msg> for State {
                 raikou.widgets.move_focus(id, mut cmds)
             }
             .Disabled { on } => s.disabled = on
+            .Star { value } => s.star = value
         }
     }
 
@@ -80,11 +85,12 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.hue != .Blue, "color", raikou.playground.hue_name(s.hue))
             .variant(s.variant != .Filled, "variant", raikou.playground.name_of(VARIANTS, s.variant))
             .option(s.disabled, "disabled", "true")
+            .option(s.star, "icon", "\"star.fill\"")
             .line(".on_select(.Toggled { checked: !s.checked })")
             .line(".build(mut v, \"radio\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { label_left: true, label: "Something else", description: "Something else", error: "Something else", size: .Lg, hue: .Teal, variant: .Outline, disabled: true } }
+    fn changed(_s: State) -> State { State { label_left: true, label: "Something else", description: "Something else", error: "Something else", size: .Lg, hue: .Teal, variant: .Outline, disabled: true, star: true } }
 }

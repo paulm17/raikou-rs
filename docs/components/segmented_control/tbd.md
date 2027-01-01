@@ -8,5 +8,4 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## Undecided
 
-- Hovering an option doesn't darken its text. `ui` can do it now, with `hover_color` in a style.
-- Options are text only, all as wide as the widest, and can't be disabled one at a time.
+- Options hold text and an icon, not any component, and are all as wide as the widest.

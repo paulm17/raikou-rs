@@ -106,7 +106,7 @@ pub fn FileInput.build<M: std.Clone + std.Storable>(move b: FileInput<M>, mut v:
         icon("xmark").points(raikou.style.step_arrow_size(size) * 0.8).ink(raikou.style.close_button_recipe(t, .None, false).ink).build(mut v, "clear", t)
         v.end(move side)
     }
-    close_field(frame, mut v, move field)
+    close_field(frame, mut v, move field, t)
 }
 
 /// The last part of a path: `/notes/plan.md` gives `plan.md`.

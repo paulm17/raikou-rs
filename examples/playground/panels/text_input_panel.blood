@@ -16,6 +16,8 @@ pub struct State {
     pub read_only: bool = false
     pub disabled: bool = false
     pub text: str = ""
+    pub success: str = ""
+    pub loading: bool = false
 }
 
 @derive(Eq)
@@ -33,6 +35,8 @@ pub enum Msg {
     Required { on: bool }
     ReadOnly { on: bool }
     Disabled { on: bool }
+    Success { value: str }
+    Loading { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -43,6 +47,8 @@ impl raikou.playground.Panel<Msg> for State {
         if s.with_icon { b = b.left_icon("person") }
         if s.with_right_icon { b = b.right_icon("checkmark") }
         if s.required { b = b.required() }
+        b = b.success(s.success)
+        if s.loading { b = b.loading(true) }
         b.build(mut v, "name", t) { move text => .Typed { text } }
     }
 
@@ -59,6 +65,8 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.widgets.switch<Msg>("Required", s.required).on_change { on => .Required { on } }.build(mut v, "required", t)
         raikou.widgets.switch<Msg>("Read-only", s.read_only).on_change { on => .ReadOnly { on } }.build(mut v, "read_only", t)
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
+        raikou.widgets.text_input<Msg>("Success", s.success).build(mut v, "success", t) { move text => .Success { value: text } }
+        raikou.widgets.switch<Msg>("Loading", s.loading).on_change { on => .Loading { value: on } }.build(mut v, "loading", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -81,6 +89,8 @@ impl raikou.playground.Panel<Msg> for State {
             .Required { on } => s.required = on
             .ReadOnly { on } => s.read_only = on
             .Disabled { on } => s.disabled = on
+            .Success { value } => s.success = value
+            .Loading { value } => s.loading = value
         }
     }
 
@@ -97,10 +107,12 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.required, "required", "")
             .option(s.read_only, "read_only", "true")
             .option(s.disabled, "disabled", "true")
+            .words(!s.success.is_empty(), "success", s.success)
+            .option(s.loading, "loading", "true")
             .line(".build(mut v, \"name\", t) { move text => .Typed { text } }").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", with_icon: true, size: .Lg, radius: .Xl, required: true, disabled: true, with_right_icon: true, read_only: true } }
+    fn changed(_s: State) -> State { State { variant: .Filled, label: "Something else", placeholder: "Something else", description: "Something else", error: "Something else", with_icon: true, size: .Lg, radius: .Xl, required: true, disabled: true, with_right_icon: true, read_only: true, success: "That is free", loading: true } }
 }

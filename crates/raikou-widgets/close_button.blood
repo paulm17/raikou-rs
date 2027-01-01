@@ -8,6 +8,8 @@ pub struct CloseButton<M> {
     /// `.None` uses the theme's radius.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub disabled: bool = false
+    /// An SF Symbol.
+    pub symbol: str = "xmark"
     pub click: Option<M> = .None
 }
 
@@ -15,6 +17,9 @@ pub fn close_button<M>() -> CloseButton<M> { CloseButton {} }
 
 /// Says what it closes, such as "Close settings". Only screen readers show it.
 pub fn CloseButton.label<M>(move b: CloseButton<M>, label: str) -> CloseButton<M> { CloseButton { label: label.clone(), ..b } }
+
+/// An SF Symbol in place of the cross.
+pub fn CloseButton.icon<M>(move b: CloseButton<M>, symbol: str) -> CloseButton<M> { CloseButton { symbol: symbol.clone(), ..b } }
 
 /// The same sizes as an ActionIcon.
 pub fn CloseButton.size<M>(move b: CloseButton<M>, size: raikou.core.ControlSize) -> CloseButton<M> { CloseButton { size, ..b } }
@@ -26,7 +31,7 @@ pub fn CloseButton.disabled<M>(move b: CloseButton<M>, disabled: bool) -> CloseB
 pub fn CloseButton.on_click<M>(move b: CloseButton<M>, move msg: M) -> CloseButton<M> { CloseButton { click: .Some(move msg), ..b } }
 
 pub fn CloseButton.build<M>(move b: CloseButton<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let CloseButton { label, size, radius, disabled, click } = move b
+    let CloseButton { label, size, radius, disabled, symbol, click } = move b
     let look = raikou.style.close_button_recipe(t, radius, disabled)
-    draw_action_icon(ActionIcon { symbol: "xmark", label, size, disabled, click: move click }, mut v, key, t, look)
+    draw_action_icon(ActionIcon { symbol, label, size, disabled, click: move click }, mut v, key, t, look)
 }

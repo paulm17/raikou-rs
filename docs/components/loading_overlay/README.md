@@ -30,6 +30,8 @@ raikou.widgets.loading_overlay(true)
 |---|---|---|---|
 | `size` | `size: ControlSize` | `.Md` | Sets the size of the loading indicator. |
 | `color` | `hue: Hue` | `.Primary` | Colours the loading indicator. |
+| `kind` | `kind: LoadingKind` | `.Oval` | A spinning arc, bars or dots. |
+| `dim` | `strength: f32` | `0.75` | How much the content is covered, from 0 to 1. Starts at 0.75. |
 | `radius` | `size: ControlSize` | none | Rounds the dimmed area, to match what it covers. |
 | `label` | `label: str` | `"Loading"` | What a screen reader says while it is busy. |
 

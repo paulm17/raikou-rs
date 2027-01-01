@@ -6,6 +6,7 @@ pub struct State {
     pub radius: raikou.core.ControlSize = .Md
     pub shadow: raikou.core.ControlSize = .Sm
     pub border: bool = true
+    pub horizontal: bool = false
 }
 
 @derive(Copy, Eq)
@@ -14,6 +15,7 @@ pub enum Msg {
     Radius { value: raikou.core.ControlSize }
     Shadow { value: raikou.core.ControlSize }
     Border { on: bool }
+    Horizontal { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -23,6 +25,7 @@ impl raikou.playground.Panel<Msg> for State {
         let b = raikou.widgets.card(parts)
             .pad(s.pad).radius(s.radius).shadow(s.shadow)
         if s.border { b = b.border() }
+        if s.horizontal { b = b.horizontal() }
         b.build(mut v, "card", t) { mut v, i =>
             raikou.widgets.label(["Header", "The card's content", "Footer"][i]).build(mut v, "words", t)
         }
@@ -33,6 +36,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
         raikou.playground.size_control(mut v, "shadow", t, "Shadow", s.shadow) { value => Msg.Shadow { value } }
         raikou.widgets.switch<Msg>("Border", s.border).on_change { on => .Border { on } }.build(mut v, "border", t)
+        raikou.widgets.switch<Msg>("Horizontal", s.horizontal).on_change { on => .Horizontal { value: on } }.build(mut v, "horizontal", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -43,6 +47,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Radius { value } => s.radius = value
             .Shadow { value } => s.shadow = value
             .Border { on } => s.border = on
+            .Horizontal { value } => s.horizontal = value
         }
     }
 
@@ -54,6 +59,7 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(true, "radius", raikou.playground.size_name(s.radius))
             .variant(true, "shadow", raikou.playground.size_name(s.shadow))
             .option(s.border, "border", "")
+            .option(s.horizontal, "horizontal", "")
             .line(".build(mut v, \"card\", t) { mut v, i =>")
             .line("    raikou.widgets.label([\"Header\", \"The card's content\", \"Footer\"][i]).build(mut v, \"words\", t)")
             .line("}").done()
@@ -61,5 +67,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Fixed(320.0) }
 
-    fn changed(_s: State) -> State { State { pad: .Xl, radius: .Xl, shadow: .Lg, border: false } }
+    fn changed(_s: State) -> State { State { pad: .Xl, radius: .Xl, shadow: .Lg, border: false, horizontal: true } }
 }

@@ -10,6 +10,8 @@ pub struct Chip<M> {
     /// `.None` is fully round.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub disabled: bool = false
+    /// Shown when it is on. Empty is a tick.
+    pub symbol: str = ""
     pub radio: bool = false
     pub click: Option<M> = .None
 }
@@ -25,13 +27,16 @@ pub fn Chip.size<M>(move b: Chip<M>, size: raikou.core.ControlSize) -> Chip<M> {
 
 pub fn Chip.radius<M>(move b: Chip<M>, size: raikou.core.ControlSize) -> Chip<M> { Chip { radius: .Some(size), ..b } }
 
+/// An SF Symbol in place of the tick.
+pub fn Chip.icon<M>(move b: Chip<M>, symbol: str) -> Chip<M> { Chip { symbol: symbol.clone(), ..b } }
+
 pub fn Chip.disabled<M>(move b: Chip<M>, disabled: bool) -> Chip<M> { Chip { disabled, ..b } }
 
 /// `message` is given the new state and returns what to send.
 pub fn Chip.on_change<M>(move b: Chip<M>, message: |bool| -> M) -> Chip<M> { Chip { click: .Some(message(!b.checked)), ..b } }
 
 pub fn Chip.build<M>(move b: Chip<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let Chip { label, checked, variant, hue, size, radius, disabled, radio, click } = move b
+    let Chip { label, checked, variant, hue, size, radius, disabled, symbol, radio, click } = move b
     let look = raikou.style.chip_recipe(t, variant, hue, size, radius, raikou.style.ChoiceState { on: checked, disabled })
     let root = v.open_stack(key, ui.Box { w: .Fixed(chip_width(label, size, mut v)), h: .Fixed(raikou.style.chip_height(size)) })
     // The label on the button is only for screen readers, so its text takes no space.
@@ -52,8 +57,11 @@ pub fn Chip.build<M>(move b: Chip<M>, mut v: ui.View<M>, key: str, t: raikou.sty
     if checked {
         let side = raikou.style.chip_tick(size)
         let ink = look.ink
-        let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.INSTANT.enter) })
-        v.canvas_static_styled("tick", ui.Size { w: side, h: side }, fade) { mut c => draw_tick(mut c, side, ink) }
+        if !symbol.is_empty() { icon(symbol).points(side).ink(ink).build(mut v, "icon", t) }
+        else {
+            let fade = v.style(ui.Style { fade_enter: true, transition: .Curve(motion.INSTANT.enter) })
+            v.canvas_static_styled("tick", ui.Size { w: side, h: side }, fade) { mut c => draw_tick(mut c, side, ink) }
+        }
     }
     v.text("label", label, v.style(look.label))
     v.end(move face)
@@ -75,6 +83,8 @@ pub struct ChipGroup<M> {
     pub size: raikou.core.ControlSize = .Sm
     pub radius: Option<raikou.core.ControlSize> = .None
     pub disabled: bool = false
+    /// Shown when it is on. Empty is a tick.
+    pub symbol: str = ""
     /// In points. 0 is one line.
     pub width: f32 = 0.0
     /// The message for each option, in order. Empty until `on_change`.
@@ -101,6 +111,9 @@ pub fn ChipGroup.size<M>(move b: ChipGroup<M>, size: raikou.core.ControlSize) ->
 
 pub fn ChipGroup.radius<M>(move b: ChipGroup<M>, size: raikou.core.ControlSize) -> ChipGroup<M> { ChipGroup { radius: .Some(size), ..b } }
 
+/// An SF Symbol in place of the tick.
+pub fn ChipGroup.icon<M>(move b: ChipGroup<M>, symbol: str) -> ChipGroup<M> { ChipGroup { symbol: symbol.clone(), ..b } }
+
 pub fn ChipGroup.disabled<M>(move b: ChipGroup<M>, disabled: bool) -> ChipGroup<M> { ChipGroup { disabled, ..b } }
 
 /// Starts a new line where a chip doesn't fit in this many points. Without it there is one line.
@@ -126,7 +139,7 @@ pub fn ChipGroup.build<M: std.Clone + std.Storable>(move b: ChipGroup<M>, mut v:
         for i in first..lines[line] {
             let one = Chip<M> {
                 label: b.options[i].clone(), checked: b.picked.contains(i), variant: b.variant, hue: b.hue, size: b.size
-                radius: b.radius, disabled: b.disabled, radio: b.single, click: b.clicks.get_cloned(i)
+                radius: b.radius, disabled: b.disabled, symbol: b.symbol.clone(), radio: b.single, click: b.clicks.get_cloned(i)
             }
             one.build(mut v, "$i", t)
         }

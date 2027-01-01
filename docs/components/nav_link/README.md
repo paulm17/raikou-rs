@@ -50,6 +50,7 @@ raikou.widgets.nav_link<Msg>("Settings")
 
 - `build(mut v: ui.View<M>, key: str, t: Theme)`
 - `build_with(mut v: ui.View<M>, key: str, t: Theme, body: |mut ui.View<M>| -> ())`: `body` draws the links inside it, and is called only while it is open.
+- `build_side(mut v: ui.View<M>, key: str, t: Theme, side: |mut ui.View<M>| -> (), body: |mut ui.View<M>| -> ())`: `side` draws anything at the far end, such as a Badge. Text in it joins the link's spoken name. `body` is as in `build_with`.
 
 ## Screen readers
 

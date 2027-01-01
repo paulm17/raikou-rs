@@ -15,6 +15,7 @@ pub struct State {
     pub disabled: bool = false
     pub indeterminate: bool = false
     pub checked: bool = true
+    pub heart: bool = false
 }
 
 @derive(Eq)
@@ -30,6 +31,7 @@ pub enum Msg {
     Size { value: raikou.core.ControlSize }
     Disabled { on: bool }
     Indeterminate { on: bool }
+    Heart { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -38,6 +40,7 @@ impl raikou.playground.Panel<Msg> for State {
             .description(s.description).error(s.error).color(s.hue).variant(s.variant).radius(s.radius)
             .size(s.size).disabled(s.disabled).indeterminate(s.indeterminate)
         if s.label_left { b = b.label_left() }
+        if s.heart { b = b.icon("heart.fill") }
         b.on_change { checked => .Toggled { checked } }
             .build(mut v, "checkbox", t)
     }
@@ -53,6 +56,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
         raikou.widgets.switch<Msg>("Disabled", s.disabled).on_change { on => .Disabled { on } }.build(mut v, "disabled", t)
         raikou.widgets.switch<Msg>("Indeterminate", s.indeterminate).on_change { on => .Indeterminate { on } }.build(mut v, "indeterminate", t)
+        raikou.widgets.switch<Msg>("A heart for the tick", s.heart).on_change { on => .Heart { value: on } }.build(mut v, "heart", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -76,6 +80,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Size { value } => s.size = value
             .Disabled { on } => s.disabled = on
             .Indeterminate { on } => s.indeterminate = on
+            .Heart { value } => s.heart = value
         }
     }
 
@@ -90,11 +95,12 @@ impl raikou.playground.Panel<Msg> for State {
             .variant(s.size != .Sm, "size", raikou.playground.size_name(s.size))
             .option(s.disabled, "disabled", "true")
             .option(s.indeterminate, "indeterminate", "true")
+            .option(s.heart, "icon", "\"heart.fill\"")
             .line(".on_change { checked => .Toggled { checked } }")
             .line(".build(mut v, \"checkbox\", t)").done()
     }
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { label_left: true, label: "Something else", description: "Something else", error: "Something else", hue: .Teal, variant: .Outline, radius: .Xl, size: .Lg, disabled: true, indeterminate: true } }
+    fn changed(_s: State) -> State { State { label_left: true, label: "Something else", description: "Something else", error: "Something else", hue: .Teal, variant: .Outline, radius: .Xl, size: .Lg, disabled: true, indeterminate: true, heart: true } }
 }

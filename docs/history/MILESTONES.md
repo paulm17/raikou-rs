@@ -577,6 +577,28 @@ Six commits, from `Name icon buttons with describe_label` to `Add AvatarGroup`
 - Tests cover each change. The gallery was rendered before and after: only what was meant to change did, and what is below it moved down.
 - Not tried in a real window or with VoiceOver, nor was `on_enter` with an input method such as Japanese.
 
+## M16: Mantine's primitives and simple components
+
+Seven commits, from `Add Center, Space, Overlay, Portal, Affix, VisuallyHidden and FloatingIndicator` to `Give choices groups and cards, and join buttons`
+
+**Added**
+- Layout and text: Center, Space, Overlay, Portal, Affix, VisuallyHidden, FloatingIndicator, NumberFormatter, Typography.
+- Buttons, indicators and inputs: ButtonGroup, ChoiceGroup, ColorSwatch, DataList, DownloadTrigger, EmptyState, Fieldset, FileButton, Input, NativeSelect, Persona, SemiCircleProgress, Stat, Toggle.
+
+**Changed**
+- Most existing components in the two groups got the options Mantine has and they lacked: margins, mixed text styles, gradients, sections, stripes, cards, custom icons, success and loading states, and more. Each README lists them.
+- RadioGroup has arrow keys, with `build_arrows`.
+- Apps that only use the widgets' own functions don't have to change. New options start off, except that Highlight now finds "café" for "cafe": call `match_accents` for the old way.
+- Apps that go lower must change: `raikou.core.find_words` takes a `WordSearch`, `mark_pieces` is gone, `raikou.style.title_recipe` takes a size and an alignment, and `Highlight`'s `whole_words` field is now in `search`.
+
+**Checked**
+- All tests, check, lint, and the layer and docs scripts, before each commit.
+- Every new look was rendered in both themes and looked over.
+- Not tried in a real window or with VoiceOver. Things that move were only rendered standing still.
+
+**Issues**
+- What is still missing is in the [comparison](../comparison.md) and each component's own list. Most of it waits for Blood.
+
 ## Checking a milestone
 
 ```sh

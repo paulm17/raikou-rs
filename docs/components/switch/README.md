@@ -2,7 +2,7 @@
 
 Turns one setting on or off. The app owns the state and passes it in on every draw.
 
-**Source:** `crates/raikou-widgets/switch.blood` · **Knitted:** uses 1 other widget file, used by none
+**Source:** `crates/raikou-widgets/switch.blood` · **Knitted:** uses 2 other widget files, used by 1
 
 ## Example
 
@@ -24,6 +24,7 @@ raikou.widgets.switch<Msg>("Send me the news", s.checked)
 |---|---|---|---|
 | `track_labels` | `on: str, off: str` | none | Short text inside the track for each state, such as "ON" and "OFF". The track widens to fit. |
 | `thumb_dot` | `shown: bool` | on | Whether the thumb has a dot in the track's colour. It does by default. |
+| `thumb_icons` | `on: str, off: str` | a dot | SF Symbols in the thumb for each state, in place of its dot. An empty one shows the dot. |
 | `description` | `description: str` | none | Text under the label, for more detail. |
 | `error` | `error: str` | none | An error message under the label. Also marks the control as wrong. |
 | `color` | `hue: Hue` | `.Primary` | The colour, from the theme's palettes. |

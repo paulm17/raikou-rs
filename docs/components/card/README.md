@@ -46,6 +46,7 @@ raikou.widgets.card(parts)
 | `radius` | `size: ControlSize` | the theme's radius | Rounding of the corners. |
 | `shadow` | `size: ControlSize` | none | Draws a shadow. |
 | `border` | nothing | off | Draws an outline. |
+| `horizontal` | nothing | off | Puts the parts side by side. Each is as wide as its content, except the last, which takes what is left. |
 
 ## Drawing it
 

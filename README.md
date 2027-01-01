@@ -20,16 +20,16 @@ To see the components together on one page, run `blood run gallery.main`. To try
 
 ## Components
 
-- **Layout:** AppShell, Box, Card, Container, Flex, Grid, Group, Paper, ScrollArea, SimpleGrid, Stack
-- **Text:** Blockquote, Code, Highlight, Kbd, Label, List, Mark, Spoiler, Title
-- **Buttons and links:** ActionIcon, ActionIconGroup, Anchor, Burger, Button, CloseButton, CopyButton, UnstyledButton
-- **Fields:** Autocomplete, ColorPicker, Combobox, DateInput, Dropzone, FileInput, JsonInput, MaskInput, MultiSelect, PinInput, Select, StepInput, TagsInput, Textarea, TextInput, TreeSelect
-- **Choices and sliders:** Checkbox, Chip, Radio, RadioGroup, RangeSlider, Rating, SegmentedControl, Slider, Switch
+- **Layout:** Affix, AppShell, Box, Card, Center, Container, Flex, Grid, Group, Overlay, Paper, Portal, ScrollArea, SimpleGrid, Space, Stack
+- **Text:** Blockquote, Code, Highlight, Kbd, Label, List, Mark, NumberFormatter, Spoiler, Title, Typography
+- **Buttons and links:** ActionIcon, ActionIconGroup, Anchor, Burger, Button, ButtonGroup, CloseButton, CopyButton, DownloadTrigger, FileButton, Toggle, UnstyledButton
+- **Fields:** Autocomplete, ColorPicker, Combobox, DateInput, Dropzone, Fieldset, FileInput, Input, JsonInput, MaskInput, MultiSelect, NativeSelect, PinInput, Select, StepInput, TagsInput, Textarea, TextInput, TreeSelect
+- **Choices and sliders:** Checkbox, Chip, ChipGroup, ChoiceGroup, Radio, RadioGroup, RangeSlider, Rating, SegmentedControl, Slider, Switch
 - **Finding your way:** Breadcrumbs, MenuBar, NavLink, Pagination, Spotlight, Stepper, Tabs
-- **Messages and progress:** Alert, LoadingIndicator, LoadingOverlay, NavigationProgress, Notification, ProgressBar, RingProgress, Skeleton
+- **Messages and progress:** Alert, EmptyState, LoadingIndicator, LoadingOverlay, NavigationProgress, Notification, ProgressBar, RingProgress, SemiCircleProgress, Skeleton
 - **Things that open:** Accordion, Collapse, ContextMenu, Drawer, HoverCard, Menu, Modal, Popover, Tooltip
-- **Showing things:** Avatar, AvatarGroup, Badge, Carousel, Icon, Image, Indicator, Lightbox, Pill, Sortable, Table, ThemeIcon, Timeline, Tree
-- **Small helpers:** Divider, InputLabel, ThemeScope, TitleBar, Trigger
+- **Showing things:** Avatar, AvatarGroup, Badge, Carousel, ColorSwatch, DataList, FloatingIndicator, Icon, Image, Indicator, Lightbox, Persona, Pill, Sortable, Stat, Table, ThemeIcon, Timeline, Tree
+- **Small helpers:** Divider, InputLabel, ThemeScope, TitleBar, Trigger, VisuallyHidden
 
 ## Learn more
 

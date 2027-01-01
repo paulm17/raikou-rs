@@ -4,8 +4,11 @@ What the marks mean, and what applies to every component, is in the [main list](
 
 ## To do
 
-- Bold words, links and code inside a paragraph.
-- Tables.
+- Links inside a paragraph, and tables.
+
+## Blocked by Blood
+
+- A paragraph with mixed styles must be told its width, because `ui` doesn't say how wide the page is.
 
 ## Ignored
 
