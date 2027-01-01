@@ -32,7 +32,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Watch out for
 
-- The label is drawn too small to see, under the icon. That is what gives the button its spoken name.
+- The label isn't drawn. `v.describe_label` makes it the button's spoken name.
 - `draw_action_icon` draws Alert's cross, CloseButton and the icons of an ActionIconGroup.
 - It must stay a single clickable box, or a trigger can't be attached to it.
 

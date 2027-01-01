@@ -25,7 +25,7 @@ None.
 
 ## Watch out for
 
-- It is drawn on a canvas. The label is drawn too small to see, for screen readers.
+- It is drawn on a canvas. The label isn't drawn: `v.describe_label` makes it the spoken name.
 
 ## Inside the file
 

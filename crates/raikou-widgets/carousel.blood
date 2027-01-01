@@ -119,11 +119,11 @@ priv fn slide_controls<M: std.Clone + std.Storable + SlideMsg>(b: Carousel, run:
             else if forward != run.mirrored { "chevron.right" } else { "chevron.left" }
         let st = v.style(look.frame)
         let button = v.open_stack(key, ui.Box { w: side, h: side, style: st })
-        v.text("label", name, quiet_text(mut v))
         let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
         icon(symbol).points(b.control_size * 0.5).ink(look.ink).build(mut v, "icon", t)
         v.end(move face)
         v.end(move button)
+        v.describe_label(name)
         v.on_click(s.msg(.Go { index: to }))
         run.keys(s, mut v)
     }
@@ -144,11 +144,11 @@ priv fn slide_dots<M: std.Clone + std.Storable + SlideMsg>(b: Carousel, run: Sli
         let st = v.style(raikou.style.carousel_dot_recipe(on))
         let size = if b.vertical { ui.Size { w: DOT, h: 25.0 } } else { ui.Size { w: 25.0, h: DOT } }
         let dot = v.open_stack("dot$i", ui.Box { w: .Fixed(std.num.max(size.w, DOT_CLICK)), h: .Fixed(std.num.max(size.h, DOT_CLICK)) })
-        v.text("label", "Go to slide ${i + 1}", quiet_text(mut v))
         let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
         v.rect("dot", ui.Box { w: .Fixed(size.w), h: .Fixed(size.h), style: st })
         v.end(move face)
         v.end(move dot)
+        v.describe_label("Go to slide ${i + 1}")
         v.on_click(s.msg(.Go { index: i }))
         run.keys(s, mut v)
         v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")

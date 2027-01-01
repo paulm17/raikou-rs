@@ -239,11 +239,11 @@ priv fn dark_button<M: std.Clone + std.Storable>(mut v: ui.View<M>, t: raikou.st
 priv fn icon_button<M>(mut v: ui.View<M>, t: raikou.style.Theme, key: str, symbol: str, points: f32, name: str, side: f32, look: raikou.style.ActionIconLook) {
     let st = v.style(look.frame)
     let button = v.open_stack(key, ui.Box { w: .Fixed(side), h: .Fixed(side), style: st })
-    v.text("label", name, quiet_text(mut v))
     let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
     icon(symbol).points(points).ink(look.ink).build(mut v, "icon", t)
     v.end(move face)
     v.end(move button)
+    v.describe_label(name)
 }
 
 priv fn lightbox_arrows<M: std.Clone + std.Storable + SlideMsg>(run: SlideRun, s: SlideState, mut v: ui.View<M>, t: raikou.style.Theme) {
@@ -271,16 +271,13 @@ priv fn lightbox_thumbs<M: std.Clone + std.Storable + SlideMsg>(b: Lightbox<M>, 
         let place = open_slide(follow, l, side, i, mut v)
         let st = v.style(raikou.style.lightbox_thumb_recipe(t, on))
         let thumb = v.open_stack("thumb", ui.Box { h: .Fill, style: st })
-        // Clear of the border, which would hide it from screen readers too.
-        let name = v.open_row("name", ui.Box { pad: ui.Insets.all(4.0) })
-        v.text("label", "Go to slide ${i + 1}", quiet_text(mut v))
-        v.end(move name)
         let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
         v.decorative()
         if b.slides[i].thumbnail is .Some((id, size)) { v.image("picture", raikou.core.Fit.Cover.size(size, ui.Size { w: side, h: side }), id) }
         else { v.text("number", "${i + 1}", v.style(raikou.style.lightbox_text_recipe())) }
         v.end(move face)
         v.end(move thumb)
+        v.describe_label("Go to slide ${i + 1}")
         v.on_click(s.msg(.Go { index: i }))
         v.describe(ui.SELECTABLE | (if on { ui.SELECTED } else { 0 }), "")
         v.end(move place)

@@ -33,13 +33,12 @@ pub fn Burger.build<M>(move b: Burger<M>, mut v: ui.View<M>, key: str, t: raikou
     let ink = if disabled { t.disabled_text } else { raikou.style.burger_ink(t, hue) }
     let side: ui.Sizing = .Fixed { pt: long + 10.0 }
     let root = v.open_stack(key, ui.Box { w: side, h: side, style: v.style(ui.Style { radius: t.radius }) })
-    // Too small to see. It gives the button its spoken name.
-    v.text("label", label, v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) }))
     let face = v.open_row("face", ui.Box { h: .Fill, align: .Center, justify: .Center })
     v.decorative()
     draw_burger(mut v, opened, long, if line > 0.0 { line } else { long / 12.0 }, ink)
     v.end(move face)
     v.end(move root)
+    v.describe_label(label)
     if move click is .Some(msg) { v.on_click(move msg) }
     v.describe((if opened { ui.EXPANDED } else { 0 }) | (if disabled { ui.DISABLED } else { 0 }), "")
 }

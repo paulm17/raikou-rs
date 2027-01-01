@@ -83,17 +83,10 @@ priv fn page_button<M>(b: Pagination, mut v: ui.View<M>, key: str, t: raikou.sty
     })
     match face {
         .Number { n } => v.text("label", "$n", v.style(look.label))
-        .Arrow { symbol, label } => {
-            // Too small to see, and behind the icon. It gives the button its spoken name.
-            let quiet = v.style(ui.Style { opacity: 0.001, font: ui.Font.sized(1.0, ui.FACE_REGULAR) })
-            // A fixed size, or the hidden words would widen the button.
-            let both = v.open_stack("face", ui.Box { w: .Fixed(side * 0.5), h: .Fixed(side * 0.5) })
-            v.text("label", label, quiet)
-            icon(symbol).points(side * 0.5).ink(look.ink).build(mut v, "icon", t)
-            v.end(move both)
-        }
+        .Arrow { symbol, .. } => icon(symbol).points(side * 0.5).ink(look.ink).build(mut v, "icon", t)
     }
     v.end(move root)
+    if face is .Arrow { label, .. } { v.describe_label(label) }
     v.on_click(move msg)
     v.describe((if disabled { ui.DISABLED } else { 0 }) | (if current { ui.SELECTED } else { 0 }), "")
 }

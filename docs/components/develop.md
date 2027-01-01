@@ -72,7 +72,7 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 - A control with a label beside it starts with `open_choice` and ends with `close_choice`, as Checkbox does.
 - For a disabled component, still call `v.on_click`, then `v.describe(ui.DISABLED, "")`. Clicks and focus are blocked, and screen readers still announce it.
 - Text inside a clickable component becomes its spoken name. Fully transparent text doesn't count.
-- A component with no visible text must ask for a label in its constructor, as ActionIcon does. It draws the label too small and faint to see, under the icon.
+- A component with no visible text must ask for a label in its constructor, as ActionIcon does, and give it to `v.describe_label` after closing the button.
 - If a component also accepts custom content, add `build_content`, with the block as the last argument. Blood rejects passing one block through another, so open the containers in one function and close them in a second, as `open_frame` and `close_frame` do. The same goes for blocks that use local variables in a function generic over `M`.
 
 - Never give `v.describe` text to a button that takes its name from its content: the text replaces the name.

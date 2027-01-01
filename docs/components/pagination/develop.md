@@ -27,7 +27,6 @@ None.
 ## Watch out for
 
 - Which numbers show is worked out in `crates/raikou-core/page_range.blood`.
-- Previous and next have a fixed size, or their hidden words would widen them.
 
 ## After a change
 
