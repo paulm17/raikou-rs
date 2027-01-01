@@ -2,7 +2,7 @@
 
 A Paper made of parts, some padded and some reaching its edges.
 
-Mantine's sections cancel the card's padding. `ui` has no negative margins, so here each part adds its own padding instead, and the card is told about its parts before it draws them.
+Mantine's sections cancel the card's padding. `ui` has no negative margins upwards or downwards, so here each part adds its own padding instead, and the card is told about its parts before it draws them.
 
 **Source:** `crates/raikou-widgets/card.blood` · **Standalone:** uses no other widget files, used by none
 

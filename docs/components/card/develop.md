@@ -27,7 +27,7 @@ None.
 
 ## Watch out for
 
-- It must be told its parts before it draws them. `ui` has no negative margins, so each part adds its own padding.
+- It must be told its parts before it draws them. `ui` has no negative margins upwards or downwards, so each part adds its own padding.
 - Two bordered sections side by side share one line. `line_before` decides.
 
 ## Inside the file

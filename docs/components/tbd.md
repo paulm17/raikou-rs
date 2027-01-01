@@ -14,7 +14,6 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 - Try M10 to M14 by hand in a real window, and with VoiceOver. The tests drive `ui` without a window, and pictures were rendered straight to files. Each component's own list names what matters most. FileInput was tried in a real window, but not with VoiceOver.
 - Connect Lightbox's download to a file picker. See [Lightbox](lightbox/tbd.md).
 - Arrow keys in a [RadioGroup](radio_group/tbd.md).
-- Turn the `unwired_export` lint rule back on in `blood-lint.json`, to find public functions nothing uses. This was planned for M9.
 
 ## Blocked by Blood
 
@@ -51,6 +50,8 @@ What raikou doesn't have or do yet. This page holds missing components and what 
 - **Contrast:** white on a filled blue button is 3.6 to 1, and muted and error text about 3.0 to 4.0. Accessibility guidelines ask for 4.5. These are Mantine's colours, so they were kept.
 
 ## Undecided
+
+- **Unused functions:** `blood lint --dead` lists 53 public functions that nothing here calls, and 32 that only tests call. Most are options that only an app would use, so none has been removed. The `unwired_export` rule, back on since Blood 0.0.30, doesn't find these.
 
 ### Limits of ours
 - A change to "Reduce motion" is only noticed when the app starts, and only on macOS.

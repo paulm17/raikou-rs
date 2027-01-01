@@ -80,7 +80,8 @@ Hover and press colours are part of the style, so `ui` changes them without a re
 
 ### Layout
 
-- `ui` has no percentages, wrapping or negative margins. A component that needs to know a size must be told it, as `Group.build_wrapped` is.
+- `ui` has no percentages or wrapping. A component that needs to know a size must be told it, as `Group.build_wrapped` is.
+- To overlap something to the left or right, or hang over that edge, call `v.margin_x` with a negative number straight after closing it, as Blockquote does. There is no such margin upwards or downwards.
 - For something that changes with the window's width, keep a `raikou.core.Responsive` and read it with `.at(v.width())`. `v.width()` makes `ui` draw again when the window is resized, and `v.vp()` doesn't.
 
 ### Arrow keys
