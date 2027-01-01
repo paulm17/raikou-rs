@@ -33,3 +33,52 @@ fn placing_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.space().height(.Xs).build(mut v, "space")
     raikou.widgets.visually_hidden("The end of the layout samples").build(mut v, "hidden")
 }
+
+fn value_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().build(mut v, "swatches") { mut v =>
+        raikou.widgets.color_swatch<Msg>(t.tones(.Blue).filled).label("Blue").build(mut v, "blue", t)
+        raikou.widgets.color_swatch<Msg>(t.tones(.Grape).filled).radius(.Sm).build(mut v, "grape", t)
+        raikou.widgets.color_swatch<Msg>(t.tones(.Teal).filled.with_alpha(0.5)).size(36.0).build(mut v, "faint", t)
+        raikou.widgets.color_swatch<Msg>(t.tones(.Red).filled).build_with(mut v, "ticked", t) { mut v => raikou.widgets.icon("checkmark").points(12.0).ink(t.tones(.Red).on_filled).build(mut v, "tick", t) }
+        raikou.widgets.number_formatter(-1234567.891).separator(",").prefix("$$").decimals(2).build(mut v, "money", t)
+    }
+    raikou.widgets.group().align(.End).build(mut v, "halves") { mut v =>
+        raikou.widgets.semi_circle_progress("Storage", 40.0).size(140.0).build_with(mut v, "up", t) { mut v => raikou.widgets.label("40%").build(mut v, "text", t) }
+        raikou.widgets.semi_circle_progress("Memory", 65.0).size(140.0).thickness(8.0).color(.Orange).from_right().label_place(.Center).build_with(mut v, "right", t) { mut v => raikou.widgets.label("65%").size(.Sm).build(mut v, "text", t) }
+        raikou.widgets.semi_circle_progress("Heat", 30.0).size(140.0).color(.Red).down().build(mut v, "down", t)
+    }
+    raikou.widgets.group().gap(.Xl).align(.Start).build(mut v, "stats") { mut v =>
+        raikou.widgets.stat("Revenue").value(13456.0).format(raikou.core.NumberFormat { separator: "," }).prefix("$$").change(12.4).build(mut v, "revenue", t)
+        raikou.widgets.stat("Load time").value(1.8).suffix("s").change(8.0).good(.Down).icon("timer").size(.Sm).build(mut v, "time", t)
+        raikou.widgets.stat("Loading").value(1.0).loading(true).size(.Sm).build(mut v, "loading", t)
+    }
+}
+
+fn people_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Lg).build(mut v, "people") { mut v =>
+        raikou.widgets.persona("Ada Lovelace").line("Mathematician").line("London").presence(.Available).build(mut v, "ada", t)
+        raikou.widgets.persona("Alan Turing").line("In a meeting").presence(.DoNotDisturb).size(.Lg).build(mut v, "alan", t)
+        raikou.widgets.persona("Grace Hopper").presence(.OutOfOffice).text_place(.Below).centered().build(mut v, "grace", t)
+    }
+    raikou.widgets.group().gap(.Lg).build(mut v, "dots") { mut v =>
+        let states: [raikou.style.Presence; 8] = [.Available, .Away, .Busy, .DoNotDisturb, .Offline, .OutOfOffice, .Blocked, .Unknown]
+        for i in 0..8 { raikou.widgets.persona("$i").presence(states[i]).presence_only().size(.Sm).build(mut v, "$i", t) }
+    }
+    raikou.widgets.data_list(["Order", "Status", "Address"]).lines().build(mut v, "order", t, ["#1234", "Sent", "12 St James's Square, London"])
+    raikou.widgets.empty_state("No messages").description("Messages from your team show up here.").icon("tray").icon_look(.Light).size(.Sm).build_with(mut v, "empty", t) { mut v =>
+        raikou.widgets.button<Msg>("Write one").size(.Xs).on_click(.Clicked).build(mut v, "write", t)
+    }
+}
+
+fn article_section(mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.typography([
+        raikou.widgets.heading_part(.H3, "The Analytical Engine")
+        raikou.widgets.paragraph_part("It was a design for a general computer, never finished, by Charles Babbage.")
+        raikou.widgets.list_part(raikou.widgets.list([raikou.widgets.list_item("A mill, which did the sums"), raikou.widgets.list_item("A store, which kept the numbers")]))
+        raikou.widgets.quote_part("It weaves algebraic patterns.", "– Ada Lovelace")
+        raikou.widgets.code_part("V1 × V2 = V4")
+        raikou.widgets.line_part()
+        raikou.widgets.heading_part(.H4, "Afterwards")
+        raikou.widgets.paragraph_part("Its ideas came back a century later.")
+    ]).size(.Sm).build(mut v, "article", t)
+}

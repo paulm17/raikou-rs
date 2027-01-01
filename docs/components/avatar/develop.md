@@ -19,6 +19,7 @@ None.
 ## Used by
 
 - [AvatarGroup](../avatar_group/develop.md): `Avatar`, `avatar`, `draw_avatar`, `initials`
+- [Persona](../persona/develop.md): `Avatar`, `avatar`
 
 ## Looks and sums it calls
 

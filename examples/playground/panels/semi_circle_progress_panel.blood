@@ -1,0 +1,80 @@
+namespace playground.semi_circle_progress_panel
+
+const PLACES: [(str, raikou.widgets.SemiLabelPlace); 2] = [("Bottom", .Bottom), ("Center", .Center)]
+
+@derive(Copy)
+pub struct State {
+    pub value: f32 = 40.0
+    pub thickness: f32 = 12.0
+    pub hue: raikou.style.Hue = .Blue
+    pub place: raikou.widgets.SemiLabelPlace = .Bottom
+    pub down: bool = false
+    pub from_right: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Value { value: f32 }
+    Thickness { value: f32 }
+    Hue { value: raikou.style.Hue }
+    Place { value: raikou.widgets.SemiLabelPlace, id: ui.Id }
+    Down { value: bool }
+    FromRight { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.semi_circle_progress("Storage", s.value)
+        b = b.thickness(s.thickness)
+        b = b.color(s.hue)
+        b = b.label_place(s.place)
+        if s.down { b = b.down() }
+        if s.from_right { b = b.from_right() }
+        b = b.animate()
+        b.build_with(mut v, "half", t) { mut v =>
+            raikou.widgets.label("Storage").size(.Sm).build(mut v, "text", t)
+        }
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "value", t, "Value", s.value, raikou.playground.Range { min: 0.0, max: 100.0, step: 5.0 }) { value => Msg.Value { value } }
+        raikou.playground.number_control(mut v, "thickness", t, "Thickness", s.thickness, raikou.playground.Range { min: 4.0, max: 30.0, step: 2.0 }) { value => Msg.Thickness { value } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+        raikou.playground.choice_control(mut v, "place", t, "Place", PLACES, s.place) { value, id => Msg.Place { value, id } }
+        raikou.widgets.switch<Msg>("Down", s.down).on_change { on => .Down { value: on } }.build(mut v, "down", t)
+        raikou.widgets.switch<Msg>("From right", s.from_right).on_change { on => .FromRight { value: on } }.build(mut v, "from_right", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Value { value } => s.value = value
+            .Thickness { value } => s.thickness = value
+            .Hue { value } => s.hue = value
+            .Place { value, id } => {
+                s.place = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Down { value } => s.down = value
+            .FromRight { value } => s.from_right = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.semi_circle_progress(\"Storage\", ${raikou.playground.number(s.value)})")
+            .option(true, "thickness", raikou.playground.number(s.thickness))
+            .variant(true, "color", raikou.playground.hue_name(s.hue))
+            .variant(true, "label_place", raikou.playground.name_of(PLACES, s.place))
+            .option(s.down, "down", "")
+            .option(s.from_right, "from_right", "")
+            .line(".animate()")
+            .line(".build_with(mut v, \"half\", t) { mut v =>")
+            .line("    raikou.widgets.label(\"Storage\").size(.Sm).build(mut v, \"text\", t)")
+            .line("}").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { value: 70.0, thickness: 20.0, hue: .Teal, place: .Center, down: true, from_right: true } }
+}

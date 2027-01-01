@@ -1,0 +1,64 @@
+namespace playground.number_formatter_panel
+
+const GROUPS: [(str, raikou.core.NumberGroups); 4] = [("Thousand", .Thousand), ("Lakh", .Lakh), ("Wan", .Wan), ("None", .None)]
+
+@derive(Copy)
+pub struct State {
+    pub groups: raikou.core.NumberGroups = .Thousand
+    pub size: raikou.core.ControlSize = .Md
+    pub two_decimals: bool = false
+    pub dollars: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Groups { value: raikou.core.NumberGroups, id: ui.Id }
+    Size { value: raikou.core.ControlSize }
+    TwoDecimals { value: bool }
+    Dollars { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.number_formatter(1234567.5).separator(",")
+        b = b.groups(s.groups)
+        b = b.size(s.size)
+        if s.two_decimals { b = b.decimals(2, true) }
+        if s.dollars { b = b.prefix("$$") }
+        b.build(mut v, "number", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.choice_control(mut v, "groups", t, "Groups", GROUPS, s.groups) { value, id => Msg.Groups { value, id } }
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.widgets.switch<Msg>("Two decimals", s.two_decimals).on_change { on => .TwoDecimals { value: on } }.build(mut v, "two_decimals", t)
+        raikou.widgets.switch<Msg>("Dollars", s.dollars).on_change { on => .Dollars { value: on } }.build(mut v, "dollars", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Groups { value, id } => {
+                s.groups = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Size { value } => s.size = value
+            .TwoDecimals { value } => s.two_decimals = value
+            .Dollars { value } => s.dollars = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.number_formatter(1234567.5).separator(\",\")")
+            .variant(true, "groups", raikou.playground.name_of(GROUPS, s.groups))
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .option(s.two_decimals, "decimals", "2, true")
+            .option(s.dollars, "prefix", "\"$$$$\"")
+            .line(".build(mut v, \"number\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { groups: .Lakh, size: .Xl, two_decimals: true, dollars: true } }
+}

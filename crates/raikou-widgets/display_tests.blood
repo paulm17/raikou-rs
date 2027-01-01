@@ -1,0 +1,137 @@
+/// Tests for the components that show a value, a person or a page of text.
+namespace raikou.widgets.display_tests
+
+@derive(Copy, Eq)
+priv enum Msg { Picked, Tick }
+
+@derive(Copy)
+priv struct App { value: f64 = 10.0, got: u64 = 0 }
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { h: .Fill }) { mut v =>
+            raikou.widgets.color_swatch<Msg>(t.accent).label("Blue").on_click(.Picked).build(mut v, "swatch", t)
+            raikou.widgets.color_swatch<Msg>(t.accent.with_alpha(0.5)).size(20.0).build(mut v, "faint", t)
+            raikou.widgets.number_formatter(1234.5).separator(",").prefix("$$").decimals(2, true).build(mut v, "number", t)
+            raikou.widgets.semi_circle_progress("Storage", 40.0).size(100.0).build_with(mut v, "half", t) { mut v => v.rect("in", ui.Box { w: .Fixed(10.0), h: .Fixed(10.0) }) }
+            raikou.widgets.data_list(["Name", "Age"]).lines().build(mut v, "data", t, ["Ada", "36"])
+            raikou.widgets.data_list(["Name"]).vertical().build_content(mut v, "tall", t) { mut v, _i => v.rect("in", ui.Box { w: .Fixed(10.0), h: .Fixed(10.0) }) }
+            raikou.widgets.empty_state("No messages").description("You have read them all").icon("tray").icon_look(.Light).build_with(mut v, "empty", t) { mut v => v.rect("in", ui.Box { w: .Fixed(10.0), h: .Fixed(10.0) }) }
+            raikou.widgets.persona("Ada Lovelace").line("Mathematician").presence(.Busy).build(mut v, "person", t)
+            raikou.widgets.persona("Alan Turing").presence(.Available).presence_only().text_place(.Before).build(mut v, "dot", t)
+            raikou.widgets.stat("Sales").value(s.value).prefix("$$").change(-2.04).build(mut v, "stat", t)
+            raikou.widgets.stat("Waiting").value(5.0).change(1.0).loading(true).build(mut v, "loading", t)
+            raikou.widgets.typography([raikou.widgets.heading_part(.H1, "Title"), raikou.widgets.paragraph_part("Text"), raikou.widgets.line_part()]).build(mut v, "page", t)
+        }
+    }
+    fn on(mut s: App, _msg: Msg, mut _cmds: ui.Cmds<Msg>) { s.got += 1 }
+}
+
+priv fn id(path: str) -> ui.Id {
+    let at = ui.Id.root().child("root")
+    for key in path.split("/") { at = at.child(key) }
+    at
+}
+
+priv fn drawn() -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 600.0, 1400.0)
+    let _ = w.step(App {}, mut ui.FakeShell {}, ui.OutlineText {})
+    w
+}
+
+priv fn at(w: ui.Scene<Msg>, path: str) -> ui.Rect { w.rect_of(id(path)) ?? ui.Rect.zero() }
+
+test "a swatch can be clicked and has a name, and a plain one is skipped" {
+    let w = drawn()
+    let app = App {}
+    assert at(w, "swatch") == ui.Rect { x: 0.0, y: 0.0, w: 28.0, h: 28.0 }
+    assert w.a11y.speak(id("swatch/action")) == "Blue, button"
+    assert w.a11y.node(id("faint")) is .None
+    w.input(mut app, .Down { x: 14.0, y: 14.0 })
+    w.input(mut app, .Up { x: 14.0, y: 14.0 })
+    assert app.got == 1
+}
+
+test "numbers are written as asked" {
+    assert drawn().a11y.speak(id("number")).starts_with("$$1,234.50")
+    let tons = raikou.widgets.number_formatter(-1234567.0).separator(" ").groups(.Lakh).point(",").suffix(" t")
+    assert tons.text() == "-12 34 567 t"
+    assert raikou.widgets.number_formatter(-5.0).allow_negative(false).text() == "5"
+}
+
+test "half a ring is half as tall as it is wide, and its words sit at its foot" {
+    let w = drawn()
+    assert at(w, "half").w == 100.0 && at(w, "half").h == 50.0
+    let words = at(w, "half/words/in")
+    assert words.x == 45.0
+    assert words.y + words.h == at(w, "half").y + 50.0
+    assert w.a11y.speak(id("half/arc")) == "Storage, image, 40%"
+}
+
+test "values line up beside their names, or go under them" {
+    let w = drawn()
+    assert at(w, "data/0/value").x == 130.0
+    assert at(w, "data/1/value").x == 130.0
+    assert at(w, "data/line1/").w == 0.0 && at(w, "data/line1").h == 1.0
+    assert at(w, "tall/0/value").x == 0.0
+    assert at(w, "tall/0/value").y > at(w, "tall/0/name").y
+}
+
+test "an empty state is centred, and its title is a heading" {
+    let w = drawn()
+    let icon = at(w, "empty/icon")
+    assert icon.w == 96.0 && icon.x == 252.0
+    assert w.a11y.speak(id("empty/body/title")) == "No messages, heading"
+    assert at(w, "empty/body/actions/in").x == 295.0
+}
+
+test "a person's dot is spoken, and the picture doesn't repeat the name" {
+    let w = drawn()
+    assert w.a11y.speak(id("person/face/presence")) == "Busy, image"
+    assert w.a11y.node(id("person/face/picture/avatar")) is .None
+    assert raikou.widgets.persona("Ada").presence(.Away).out_of_office().spoken() == "Away, out of office"
+    assert raikou.widgets.persona("Ada").presence(.OutOfOffice).out_of_office().spoken() == "Out of office"
+    assert at(w, "person/words/line0").y > at(w, "person/words/name").y
+    assert at(w, "dot/presence").x > at(w, "dot/words").x
+    assert w.rect_of(id("dot/face")) is .None
+}
+
+test "a change says which way it went, in words too" {
+    let w = drawn()
+    assert w.a11y.speak(id("stat/body/change/text")).starts_with("-2% decrease")
+    assert w.rect_of(id("loading/body/change")) is .None
+    assert w.rect_of(id("loading/body/value")) is .None
+    let s = raikou.widgets.stat("Sales")
+    assert s.trend(1.0) == .Good && s.trend(-1.0) == .Bad && s.trend(0.0) == .Neutral
+    let costs = raikou.widgets.stat("Costs").good(.Down)
+    assert costs.trend(1.0) == .Bad && costs.trend(-1.0) == .Good
+    assert raikou.widgets.stat("Visits").good(.None).trend(1.0) == .Neutral
+    // A change that rounds to nothing is no change.
+    assert raikou.widgets.stat("Sales").change(0.04).rounded_change() == .Some(0.0)
+}
+
+test "a countdown ends once, and its text follows the format" {
+    let cmds = ui.Cmds.new<Msg>()
+    let left = raikou.widgets.countdown(90000, mut cmds, .Tick)
+    assert raikou.widgets.stat("Left").time_left(left, "mm:ss").words == "01:30"
+    assert !left.tick(mut cmds, .Tick)
+    let over = raikou.widgets.countdown(0, mut cmds, .Tick)
+    assert over.tick(mut cmds, .Tick)
+    assert over.left_ms == 0
+}
+
+test "the parts of a page share the space between them" {
+    let w = drawn()
+    assert at(w, "page/gap1").h == 10.0
+    assert at(w, "page/gap2").h == 20.0
+}
+
+test "the squares behind a large swatch fit in one canvas" {
+    let white = ui.Color.from_rgb(0xffffff, 1.0)
+    let c = ui.canvas.Ctx.new(ui.Rect { x: 0.0, y: 0.0, w: 400.0, h: 400.0 }, 0)
+    raikou.widgets.draw_squares(mut c, 400.0, white, white)
+    // A row for every four points, and the colour between them.
+    assert c.len() == 101
+    assert c.dropped() == 0
+}

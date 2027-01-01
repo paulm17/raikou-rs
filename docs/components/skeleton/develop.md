@@ -17,7 +17,7 @@ None.
 
 ## Used by
 
-None.
+- [Stat](../stat/develop.md): `skeleton`
 
 ## Looks and sums it calls
 

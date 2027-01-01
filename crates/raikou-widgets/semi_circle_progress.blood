@@ -1,0 +1,88 @@
+/// SemiCircleProgress: how far something is, as half a ring, with room for words.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum SemiLabelPlace {
+    /// On the flat side of the half ring.
+    Bottom
+    /// In the middle of its height.
+    Center
+}
+
+pub struct SemiCircleProgress {
+    /// What a screen reader says. It isn't drawn.
+    pub label: str
+    /// From 0 to 100.
+    pub value: f32
+    pub size: f32 = 200.0
+    pub thickness: f32 = 12.0
+    pub down: bool = false
+    pub from_right: bool = false
+    pub hue: raikou.style.Hue = .Primary
+    /// `.None` is a faint grey.
+    pub track: Option<ui.Color> = .None
+    pub place: SemiLabelPlace = .Bottom
+    pub animate: bool = false
+}
+
+/// `value` is from 0 to 100. `label` says what it measures, such as "Storage".
+pub fn semi_circle_progress(label: str, value: f32) -> SemiCircleProgress { SemiCircleProgress { label: label.clone(), value } }
+
+/// Width in points. It is half as tall.
+pub fn SemiCircleProgress.size(move b: SemiCircleProgress, pt: f32) -> SemiCircleProgress { SemiCircleProgress { size: pt, ..b } }
+
+/// Width of the line in points.
+pub fn SemiCircleProgress.thickness(move b: SemiCircleProgress, pt: f32) -> SemiCircleProgress { SemiCircleProgress { thickness: pt, ..b } }
+
+/// Turns it upside down, like a bowl.
+pub fn SemiCircleProgress.down(move b: SemiCircleProgress) -> SemiCircleProgress { SemiCircleProgress { down: true, ..b } }
+
+/// Fills it from the right.
+pub fn SemiCircleProgress.from_right(move b: SemiCircleProgress) -> SemiCircleProgress { SemiCircleProgress { from_right: true, ..b } }
+
+pub fn SemiCircleProgress.color(move b: SemiCircleProgress, hue: raikou.style.Hue) -> SemiCircleProgress { SemiCircleProgress { hue, ..b } }
+
+/// The colour of the part that isn't filled.
+pub fn SemiCircleProgress.track(move b: SemiCircleProgress, color: ui.Color) -> SemiCircleProgress { SemiCircleProgress { track: .Some(color), ..b } }
+
+/// Where `build_with` puts its words.
+pub fn SemiCircleProgress.label_place(move b: SemiCircleProgress, place: SemiLabelPlace) -> SemiCircleProgress { SemiCircleProgress { place, ..b } }
+
+/// Moves to a new value instead of jumping there.
+pub fn SemiCircleProgress.animate(move b: SemiCircleProgress) -> SemiCircleProgress { SemiCircleProgress { animate: true, ..b } }
+
+pub fn SemiCircleProgress.build<M>(move b: SemiCircleProgress, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.build_with(mut v, key, t) { mut _v => }
+}
+
+/// `body` draws the words inside the half ring.
+pub fn SemiCircleProgress.build_with<M>(move b: SemiCircleProgress, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let target = std.num.clamp<f32>(b.value, 0.0, 100.0)
+    let root = v.open_stack(key, ui.Box { w: .Fixed(b.size), h: .Fixed(b.size / 2.0) })
+    let shown = if b.animate { v.spring("value", target, motion.SETTLE) } else { target }
+    let width = std.num.min<f32>(b.thickness, b.size / 4.0)
+    let radius = (b.size - width * 2.0) / 2.0
+    let middle = ui.canvas.Pt.new(b.size / 2.0, if b.down { 0.0 } else { b.size / 2.0 })
+    let half = raikou.style.TURN / 2.0
+    // Angles go clockwise from the right. The upper half runs from `half` to a whole turn.
+    let (start, end): (f32, f32) = if b.down { (0.0, half) } else { (half, raikou.style.TURN) }
+    let clockwise = b.from_right == b.down
+    let along = half * shown / 100.0
+    let (from, to): (f32, f32) = if clockwise { (start, start + along) } else { (end - along, end) }
+    let empty = b.track ?? raikou.style.ring_track(t)
+    let full = t.tones(b.hue).filled
+    v.canvas_static_styled("arc", ui.Size { w: b.size, h: b.size / 2.0 }, v.style(ui.Style {})) { mut c =>
+        c.arc(middle, radius, start, end, ui.canvas.StrokeStyle { width, ink: empty })
+        if along > 0.0 { c.arc(middle, radius, from, to, ui.canvas.StrokeStyle { width, ink: full }) }
+    }
+    v.describe_image(b.label)
+    v.describe(0, "${target.round().to_i64()}%")
+    let centred = b.place is .Center
+    let words = v.open_col("words", ui.Box {
+        h: .Fill, align: .Center, justify: if centred { .Center } else if b.down { .Start } else { .End }
+        pad: ui.Insets.xy(width * (if centred { 3.0 } else { 2.0 }), 0.0)
+    })
+    body(mut v)
+    v.end(move words)
+    v.end(move root)
+}

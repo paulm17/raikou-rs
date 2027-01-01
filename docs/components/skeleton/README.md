@@ -4,7 +4,7 @@ A grey shape that stands in for something still loading.
 
 It pulses, which keeps the window drawing, so show it only while something is loading.
 
-**Source:** `crates/raikou-widgets/skeleton.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/skeleton.blood` · **Standalone:** uses no other widget files, used by 1
 
 ## Example
 

@@ -45,17 +45,17 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [SimpleGrid](simple_grid/README.md) | `simple_grid.blood` | Standalone |  |  |
 | [Grid](grid/README.md) | `grid.blood` | Knitted | group |  |
 | [Paper](paper/README.md) | `paper.blood` | Standalone |  |  |
-| [Label](label/README.md) | `label.blood` | Standalone |  | anchor, blockquote, dialog, divider, dropzone, list, mark |
-| [Title](title/README.md) | `title.blood` | Standalone |  |  |
-| [Divider](divider/README.md) | `divider.blood` | Knitted | label |  |
-| [Image](image/README.md) | `image.blood` | Standalone |  |  |
+| [Label](label/README.md) | `label.blood` | Standalone |  | anchor, blockquote, data_list, dialog, divider, dropzone, list, mark, number_formatter, typography |
+| [Title](title/README.md) | `title.blood` | Standalone |  | typography |
+| [Divider](divider/README.md) | `divider.blood` | Knitted | label | data_list, typography |
+| [Image](image/README.md) | `image.blood` | Standalone |  | typography |
 | [UnstyledButton](unstyled_button/README.md) | `unstyled_button.blood` | Standalone |  | anchor |
 | [Mark](mark/README.md) | `mark.blood` | Knitted | label |  |
 | [Highlight](highlight/README.md) | `highlight.blood` | Standalone |  | indicator, spoiler |
-| [Code](code/README.md) | `code.blood` | Standalone |  |  |
+| [Code](code/README.md) | `code.blood` | Standalone |  | typography |
 | [Kbd](kbd/README.md) | `kbd.blood` | Standalone |  |  |
-| [Blockquote](blockquote/README.md) | `blockquote.blood` | Knitted | icon, label |  |
-| [List](list/README.md) | `list.blood` | Knitted | icon, label |  |
+| [Blockquote](blockquote/README.md) | `blockquote.blood` | Knitted | icon, label | typography |
+| [List](list/README.md) | `list.blood` | Knitted | icon, label | typography |
 | [Center](center/README.md) | `center.blood` | Standalone |  |  |
 | [Space](space/README.md) | `space.blood` | Standalone |  |  |
 | [VisuallyHidden](visually_hidden/README.md) | `visually_hidden.blood` | Standalone |  |  |
@@ -63,6 +63,8 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Portal](portal/README.md) | `portal.blood` | Standalone |  | affix |
 | [Affix](affix/README.md) | `affix.blood` | Knitted | portal |  |
 | [FloatingIndicator](floating_indicator/README.md) | `floating_indicator.blood` | Standalone |  |  |
+| [NumberFormatter](number_formatter/README.md) | `number_formatter.blood` | Knitted | label |  |
+| [Typography](typography/README.md) | `typography.blood` | Knitted | blockquote, code, divider, image, label, list, title |  |
 
 ### Buttons, indicators and basic inputs
 
@@ -75,14 +77,14 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [Anchor](anchor/README.md) | `anchor.blood` | Knitted | label, unstyled_button | breadcrumbs, spoiler |
 | [ThemeIcon](theme_icon/README.md) | `theme_icon.blood` | Knitted | icon |  |
 | [Badge](badge/README.md) | `badge.blood` | Knitted | icon | tabs |
-| [Avatar](avatar/README.md) | `avatar.blood` | Standalone |  | avatar_group |
+| [Avatar](avatar/README.md) | `avatar.blood` | Standalone |  | avatar_group, persona |
 | [AvatarGroup](avatar_group/README.md) | `avatar_group.blood` | Knitted | avatar |  |
 | [LoadingIndicator](loading_indicator/README.md) | `loading_indicator.blood` | Standalone |  | action_icon, button, loading_overlay, notification, stepper |
 | [ProgressBar](progress_bar/README.md) | `progress_bar.blood` | Standalone |  | navigation_progress |
 | [LoadingOverlay](loading_overlay/README.md) | `loading_overlay.blood` | Knitted | loading_indicator |  |
 | [Alert](alert/README.md) | `alert.blood` | Knitted | action_icon, icon |  |
 | [Collapse](collapse/README.md) | `collapse.blood` | Standalone |  | accordion, nav_link |
-| [Skeleton](skeleton/README.md) | `skeleton.blood` | Standalone |  |  |
+| [Skeleton](skeleton/README.md) | `skeleton.blood` | Standalone |  | stat |
 | [Notification](notification/README.md) | `notification.blood` | Knitted | close_button, icon, loading_indicator |  |
 | [Checkbox](checkbox/README.md) | `checkbox.blood` | Knitted | choice_row | chip, color_picker |
 | [Radio](radio/README.md) | `radio.blood` | Knitted | choice_row | radio_group |
@@ -104,6 +106,8 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [NavLink](nav_link/README.md) | `nav_link.blood` | Knitted | accordion, collapse, icon |  |
 | [Timeline](timeline/README.md) | `timeline.blood` | Knitted | icon |  |
 | [Spoiler](spoiler/README.md) | `spoiler.blood` | Knitted | anchor, highlight |  |
+| [ColorSwatch](color_swatch/README.md) | `color_swatch.blood` | Standalone |  |  |
+| [SemiCircleProgress](semi_circle_progress/README.md) | `semi_circle_progress.blood` | Standalone |  |  |
 
 ### Composed inputs, overlays and navigation
 
@@ -136,6 +140,10 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 | [MaskInput](mask_input/README.md) | `mask_input.blood` | Knitted | field_frame, text_input |  |
 | [JsonInput](json_input/README.md) | `json_input.blood` | Knitted | field_frame, textarea |  |
 | [ColorPicker](color_picker/README.md) | `color_picker.blood` | Knitted | checkbox |  |
+| [DataList](data_list/README.md) | `data_list.blood` | Knitted | divider, label |  |
+| [EmptyState](empty_state/README.md) | `empty_state.blood` | Knitted | icon |  |
+| [Persona](persona/README.md) | `persona.blood` | Knitted | avatar |  |
+| [Stat](stat/README.md) | `stat.blood` | Knitted | icon, skeleton |  |
 
 ### Data and app structure
 
@@ -166,7 +174,7 @@ A folder has the same name as the source file, in `crates/raikou-widgets`. The l
 
 | Component | Source | Kind | Uses | Used by |
 |---|---|---|---|---|
-| [Icon](icon/README.md) | `icon.blood` | Standalone |  | accordion, action_icon, alert, badge, blockquote, breadcrumbs, button, carousel, dropzone, file_input, lightbox, list, multi_select, nav_link, notification, overlay_list, pagination, pill, rating, select, sortable, spotlight, stepper, tabs, tags_input, theme_icon, timeline, tree |
+| [Icon](icon/README.md) | `icon.blood` | Standalone |  | accordion, action_icon, alert, badge, blockquote, breadcrumbs, button, carousel, dropzone, empty_state, file_input, lightbox, list, multi_select, nav_link, notification, overlay_list, pagination, pill, rating, select, sortable, spotlight, stat, stepper, tabs, tags_input, theme_icon, timeline, tree |
 | [Sortable](sortable/README.md) | `sortable.blood` | Knitted | icon, overlay_list |  |
 | [TitleBar](title_bar/README.md) | `title_bar.blood` | Standalone |  |  |
 | [ThemeScope](theme_scope/README.md) | `theme_scope.blood` | Standalone |  |  |

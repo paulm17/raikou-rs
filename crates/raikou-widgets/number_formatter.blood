@@ -1,0 +1,70 @@
+/// NumberFormatter: a number as text, with its thousands split and a prefix or suffix.
+///
+/// For the text alone, without drawing it, call `NumberFormatter.text`.
+namespace raikou.widgets
+
+pub struct NumberFormatter {
+    pub value: f64
+    pub format: raikou.core.NumberFormat = raikou.core.NumberFormat {}
+    pub size: raikou.core.ControlSize = .Md
+    pub weight: raikou.style.TextWeight = .Regular
+    pub tone: raikou.style.TextTone = .Body
+}
+
+pub fn number_formatter(value: f64) -> NumberFormatter { NumberFormatter { value } }
+
+/// Splits the thousands with this, such as `","`.
+pub fn NumberFormatter.separator(move b: NumberFormatter, mark: str) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { separator: mark.clone(), ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+/// Where the separators go: every three digits, or as in India or China.
+pub fn NumberFormatter.groups(move b: NumberFormatter, groups: raikou.core.NumberGroups) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { groups, ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+/// Most digits after the decimal point. `fixed` adds zeros until there are that many.
+pub fn NumberFormatter.decimals(move b: NumberFormatter, most: u64, fixed: bool = false) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { decimals: .Some(most), fixed, ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+/// The decimal point. Starts as `"."`.
+pub fn NumberFormatter.point(move b: NumberFormatter, mark: str) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { point: mark.clone(), ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+/// Goes before the number, such as `"$$"`. A minus sign comes before it.
+pub fn NumberFormatter.prefix(move b: NumberFormatter, words: str) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { prefix: words.clone(), ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+/// Goes after the number, such as `" kg"`.
+pub fn NumberFormatter.suffix(move b: NumberFormatter, words: str) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { suffix: words.clone(), ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+/// Whether a number under zero keeps its minus sign.
+pub fn NumberFormatter.allow_negative(move b: NumberFormatter, allow: bool) -> NumberFormatter {
+    let format = raikou.core.NumberFormat { negative: allow, ..b.format }
+    NumberFormatter { format, ..b }
+}
+
+pub fn NumberFormatter.size(move b: NumberFormatter, size: raikou.core.ControlSize) -> NumberFormatter { NumberFormatter { size, ..b } }
+
+pub fn NumberFormatter.weight(move b: NumberFormatter, weight: raikou.style.TextWeight) -> NumberFormatter { NumberFormatter { weight, ..b } }
+
+pub fn NumberFormatter.color(move b: NumberFormatter, hue: raikou.style.Hue) -> NumberFormatter { NumberFormatter { tone: .Colored { hue }, ..b } }
+
+/// The text it draws.
+pub fn NumberFormatter.text(b: NumberFormatter) -> str { b.format.text(b.value) }
+
+pub fn NumberFormatter.build<M>(move b: NumberFormatter, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let words = label(b.text()).size(b.size).weight(b.weight)
+    Label { tone: b.tone, ..words }.build(mut v, key, t)
+}

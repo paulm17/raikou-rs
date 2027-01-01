@@ -17,7 +17,8 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
-None.
+- [DataList](../data_list/develop.md): `divider`
+- [Typography](../typography/develop.md): `divider`
 
 ## Looks and sums it calls
 

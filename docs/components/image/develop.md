@@ -16,7 +16,7 @@ None.
 
 ## Used by
 
-None.
+- [Typography](../typography/develop.md): `Image`
 
 ## Looks and sums it calls
 

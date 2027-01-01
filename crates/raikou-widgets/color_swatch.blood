@@ -1,0 +1,77 @@
+/// ColorSwatch: a small sample of one colour, with squares behind it if you can see through it.
+namespace raikou.widgets
+
+pub struct ColorSwatch<M> {
+    pub color: ui.Color
+    /// What a screen reader says. Empty means it is decoration and is skipped, unless it can be clicked.
+    pub label: str = ""
+    pub size: f32 = 28.0
+    /// `.None` is fully round.
+    pub radius: Option<raikou.core.ControlSize> = .None
+    pub shadow: bool = true
+    pub click: Option<M> = .None
+}
+
+pub fn color_swatch<M>(color: ui.Color) -> ColorSwatch<M> { ColorSwatch { color } }
+
+/// What a screen reader says, such as "Dark red". Give one to a swatch that can be clicked.
+pub fn ColorSwatch.label<M>(move b: ColorSwatch<M>, label: str) -> ColorSwatch<M> { ColorSwatch { label: label.clone(), ..b } }
+
+/// Width and height in points.
+pub fn ColorSwatch.size<M>(move b: ColorSwatch<M>, pt: f32) -> ColorSwatch<M> { ColorSwatch { size: pt, ..b } }
+
+pub fn ColorSwatch.radius<M>(move b: ColorSwatch<M>, size: raikou.core.ControlSize) -> ColorSwatch<M> { ColorSwatch { radius: .Some(size), ..b } }
+
+/// Whether it has a faint edge, so that a colour like the page's still shows.
+pub fn ColorSwatch.shadow<M>(move b: ColorSwatch<M>, shadow: bool) -> ColorSwatch<M> { ColorSwatch { shadow, ..b } }
+
+/// The message a click sends.
+pub fn ColorSwatch.on_click<M>(move b: ColorSwatch<M>, move msg: M) -> ColorSwatch<M> { ColorSwatch { click: .Some(move msg), ..b } }
+
+pub fn ColorSwatch.build<M>(move b: ColorSwatch<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    b.build_with(mut v, key, t) { mut _v => }
+}
+
+/// `body` is drawn in the middle, such as a tick.
+pub fn ColorSwatch.build_with<M>(move b: ColorSwatch<M>, mut v: ui.View<M>, key: str, t: raikou.style.Theme, body: |mut ui.View<M>| -> ()) {
+    let ColorSwatch { color, label, size, radius, shadow, click } = move b
+    let round = match radius { .Some(r) => std.num.min<f32>(r.radius(), size / 2.0), .None => size / 2.0 }
+    let side: ui.Sizing = .Fixed { pt: size }
+    let root = v.open_stack(key, ui.Box { w: side, h: side, style: v.style(ui.Style { radius: round, clip_children: true }) })
+    if color.a < 1.0 {
+        let (light, dark) = raikou.style.swatch_squares(t)
+        v.canvas_static("squares", ui.Size { w: size, h: size }) { mut c => draw_squares(mut c, size, light, dark) }
+        v.decorative()
+    }
+    v.rect("color", ui.Box { h: .Fill, style: v.style(raikou.style.color_swatch_recipe(color, shadow, round)) })
+    v.decorative()
+    let middle = v.open_row("middle", ui.Box { h: .Fill, align: .Center, justify: .Center })
+    if click.is_some() { v.decorative() }
+    body(mut v)
+    v.end(move middle)
+    let pressable = click.is_some()
+    if click is .Some(msg) {
+        let clear = ui.Color.clear()
+        // The label is only for screen readers, so its text takes no space.
+        let st = v.style(ui.Style { bg: .Some(clear), font: ui.Font.sized(0.0, ui.FACE_REGULAR), radius: round })
+        v.button_box("action", label, .Fill, .Fill, st, move msg)
+        v.cursor(.Pointer)
+    }
+    v.end(move root)
+    if !pressable { if label.is_empty() { v.decorative() } else { v.describe_image(label) } }
+}
+
+const SQUARE: f32 = 4.0
+
+/// Squares in two colours, which show through the colour on top.
+fn draw_squares(mut c: ui.canvas.Ctx, size: f32, light: ui.Color, dark: ui.Color) {
+    c.line(ui.canvas.Pt.new(0.0, size / 2.0), ui.canvas.Pt.new(size, size / 2.0), ui.canvas.StrokeStyle { width: size, ink: light })
+    let y = SQUARE / 2.0
+    let start: f32 = 0.0
+    // One dashed line a row, because a canvas holds no more than 256 lines.
+    while y < size {
+        c.line(ui.canvas.Pt.new(start, y), ui.canvas.Pt.new(size, y), ui.canvas.StrokeStyle { width: SQUARE, ink: dark, dash_period: SQUARE * 2.0, dash_duty: 0.5, caps: ui.CAP_DASH })
+        start = SQUARE - start
+        y += SQUARE
+    }
+}

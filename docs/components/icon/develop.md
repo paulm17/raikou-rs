@@ -27,6 +27,7 @@ None.
 - [Button](../button/develop.md): `icon`
 - [Carousel](../carousel/develop.md): `icon`
 - [Dropzone](../dropzone/develop.md): `icon`
+- [EmptyState](../empty_state/develop.md): `icon`
 - [FileInput](../file_input/develop.md): `icon`
 - [Lightbox](../lightbox/develop.md): `icon`
 - [List](../list/develop.md): `icon`
@@ -40,6 +41,7 @@ None.
 - [Select](../select/develop.md): `icon`
 - [Sortable](../sortable/develop.md): `icon`
 - [Spotlight](../spotlight/develop.md): `icon`
+- [Stat](../stat/develop.md): `icon`
 - [Stepper](../stepper/develop.md): `icon`
 - [Tabs](../tabs/develop.md): `icon`
 - [TagsInput](../tags_input/develop.md): `icon`

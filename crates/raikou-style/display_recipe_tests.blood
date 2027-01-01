@@ -1,0 +1,33 @@
+/// Tests for the looks of Persona, Stat, EmptyState and ColorSwatch.
+namespace raikou.style.display_recipe_tests
+
+test "someone who can't be reached has a ring, and each mark has its own state" {
+    let t = raikou.style.Theme.light()
+    assert !raikou.style.presence_recipe(t, .Available, false).hollow
+    assert raikou.style.presence_recipe(t, .Available, true) == raikou.style.PresenceLook { ink: t.tones(.Green).filled, hollow: true, mark: .Arrow }
+    assert raikou.style.presence_recipe(t, .Blocked, true).mark == .Slash
+    assert raikou.style.presence_recipe(t, .DoNotDisturb, false).mark == .Dash
+    assert raikou.style.presence_recipe(t, .Offline, false).hollow
+}
+
+test "a good change is green and a bad one red, in both themes" {
+    for t in [raikou.style.Theme.light(), raikou.style.Theme.dark()] {
+        let dark = t.scheme == .Dark
+        let (green, red) = (t.tones(.Green), t.tones(.Red))
+        assert raikou.style.stat_recipe(t, .Md, .None, .Good).change_ink == (if dark { green.text } else { green.on_light })
+        assert raikou.style.stat_recipe(t, .Md, .None, .Bad).change_ink == (if dark { red.text } else { red.on_light })
+        assert raikou.style.stat_recipe(t, .Md, .Some(.Teal), .Neutral).value.color == .Some(t.tones(.Teal).text)
+    }
+}
+
+test "an empty state's icon has a circle only when asked" {
+    let t = raikou.style.Theme.dark()
+    assert raikou.style.empty_state_icon(t, .Plain, .Blue) == (Option<ui.Color>.None, t.text_muted)
+    assert raikou.style.empty_state_icon(t, .Filled, .Red) == (Option<ui.Color>.Some(t.tones(.Red).filled), t.tones(.Red).on_filled)
+}
+
+test "a swatch's edge can be left out" {
+    let red = raikou.style.Palette.red().shade(6)
+    assert raikou.style.color_swatch_recipe(red, true, 4.0).border_w == 1.0
+    assert raikou.style.color_swatch_recipe(red, false, 4.0).border_w == 0.0
+}

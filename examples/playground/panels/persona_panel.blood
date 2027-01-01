@@ -1,0 +1,80 @@
+namespace playground.persona_panel
+
+const STATES: [(str, raikou.style.Presence); 4] = [("Available", .Available), ("Away", .Away), ("DoNotDisturb", .DoNotDisturb), ("Offline", .Offline)]
+const PLACES: [(str, raikou.widgets.PersonaText); 3] = [("After", .After), ("Before", .Before), ("Below", .Below)]
+
+@derive(Copy)
+pub struct State {
+    pub size: raikou.core.ControlSize = .Md
+    pub presence: raikou.style.Presence = .Available
+    pub place: raikou.widgets.PersonaText = .After
+    pub centered: bool = false
+    pub out_of_office: bool = false
+    pub presence_only: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Size { value: raikou.core.ControlSize }
+    Presence { value: raikou.style.Presence, id: ui.Id }
+    Place { value: raikou.widgets.PersonaText, id: ui.Id }
+    Centered { value: bool }
+    OutOfOffice { value: bool }
+    PresenceOnly { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.persona("Ada Lovelace").line("Mathematician").line("London")
+        b = b.size(s.size)
+        b = b.presence(s.presence)
+        b = b.text_place(s.place)
+        if s.centered { b = b.centered() }
+        if s.out_of_office { b = b.out_of_office() }
+        if s.presence_only { b = b.presence_only() }
+        b.build(mut v, "ada", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.choice_control(mut v, "presence", t, "Presence", STATES, s.presence) { value, id => Msg.Presence { value, id } }
+        raikou.playground.choice_control(mut v, "place", t, "Place", PLACES, s.place) { value, id => Msg.Place { value, id } }
+        raikou.widgets.switch<Msg>("Centered", s.centered).on_change { on => .Centered { value: on } }.build(mut v, "centered", t)
+        raikou.widgets.switch<Msg>("Out of office", s.out_of_office).on_change { on => .OutOfOffice { value: on } }.build(mut v, "out_of_office", t)
+        raikou.widgets.switch<Msg>("Presence only", s.presence_only).on_change { on => .PresenceOnly { value: on } }.build(mut v, "presence_only", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Size { value } => s.size = value
+            .Presence { value, id } => {
+                s.presence = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Place { value, id } => {
+                s.place = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Centered { value } => s.centered = value
+            .OutOfOffice { value } => s.out_of_office = value
+            .PresenceOnly { value } => s.presence_only = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.persona(\"Ada Lovelace\").line(\"Mathematician\").line(\"London\")")
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .variant(true, "presence", raikou.playground.name_of(STATES, s.presence))
+            .variant(true, "text_place", raikou.playground.name_of(PLACES, s.place))
+            .option(s.centered, "centered", "")
+            .option(s.out_of_office, "out_of_office", "")
+            .option(s.presence_only, "presence_only", "")
+            .line(".build(mut v, \"ada\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { size: .Xl, presence: .DoNotDisturb, place: .Below, centered: true, out_of_office: true, presence_only: true } }
+}

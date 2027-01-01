@@ -2,7 +2,7 @@
 
 A piece of code, in letters of one width. Inside a line, or as a block of several lines.
 
-**Source:** `crates/raikou-widgets/code.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/code.blood` · **Standalone:** uses no other widget files, used by 1
 
 ## Example
 

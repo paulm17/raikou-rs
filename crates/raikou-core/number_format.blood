@@ -1,0 +1,92 @@
+/// Numbers as people read them, such as `-$1,234.50`.
+namespace raikou.core
+
+/// Where the digits of a large number are split.
+@derive(Copy, Eq, Show)
+pub enum NumberGroups {
+    /// Every three digits: 1,234,567.
+    Thousand
+    /// The last three, then every two: 12,34,567.
+    Lakh
+    /// Every four digits: 123,4567.
+    Wan
+    /// Nowhere.
+    None
+}
+
+@derive(Eq)
+pub struct NumberFormat {
+    /// Most digits after the decimal point. `.None` shows all of them.
+    pub decimals: Option<u64> = .None
+    /// Fills up with zeros to `decimals`.
+    pub fixed: bool = false
+    pub point: str = "."
+    /// Goes between groups. Empty means no groups.
+    pub separator: str = ""
+    pub groups: NumberGroups = .Thousand
+    /// Without it, a number under zero loses its minus sign.
+    pub negative: bool = true
+    pub prefix: str = ""
+    pub suffix: str = ""
+}
+
+/// Above this a number has more digits than it can hold exactly.
+const MOST_EXACT: f64 = 9007199254740992.0
+
+/// The minus sign comes before the prefix, as in Mantine.
+pub fn NumberFormat.text(f: NumberFormat, value: f64) -> str {
+    if value != value { return "" }
+    let size = value.abs()
+    let (whole, part) = number_digits(size, f.decimals)
+    let fraction = part
+    if f.fixed && f.decimals is .Some(count) { while fraction.len() < count { fraction.push("0") } }
+    let zero = whole == "0" && fraction.replace("0", "").is_empty()
+    let sign = if value < 0.0 && f.negative && !zero { "-" } else { "" }
+    let end = if fraction.is_empty() { "" } else { "${f.point}$fraction" }
+    "$sign${f.prefix}${grouped(whole, f.separator, f.groups)}$end${f.suffix}"
+}
+
+/// The digits before and after the point. Zeros at the end are left out.
+priv fn number_digits(size: f64, decimals: Option<u64>) -> (str, str) {
+    let plain = "$size"
+    if size >= MOST_EXACT || (decimals.is_none() && !plain.contains("e")) {
+        let parts = plain.split(".")
+        return (parts[0].clone(), if parts.len() > 1 { trimmed(parts[1]) } else { "" })
+    }
+    // Ten is as many as a small number such as 1e-7 is given when nobody asked for fewer.
+    let wanted = std.num.min<u64>(decimals ?? 10, 10)
+    let scale: f64 = 1.0
+    for _ in 0..wanted { scale *= 10.0 }
+    // Too large to round exactly, so it keeps the digits it has.
+    if size * scale >= MOST_EXACT {
+        let parts = plain.split(".")
+        let rest = if parts.len() > 1 { parts[1].clone() } else { "" }
+        return (parts[0].clone(), trimmed(rest[0..std.num.min<u64>(wanted, rest.len())]))
+    }
+    // A nudge, so that 1.005 rounds up as people expect though it is held as 1.00499….
+    let all = "${(size * scale * (1.0 + 1e-15) + 0.5).floor().to_u64()}"
+    while all.len() <= wanted { all = "0$all" }
+    let at = all.len() - wanted
+    (all[0..at].clone(), trimmed(all[at..all.len()]))
+}
+
+priv fn trimmed(part: str) -> str {
+    let end = part.len()
+    while end > 0 && part[end - 1..end] == "0" { end -= 1 }
+    part[0..end].clone()
+}
+
+priv fn grouped(whole: str, separator: str, groups: NumberGroups) -> str {
+    if separator.is_empty() || groups is .None { return whole.clone() }
+    let first: u64 = if groups is .Wan { 4 } else { 3 }
+    let next: u64 = match groups { .Thousand => 3, .Lakh => 2, .Wan => 4, .None => 3 }
+    let end = whole.len()
+    let out = ""
+    let size = first
+    while end > size {
+        out = "$separator${whole[end - size..end]}$out"
+        end -= size
+        size = next
+    }
+    "${whole[0..end]}$out"
+}

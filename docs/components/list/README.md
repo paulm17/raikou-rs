@@ -2,7 +2,7 @@
 
 Lines of text with a dot, a number or an icon before each one. For rows that can be picked use Table or Tree.
 
-**Source:** `crates/raikou-widgets/list.blood` · **Knitted:** uses 2 other widget files, used by none
+**Source:** `crates/raikou-widgets/list.blood` · **Knitted:** uses 2 other widget files, used by 1
 
 ## Example
 

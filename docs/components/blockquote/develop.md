@@ -18,7 +18,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
-None.
+- [Typography](../typography/develop.md): `blockquote`
 
 ## Looks and sums it calls
 

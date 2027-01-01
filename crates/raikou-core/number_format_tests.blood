@@ -1,0 +1,44 @@
+namespace raikou.core.number_format_tests
+
+priv fn commas() -> raikou.core.NumberFormat { raikou.core.NumberFormat { separator: "," } }
+
+test "a number is shown with all its digits, and no more" {
+    let plain = raikou.core.NumberFormat {}
+    assert plain.text(0.0) == "0"
+    assert plain.text(100.0) == "100"
+    assert plain.text(1234567.891) == "1234567.891"
+    assert plain.text(-0.5) == "-0.5"
+    assert plain.text(0.0000001) == "0.0000001"
+}
+
+test "digits are grouped in each of the ways" {
+    assert commas().text(999.0) == "999"
+    assert commas().text(1000.0) == "1,000"
+    assert commas().text(1234567.891) == "1,234,567.891"
+    assert raikou.core.NumberFormat { groups: .Lakh, ..commas() }.text(1234567.0) == "12,34,567"
+    assert raikou.core.NumberFormat { groups: .Wan, ..commas() }.text(1234567.0) == "123,4567"
+    assert raikou.core.NumberFormat { groups: .None, ..commas() }.text(1234567.0) == "1234567"
+}
+
+test "decimals are rounded, and filled up only when asked" {
+    let two = raikou.core.NumberFormat { decimals: .Some(2) }
+    assert two.text(1.005) == "1.01"
+    assert two.text(1.999) == "2"
+    assert two.text(5.5) == "5.5"
+    let fixed = raikou.core.NumberFormat { fixed: true, ..two }
+    assert fixed.text(5.5) == "5.50"
+    assert fixed.text(0.004) == "0.00"
+    assert raikou.core.NumberFormat { decimals: .Some(0) }.text(2.5) == "3"
+}
+
+test "the sign goes before the prefix, and a number that rounds to zero has none" {
+    let money = raikou.core.NumberFormat { prefix: "$$", suffix: " USD", decimals: .Some(2), fixed: true, ..commas() }
+    assert money.text(-1234.5) == "-$$1,234.50 USD"
+    assert money.text(-0.001) == "$$0.00 USD"
+    assert raikou.core.NumberFormat { negative: false }.text(-5.0) == "5"
+}
+
+test "other marks can be used" {
+    let german = raikou.core.NumberFormat { separator: ".", point: "," }
+    assert german.text(1234.5) == "1.234,5"
+}

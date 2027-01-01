@@ -25,6 +25,7 @@ impl ui.App<Msg> for App {
             let bg = v.style(ui.Style { bg: .Some(t.bg) })
             v.col("page", ui.Box { h: .Fill, gap: 8.0, style: bg }) { mut v =>
                 display(mut v, t)
+                values(s.on, mut v, t)
                 buttons(s, mut v, t)
                 choices(s.on, mut v, t)
                 fields(s, mut v, t)
@@ -50,6 +51,21 @@ impl ui.App<Msg> for App {
     fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) {
         match msg { .Nothing => {}, .Over { change } => s.over.apply(change.clone(), mut cmds) }
     }
+}
+
+/// A number, a person and an article, among others.
+priv fn values(on: bool, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+    raikou.widgets.group().gap(.Xs).build(mut v, "values") { mut v =>
+        raikou.widgets.color_swatch<Msg>(t.accent.with_alpha(0.5)).label("Blue").on_click(.Nothing).build(mut v, "swatch", t)
+        raikou.widgets.number_formatter(1234.5).separator(",").build(mut v, "number", t)
+        raikou.widgets.semi_circle_progress("Storage", if on { 80.0 } else { 20.0 }).size(80.0).animate().build(mut v, "half", t)
+        raikou.widgets.stat("Revenue").value(if on { 80.0 } else { 20.0 }).prefix("$$").change(12.4).icon("timer").animate().build(mut v, "up", t)
+        raikou.widgets.stat("Cost").value(5.0).change(-2.0).build(mut v, "down", t)
+        raikou.widgets.persona("Ada Lovelace").line("London").presence(.DoNotDisturb).build(mut v, "person", t)
+    }
+    raikou.widgets.data_list(["Order", "Status"]).lines().build(mut v, "order", t, ["#1234", "Sent"])
+    raikou.widgets.empty_state("No messages").description("None yet").icon("tray").icon_look(.Filled).size(.Xs).build(mut v, "empty", t)
+    raikou.widgets.typography([raikou.widgets.heading_part(.H5, "Heading"), raikou.widgets.paragraph_part("Words"), raikou.widgets.code_part("x = 1")]).build(mut v, "article", t)
 }
 
 priv fn display(mut v: ui.View<Msg>, t: raikou.style.Theme) {

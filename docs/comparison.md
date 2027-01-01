@@ -24,15 +24,15 @@ The main gaps are listed, not every missing option. These apply almost everywher
 
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
-| 1. Primitives: layout, text and building blocks | 30 | 25 | 8 | 9 | 8 | 5 |
-| 2. Simple: buttons, indicators and basic inputs | 47 | 34 | 5 | 22 | 7 | 13 |
+| 1. Primitives: layout, text and building blocks | 30 | 26 | 8 | 9 | 9 | 4 |
+| 2. Simple: buttons, indicators and basic inputs | 47 | 41 | 8 | 26 | 7 | 6 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
-| **Total** | **193** | **94** | **14** | **47** | **33** | **99** |
+| **Total** | **193** | **102** | **17** | **51** | **34** | **91** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -61,7 +61,7 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Transition | No | – |
 | VisuallyHidden | Yes | Mostly: takes one point of room; VoiceOver calls it a group |
 | FloatingIndicator | Yes | Mostly: drawn inside the chosen item; no messages when it starts or stops moving |
-| Typography | No | – |
+| Typography | Yes | Partly: takes parts instead of HTML; no bold words, links or tables inside text |
 | Mark | Yes | Yes |
 | Highlight | Yes | Partly: needs its width in points to wrap; one colour for all words; accents and case can't be set |
 | Code | Yes | Mostly: long lines wrap instead of scrolling |
@@ -105,18 +105,18 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | CopyButton | Yes | Partly: the app writes to the clipboard from its window loop |
 | DownloadTrigger | No | – |
 | Burger | Yes | Yes |
-| ColorSwatch | No | – |
+| ColorSwatch | Yes | Yes |
 | Indicator | Yes | Mostly: no pulse |
 | RingProgress | Yes | Mostly: no section tooltips or gaps |
-| SemiCircleProgress | No | – |
+| SemiCircleProgress | Yes | Mostly: the move to a new value has one speed |
 | Rating | Yes | Mostly: whole or half symbols only |
-| NumberFormatter | No | – |
+| NumberFormatter | Yes | Mostly: no numbers kept as text, so about 15 digits |
 | Breadcrumbs | Yes | Yes |
 | NavLink | Yes | Mostly: the right-hand side takes text or an icon, not any component |
-| EmptyState | No | – |
-| Stat | No | – |
-| Persona | No | – |
-| DataList | No | – |
+| EmptyState | Yes | Yes |
+| Stat | Yes | Mostly: the app keeps the countdown |
+| Persona | Yes | Mostly: no fading dot for a state that is loading |
+| DataList | Yes | Yes |
 | Timeline | Yes | Mostly: line on the left only, always solid |
 | Spoiler | Yes | Mostly: doesn't slide open; needs the text's width in points |
 | Affix | Yes | Mostly: has to be drawn after the page; no z-index, because later ones are on top |

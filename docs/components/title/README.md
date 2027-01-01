@@ -2,7 +2,7 @@
 
 A heading, announced as one by screen readers.
 
-**Source:** `crates/raikou-widgets/title.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/title.blood` · **Standalone:** uses no other widget files, used by 1
 
 ## Example
 

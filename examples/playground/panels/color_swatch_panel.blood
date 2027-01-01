@@ -1,0 +1,53 @@
+namespace playground.color_swatch_panel
+
+@derive(Copy)
+pub struct State {
+    pub size: f32 = 28.0
+    pub radius: raikou.core.ControlSize = .Xs
+    pub no_shadow: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Size { value: f32 }
+    Radius { value: raikou.core.ControlSize }
+    NoShadow { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.color_swatch<Msg>(t.tones(.Teal).filled)
+        b = b.size(s.size)
+        b = b.radius(s.radius)
+        if s.no_shadow { b = b.shadow(false) }
+        b.label("Teal").build(mut v, "swatch", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.number_control(mut v, "size", t, "Size", s.size, raikou.playground.Range { min: 16.0, max: 64.0, step: 4.0 }) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "radius", t, "Radius", s.radius) { value => Msg.Radius { value } }
+        raikou.widgets.switch<Msg>("No shadow", s.no_shadow).on_change { on => .NoShadow { value: on } }.build(mut v, "no_shadow", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Size { value } => s.size = value
+            .Radius { value } => s.radius = value
+            .NoShadow { value } => s.no_shadow = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.color_swatch<Msg>(t.tones(.Teal).filled)")
+            .option(true, "size", raikou.playground.number(s.size))
+            .variant(true, "radius", raikou.playground.size_name(s.radius))
+            .option(s.no_shadow, "shadow", "false")
+            .line(".label(\"Teal\").build(mut v, \"swatch\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { size: 48.0, radius: .Md, no_shadow: true } }
+}

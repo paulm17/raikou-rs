@@ -1,0 +1,77 @@
+/// DataList: names and their values, such as the details of an order.
+namespace raikou.widgets
+
+pub struct DataList {
+    pub names: Vec<str>
+    pub size: raikou.core.ControlSize = .Sm
+    pub gap: f32 = 12.0
+    pub vertical: bool = false
+    pub lines: bool = false
+    pub name_width: f32 = 120.0
+}
+
+pub fn data_list(names: [str]) -> DataList {
+    let owned: Vec<str> = []
+    for i in 0..names.len() { owned.push(names[i].clone()) }
+    DataList { names: move owned }
+}
+
+/// The size of the text.
+pub fn DataList.size(move b: DataList, size: raikou.core.ControlSize) -> DataList { DataList { size, ..b } }
+
+/// Space between the items. Starts at `Sm`.
+pub fn DataList.gap(move b: DataList, size: raikou.core.ControlSize) -> DataList { DataList { gap: size.spacing(), ..b } }
+
+/// Puts each value under its name instead of beside it.
+pub fn DataList.vertical(move b: DataList) -> DataList { DataList { vertical: true, ..b } }
+
+/// Draws a line between the items.
+pub fn DataList.lines(move b: DataList) -> DataList { DataList { lines: true, ..b } }
+
+/// Width in points that the names get beside their values. A longer name wraps.
+pub fn DataList.name_width(move b: DataList, pt: f32) -> DataList { DataList { name_width: pt, ..b } }
+
+/// `values` go with the names, in the same order.
+pub fn DataList.build<M>(move b: DataList, mut v: ui.View<M>, key: str, t: raikou.style.Theme, values: [str]) {
+    let root = v.open_col(key, ui.Box { gap: b.gap })
+    for i in 0..b.names.len() {
+        let item = b.open_item(mut v, i, t)
+        if i < values.len() { label(values[i]).size(b.size).build(mut v, "text", t) }
+        close_item(mut v, move item)
+    }
+    v.end(move root)
+}
+
+/// `value` draws what goes with the name at the given index, such as a Badge.
+pub fn DataList.build_content<M>(move b: DataList, mut v: ui.View<M>, key: str, t: raikou.style.Theme, value: |mut ui.View<M>, u64| -> ()) {
+    let root = v.open_col(key, ui.Box { gap: b.gap })
+    for i in 0..b.names.len() {
+        let item = b.open_item(mut v, i, t)
+        value(mut v, i)
+        close_item(mut v, move item)
+    }
+    v.end(move root)
+}
+
+struct DataItem {
+    row: ui.Group
+    side: ui.Group
+}
+
+/// Draws the name, and leaves room for its value.
+priv fn DataList.open_item<M>(b: DataList, mut v: ui.View<M>, i: u64, t: raikou.style.Theme) -> DataItem {
+    if b.lines && i > 0 { divider().build(mut v, "line$i", t) }
+    let item = ui.Box { gap: if b.vertical { 0.0 } else { raikou.core.ControlSize.Xs.spacing() } }
+    let row = if b.vertical { v.open_col("$i", item) } else { v.open_row("$i", item) }
+    let name = v.open_col("name", ui.Box { w: if b.vertical { .Fill } else { .Fixed(b.name_width) } })
+    label(b.names[i]).muted().size(b.size).build(mut v, "text", t)
+    v.end(move name)
+    let side = v.open_col("value", ui.Box {})
+    DataItem { row: move row, side: move side }
+}
+
+priv fn close_item<M>(mut v: ui.View<M>, move item: DataItem) {
+    let DataItem { row, side } = move item
+    v.end(move side)
+    v.end(move row)
+}

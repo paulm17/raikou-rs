@@ -1,0 +1,68 @@
+namespace playground.stat_panel
+
+const GOOD: [(str, raikou.widgets.StatGood); 3] = [("Up", .Up), ("Down", .Down), ("None", .None)]
+
+@derive(Copy)
+pub struct State {
+    pub size: raikou.core.ControlSize = .Md
+    pub change: f32 = 12.0
+    pub good: raikou.widgets.StatGood = .Up
+    pub without_arrow: bool = false
+    pub loading: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Size { value: raikou.core.ControlSize }
+    Change { value: f32 }
+    Good { value: raikou.widgets.StatGood, id: ui.Id }
+    WithoutArrow { value: bool }
+    Loading { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.stat("Revenue").value(13456.0).prefix("$$").change(s.change.to_f64())
+        b = b.size(s.size)
+        b = b.good(s.good)
+        if s.without_arrow { b = b.arrow(false) }
+        if s.loading { b = b.loading(true) }
+        b.build(mut v, "revenue", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.number_control(mut v, "change", t, "Change", s.change, raikou.playground.Range { min: -20.0, max: 20.0, step: 1.0 }) { value => Msg.Change { value } }
+        raikou.playground.choice_control(mut v, "good", t, "Good", GOOD, s.good) { value, id => Msg.Good { value, id } }
+        raikou.widgets.switch<Msg>("Without arrow", s.without_arrow).on_change { on => .WithoutArrow { value: on } }.build(mut v, "without_arrow", t)
+        raikou.widgets.switch<Msg>("Loading", s.loading).on_change { on => .Loading { value: on } }.build(mut v, "loading", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Size { value } => s.size = value
+            .Change { value } => s.change = value
+            .Good { value, id } => {
+                s.good = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .WithoutArrow { value } => s.without_arrow = value
+            .Loading { value } => s.loading = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.stat(\"Revenue\").value(13456.0).prefix(\"$$$$\").change(${raikou.playground.number(s.change)})")
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .variant(true, "good", raikou.playground.name_of(GOOD, s.good))
+            .option(s.without_arrow, "arrow", "false")
+            .option(s.loading, "loading", "true")
+            .line(".build(mut v, \"revenue\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Hug }
+
+    fn changed(_s: State) -> State { State { size: .Xl, change: -8.0, good: .Down, without_arrow: true, loading: true } }
+}

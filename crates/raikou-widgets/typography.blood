@@ -1,0 +1,78 @@
+/// Typography: a page of text, with the space around each part that an article needs.
+///
+/// Mantine's styles the HTML it is given. `ui` has no HTML, so this takes the parts one by one.
+namespace raikou.widgets
+
+pub enum TextPart {
+    Heading { level: raikou.core.Heading, text: str }
+    Paragraph { text: str }
+    Quote { text: str, cite: str }
+    Bullets { list: List }
+    Code { text: str }
+    Image { image: Image }
+    Line
+}
+
+pub fn heading_part(level: raikou.core.Heading, text: str) -> TextPart { .Heading { level, text: text.clone() } }
+
+pub fn paragraph_part(text: str) -> TextPart { .Paragraph { text: text.clone() } }
+
+/// Leave `cite` empty for a quote without a source.
+pub fn quote_part(text: str, cite: str = "") -> TextPart { .Quote { text: text.clone(), cite: cite.clone() } }
+
+pub fn list_part(move list: List) -> TextPart { .Bullets { list: move list } }
+
+/// Lines of code in a grey block.
+pub fn code_part(text: str) -> TextPart { .Code { text: text.clone() } }
+
+pub fn image_part(move image: Image) -> TextPart { .Image { image: move image } }
+
+/// A thin line across.
+pub fn line_part() -> TextPart { .Line }
+
+pub struct Typography {
+    pub parts: Vec<TextPart>
+    pub size: raikou.core.ControlSize = .Md
+}
+
+pub fn typography(move parts: Vec<TextPart>) -> Typography { Typography { parts: move parts } }
+
+/// The size of paragraphs and lists.
+pub fn Typography.size(move b: Typography, size: raikou.core.ControlSize) -> Typography { Typography { size, ..b } }
+
+pub fn Typography.build<M>(move b: Typography, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let root = v.open_col(key, ui.Box {})
+    for i in 0..b.parts.len() {
+        // Parts share the space between them: the larger of the two, as in CSS.
+        if i > 0 { v.spacer("gap$i", .Fill, .Fixed { pt: std.num.max<f32>(space_after(b.parts[i - 1]), space_before(b.parts[i])) }) }
+        match b.parts[i] {
+            .Heading { level, text } => title(text).level(level).build(mut v, "$i", t)
+            .Paragraph { text } => label(text).size(b.size).build(mut v, "$i", t)
+            .Quote { text, cite } => blockquote(text).cite(cite).build(mut v, "$i", t)
+            .Bullets { list } => list.clone().size(b.size).build(mut v, "$i", t)
+            .Code { text } => code(text).block().build(mut v, "$i", t)
+            .Image { image } => image.clone().build(mut v, "$i")
+            .Line => divider().build(mut v, "$i", t)
+        }
+    }
+    v.end(move root)
+}
+
+fn space_before(part: TextPart) -> f32 {
+    match part {
+        .Heading { level, .. } => match level { .H1 => 48.0, .H2 => 32.0, .H3 => 25.6, .H4 => 25.6, .H5 => 16.0, .H6 => 16.0 }
+        .Line => raikou.core.ControlSize.Md.spacing()
+        .Code { .. } => raikou.core.ControlSize.Md.spacing()
+        .Quote { .. } => raikou.core.ControlSize.Md.spacing()
+        _ => 0.0
+    }
+}
+
+fn space_after(part: TextPart) -> f32 {
+    match part {
+        .Heading { .. } => raikou.core.ControlSize.Xs.spacing()
+        .Paragraph { .. } => raikou.core.ControlSize.Lg.spacing()
+        .Image { .. } => raikou.core.ControlSize.Xs.spacing()
+        _ => raikou.core.ControlSize.Md.spacing()
+    }
+}

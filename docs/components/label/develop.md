@@ -19,11 +19,14 @@ None.
 
 - [Anchor](../anchor/develop.md): `label`
 - [Blockquote](../blockquote/develop.md): `label`
+- [DataList](../data_list/develop.md): `label`
 - [dialog](../_shared/dialog.md): `label`
 - [Divider](../divider/develop.md): `label`
 - [Dropzone](../dropzone/develop.md): `label`
 - [List](../list/develop.md): `label`
 - [Mark](../mark/develop.md): `label`
+- [NumberFormatter](../number_formatter/develop.md): `Label`, `label`
+- [Typography](../typography/develop.md): `label`
 
 ## Looks and sums it calls
 

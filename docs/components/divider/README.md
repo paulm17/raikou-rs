@@ -2,7 +2,7 @@
 
 A thin line between things, with an optional label when horizontal.
 
-**Source:** `crates/raikou-widgets/divider.blood` · **Knitted:** uses 1 other widget file, used by none
+**Source:** `crates/raikou-widgets/divider.blood` · **Knitted:** uses 1 other widget file, used by 2
 
 ## Example
 

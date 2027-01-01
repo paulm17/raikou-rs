@@ -2,7 +2,7 @@
 
 Words from somewhere else, with a line down the side, and where they come from.
 
-**Source:** `crates/raikou-widgets/blockquote.blood` · **Knitted:** uses 2 other widget files, used by none
+**Source:** `crates/raikou-widgets/blockquote.blood` · **Knitted:** uses 2 other widget files, used by 1
 
 ## Example
 

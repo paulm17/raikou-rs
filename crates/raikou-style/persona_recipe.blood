@@ -1,0 +1,58 @@
+/// How a Persona looks.
+namespace raikou.style
+
+/// Whether someone can be reached.
+@derive(Copy, Eq, Show)
+pub enum Presence { None, Available, Away, Busy, DoNotDisturb, Offline, OutOfOffice, Blocked, Unknown }
+
+/// What is drawn in the dot.
+@derive(Copy, Eq, Show)
+pub enum PresenceMark { None, Dash, Slash, Arrow }
+
+@derive(Copy, Eq)
+pub struct PresenceLook {
+    pub ink: ui.Color
+    /// A ring instead of a full dot.
+    pub hollow: bool
+    pub mark: PresenceMark
+}
+
+/// What a screen reader says.
+pub fn presence_name(p: Presence) -> str {
+    match p {
+        .None => "", .Available => "Available", .Away => "Away", .Busy => "Busy", .DoNotDisturb => "Do not disturb"
+        .Offline => "Offline", .OutOfOffice => "Out of office", .Blocked => "Blocked", .Unknown => "Unknown"
+    }
+}
+
+/// `away` is for someone who is out of the office whatever else they are, which makes the dot a ring.
+pub fn presence_recipe(t: Theme, p: Presence, away: bool) -> PresenceLook {
+    let ink = match p {
+        .Available => t.tones(.Green).filled
+        .Away => t.tones(.Yellow).filled
+        .Busy => t.tones(.Red).filled
+        .DoNotDisturb => t.tones(.Red).filled
+        .Blocked => t.tones(.Red).filled
+        .OutOfOffice => t.tones(.Grape).filled
+        _ => Palette.gray().shade(5)
+    }
+    let mark: PresenceMark = if p is .Blocked { .Slash } else if away || p is .OutOfOffice { .Arrow } else if p is .DoNotDisturb { .Dash } else { .None }
+    PresenceLook { ink, hollow: away || p is .Offline | .OutOfOffice | .Blocked | .Unknown, mark }
+}
+
+pub fn presence_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 8.0, .Sm => 10.0, .Md => 12.0, .Lg => 14.0, .Xl => 16.0 }
+}
+
+pub fn persona_gap(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 8.0, .Sm => 10.0, .Md => 12.0, .Lg => 14.0, .Xl => 16.0 }
+}
+
+/// The name, and the lines under it.
+pub fn persona_text(t: Theme, size: raikou.core.ControlSize, align: ui.TextAlign) -> (ui.Style, ui.Style) {
+    let small: f32 = match size { .Xs => 12.0, .Sm => 12.0, .Md => 14.0, .Lg => 16.0, .Xl => 18.0 }
+    (
+        ui.Style { text_align: .Some(align), ..text_style(t.text_bright, size.font_size(), 1.35, ui.FACE_MEDIUM) },
+        ui.Style { text_align: .Some(align), ..text_style(t.text_muted, small, 1.35, ui.FACE_REGULAR) }
+    )
+}

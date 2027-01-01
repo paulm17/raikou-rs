@@ -63,7 +63,7 @@ priv fn digits(text: str) -> Option<u64> {
     .Some(n)
 }
 
-priv fn padded(n: u64, width: u64) -> str {
+fn padded(n: u64, width: u64) -> str {
     let out = "$n"
     while out.len() < width { out = "0$out" }
     out

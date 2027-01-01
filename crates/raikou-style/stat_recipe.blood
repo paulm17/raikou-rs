@@ -1,0 +1,47 @@
+/// How a Stat looks.
+namespace raikou.style
+
+@derive(Copy, Eq, Show)
+pub enum StatTrend { Good, Bad, Neutral }
+
+@derive(Eq)
+pub struct StatLook {
+    pub label: ui.Style
+    pub value: ui.Style
+    /// The prefix and the suffix.
+    pub unit: ui.Style
+    pub change: ui.Style
+    pub change_ink: ui.Color
+}
+
+/// `hue` colours the value.
+pub fn stat_recipe(t: Theme, size: raikou.core.ControlSize, hue: Option<Hue>, trend: StatTrend) -> StatLook {
+    let big = stat_value_size(size)
+    let small: f32 = match size { .Xs => 12.0, .Sm => 12.0, .Md => 14.0, .Lg => 14.0, .Xl => 16.0 }
+    let ink = match hue { .Some(h) => t.tones(h).text, .None => t.text_bright }
+    let change_ink = match trend { .Good => change_color(t, .Green), .Bad => change_color(t, .Red), .Neutral => t.text_muted }
+    // Digits of equal width, so that a number that changes stays in place. The Mac ignores it.
+    let bold = text_style(ink, big, 1.193, ui.FACE_BOLD)
+    let value = ui.Style { font: ui.Font { tabular_digits: true, ..bold.font }, ..bold }
+    StatLook {
+        label: text_style(t.text_muted, small, 1.3, ui.FACE_REGULAR)
+        value
+        unit: text_style(ui.Color.over_srgb(t.bg, ink, 0.65), big * 0.65, 1.193, ui.FACE_SEMIBOLD)
+        change: text_style(change_ink, small, 1.2, ui.FACE_SEMIBOLD)
+        change_ink
+    }
+}
+
+/// The darkest shade on a light page. In the dark theme that one is nearly white, so it takes the text colour.
+priv fn change_color(t: Theme, hue: Hue) -> ui.Color {
+    match t.scheme { .Light => t.tones(hue).on_light, .Dark => t.tones(hue).text }
+}
+
+pub fn stat_value_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 20.0, .Sm => 24.0, .Md => 30.0, .Lg => 36.0, .Xl => 44.0 }
+}
+
+/// The square the icon is in.
+pub fn stat_icon_size(size: raikou.core.ControlSize) -> f32 {
+    match size { .Xs => 34.0, .Sm => 40.0, .Md => 46.0, .Lg => 54.0, .Xl => 62.0 }
+}

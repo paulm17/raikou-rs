@@ -1,0 +1,60 @@
+/// Time that is left, as text.
+namespace raikou.core
+
+priv const UNITS: [(u32, u64); 4] = [('D', 86_400_000), ('H', 3_600_000), ('m', 60_000), ('s', 1000)]
+
+/// Time left in `ms`, written as `format` says: `D` days, `H` hours, `m` minutes, `s` seconds and
+/// `S` parts of a second. Repeat a letter for more digits, and put other words in square brackets,
+/// as in `"D [days] HH:mm:ss"`. Hours go past 24 if there are no days.
+pub fn format_countdown(ms: u64, format: str) -> str {
+    let left = ms
+    let fraction = uses(format, 'S')
+    // Without parts of a second, it reaches 0 only when the time is up.
+    if !fraction {
+        let smallest: u64 = 0
+        for i in 0..4 { if uses(format, UNITS[i].0) { smallest = UNITS[i].1 } }
+        if smallest > 0 { left = (left + smallest - 1) / smallest * smallest }
+    }
+    let amounts: [u64; 4] = [0, 0, 0, 0]
+    for i in 0..4 {
+        if uses(format, UNITS[i].0) {
+            amounts[i] = left / UNITS[i].1
+            left = left % UNITS[i].1
+        }
+    }
+    let out = ""
+    let at: u64 = 0
+    while at < format.len() {
+        let c = format.byte(at).to_u32()
+        if c == '[' {
+            let end = at + 1
+            while end < format.len() && format.byte(end).to_u32() != ']' { end += 1 }
+            out.push(format[at + 1..end])
+            at = end + 1
+            continue
+        }
+        let end = at + 1
+        while end < format.len() && format.byte(end).to_u32() == c { end += 1 }
+        let width = end - at
+        let unit: Option<u64> = .None
+        for i in 0..4 { if UNITS[i].0 == c { unit = .Some(i) } }
+        if unit is .Some(i) { out.push(padded(amounts[i], width)) }
+        else if c == 'S' {
+            let shown = std.num.min<u64>(width, 3)
+            let cut: u64 = if shown == 1 { 100 } else if shown == 2 { 10 } else { 1 }
+            out.push(padded(left % 1000 / cut, width))
+        } else { out.push(format[at..end]) }
+        at = end
+    }
+    out
+}
+
+/// Whether `format` has this letter outside square brackets.
+pub fn uses(format: str, letter: u32) -> bool {
+    let inside = false
+    for i in 0..format.len() {
+        let c = format.byte(i).to_u32()
+        if c == '[' { inside = true } else if c == ']' { inside = false } else if c == letter && !inside { return true }
+    }
+    false
+}

@@ -1,0 +1,136 @@
+/// Persona: a person, with their picture, name, a few details and whether they can be reached.
+namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum PersonaText { After, Before, Below }
+
+pub struct Persona {
+    pub name: str
+    pub lines: Vec<str> = []
+    /// `.None` makes one from the name.
+    pub avatar: Option<Avatar> = .None
+    pub presence: raikou.style.Presence = .None
+    pub out_of_office: bool = false
+    pub presence_label: str = ""
+    pub presence_only: bool = false
+    pub size: raikou.core.ControlSize = .Md
+    pub place: PersonaText = .After
+    pub centered: bool = false
+}
+
+pub fn persona(name: str) -> Persona { Persona { name: name.clone() } }
+
+/// A quieter line under the name, such as a job or a place. Call it again for more, up to three.
+pub fn Persona.line(move b: Persona, words: str) -> Persona {
+    let Persona { name, lines, avatar, presence, out_of_office, presence_label, presence_only, size, place, centered } = move b
+    lines.push(words.clone())
+    Persona { name, lines, avatar, presence, out_of_office, presence_label, presence_only, size, place, centered }
+}
+
+/// Another avatar than the one made from the name, such as one with a picture. It gets the persona's size.
+pub fn Persona.avatar(move b: Persona, move avatar: Avatar) -> Persona { Persona { avatar: .Some(move avatar), ..b } }
+
+/// The dot on the avatar.
+pub fn Persona.presence(move b: Persona, presence: raikou.style.Presence) -> Persona { Persona { presence, ..b } }
+
+/// Out of the office as well, which makes the dot a ring with an arrow.
+pub fn Persona.out_of_office(move b: Persona) -> Persona { Persona { out_of_office: true, ..b } }
+
+/// What a screen reader says for the dot, in another language for example.
+pub fn Persona.presence_label(move b: Persona, words: str) -> Persona { Persona { presence_label: words.clone(), ..b } }
+
+/// Draws the dot instead of the avatar.
+pub fn Persona.presence_only(move b: Persona) -> Persona { Persona { presence_only: true, ..b } }
+
+pub fn Persona.size(move b: Persona, size: raikou.core.ControlSize) -> Persona { Persona { size, ..b } }
+
+/// Where the words are: after the avatar, before it, or below it.
+pub fn Persona.text_place(move b: Persona, place: PersonaText) -> Persona { Persona { place, ..b } }
+
+/// Centres the lines of text.
+pub fn Persona.centered(move b: Persona) -> Persona { Persona { centered: true, ..b } }
+
+pub fn Persona.build<M>(move b: Persona, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let gap = raikou.style.persona_gap(b.size)
+    let root = if b.place is .Below { v.open_col(key, ui.Box { w: .Hug, gap, align: if b.centered { .Center } else { .Start } }) }
+        else { v.open_row(key, ui.Box { w: .Hug, gap, align: if b.presence_only { .Start } else { .Center } }) }
+    if b.place is .Before { b.draw_words(mut v, t) }
+    b.draw_face(mut v, t)
+    if !(b.place is .Before) { b.draw_words(mut v, t) }
+    v.end(move root)
+}
+
+fn Persona.draw_words<M>(b: Persona, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let (big, small) = raikou.style.persona_text(t, b.size, if b.centered { .Center } else { .Left })
+    let body = v.open_col("words", ui.Box { w: .Hug, gap: 2.0, align: if b.centered { .Center } else { .Start } })
+    v.text("name", b.name, v.style(big))
+    for i in 0..std.num.min<u64>(b.lines.len(), 3) { v.text("line$i", b.lines[i], v.style(small)) }
+    v.end(move body)
+}
+
+/// Such as "Available, out of office".
+fn Persona.spoken(b: Persona) -> str {
+    if !b.presence_label.is_empty() { return b.presence_label.clone() }
+    let name = raikou.style.presence_name(b.presence)
+    if b.out_of_office && !(b.presence is .OutOfOffice) { "$name, out of office" } else { name }
+}
+
+fn Persona.draw_face<M>(b: Persona, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let dot = raikou.style.presence_size(b.size)
+    let spoken = b.spoken()
+    let shown = !(b.presence is .None)
+    let look = raikou.style.presence_recipe(t, b.presence, b.out_of_office)
+    if b.presence_only {
+        if !shown { return }
+        // Level with the first line of text.
+        let line = b.size.font_size() * 1.35
+        v.row("presence", ui.Box { w: .Fixed(dot), h: .Fixed(line), align: .Center }) { mut v =>
+            v.canvas_static("dot", ui.Size { w: dot, h: dot }) { mut c => draw_presence(mut c, ui.canvas.Pt.new(dot / 2.0, dot / 2.0), dot, look, t.bg, false) }
+            v.describe_image(spoken)
+        }
+        return
+    }
+    let side = raikou.style.avatar_size(b.size)
+    let face = v.open_stack("face", ui.Box { w: .Fixed(side), h: .Fixed(side) })
+    let picture = match b.avatar { .Some(a) => a.clone(), .None => avatar(b.name) }
+    // The name is beside it, so the picture doesn't say it again.
+    let quiet = v.open_row("picture", ui.Box { w: .Hug, h: .Hug })
+    let round = picture.radius.is_none()
+    picture.size(b.size).build(mut v, "avatar", t)
+    v.end(move quiet)
+    v.decorative()
+    if shown {
+        // On the edge of a round picture, and on the corner of a square one.
+        let inset = if round { side * 0.146 } else { 0.0 }
+        let at = ui.canvas.Pt.new(side - inset, side - inset)
+        v.canvas_static("presence", ui.Size { w: side, h: side }) { mut c => draw_presence(mut c, at, dot, look, t.bg, true) }
+        v.describe_image(spoken)
+    }
+    v.end(move face)
+}
+
+/// Draws the dot around `at`. `ring` adds an edge in the page's colour.
+priv fn draw_presence(mut c: ui.canvas.Ctx, at: ui.canvas.Pt, size: f32, look: raikou.style.PresenceLook, page: ui.Color, ring: bool) {
+    if ring { draw_disc(mut c, at, size + 4.0, page) }
+    draw_disc(mut c, at, size, look.ink)
+    if look.hollow { draw_disc(mut c, at, size - 4.0, page) }
+    let unit = size / 16.0
+    let st = ui.canvas.StrokeStyle { width: unit * 2.0, ink: if look.hollow { look.ink } else { ui.Color.from_rgb(0xffffff, 1.0) }, caps: ui.CAP_ROUND }
+    match look.mark {
+        .None => {}
+        .Dash => c.line(mark_point(at, unit, -3.5, 0.0), mark_point(at, unit, 3.5, 0.0), st)
+        .Slash => c.line(mark_point(at, unit, -3.5, 3.5), mark_point(at, unit, 3.5, -3.5), st)
+        .Arrow => {
+            c.line(mark_point(at, unit, -2.0, -3.5), mark_point(at, unit, 2.0, 0.0), st)
+            c.line(mark_point(at, unit, 2.0, 0.0), mark_point(at, unit, -2.0, 3.5), st)
+        }
+    }
+}
+
+/// `x` and `y` are in sixteenths of the dot.
+priv fn mark_point(at: ui.canvas.Pt, unit: f32, x: f32, y: f32) -> ui.canvas.Pt { ui.canvas.Pt.new(at.x + x * unit, at.y + y * unit) }
+
+/// A line with round ends and hardly any length is a full circle.
+priv fn draw_disc(mut c: ui.canvas.Ctx, at: ui.canvas.Pt, size: f32, ink: ui.Color) {
+    c.line(ui.canvas.Pt.new(at.x - 0.01, at.y), ui.canvas.Pt.new(at.x + 0.01, at.y), ui.canvas.StrokeStyle { width: size, ink, caps: ui.CAP_ROUND })
+}

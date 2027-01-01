@@ -1,0 +1,184 @@
+/// Stat: one important number with its name, and how much it has changed.
+///
+/// It can also count down. The app keeps a `Countdown`, which sends a message each time the text changes.
+namespace raikou.widgets
+
+/// Which way is an improvement.
+@derive(Copy, Eq, Show)
+pub enum StatGood { Up, Down, None }
+
+pub struct Stat {
+    pub label: str
+    /// `.None` shows `words` instead.
+    pub value: Option<f64> = .None
+    pub words: str = ""
+    pub format: raikou.core.NumberFormat = raikou.core.NumberFormat {}
+    pub prefix: str = ""
+    pub suffix: str = ""
+    pub change: Option<f64> = .None
+    pub change_words: str = ""
+    pub good: StatGood = .Up
+    pub arrow: bool = true
+    pub up_label: str = "increase"
+    pub down_label: str = "decrease"
+    pub same_label: str = "no change"
+    pub animate: bool = false
+    pub loading: bool = false
+    pub hue: Option<raikou.style.Hue> = .None
+    pub symbol: str = ""
+    pub size: raikou.core.ControlSize = .Md
+}
+
+/// `label` is the caption above the number. Give it a `value`, `words` or `time_left`.
+pub fn stat(label: str) -> Stat { Stat { label: label.clone() } }
+
+/// The number. `format` says how it is written.
+pub fn Stat.value(move b: Stat, value: f64) -> Stat { Stat { value: .Some(value), ..b } }
+
+/// Text instead of a number, such as "12k" or "N/A".
+pub fn Stat.words(move b: Stat, words: str) -> Stat { Stat { words: words.clone(), value: .None, ..b } }
+
+/// Time that is left. `format` is as in `"D [days] HH:mm:ss"`, where `S` is a part of a second.
+pub fn Stat.time_left(move b: Stat, left: Countdown, format: str = "HH:mm:ss") -> Stat {
+    Stat { words: raikou.core.format_countdown(left.left_ms, format), value: .None, ..b }
+}
+
+/// How the number is written: its separators and its decimals.
+pub fn Stat.format(move b: Stat, move format: raikou.core.NumberFormat) -> Stat { Stat { format: move format, ..b } }
+
+/// Smaller text before the number, such as `"$$"`.
+pub fn Stat.prefix(move b: Stat, words: str) -> Stat { Stat { prefix: words.clone(), ..b } }
+
+/// Smaller text after the number, such as `"%"`.
+pub fn Stat.suffix(move b: Stat, words: str) -> Stat { Stat { suffix: words.clone(), ..b } }
+
+/// How much it changed, in percent. It is rounded to one decimal, and shown as in "+12.4%".
+pub fn Stat.change(move b: Stat, percent: f64) -> Stat { Stat { change: .Some(percent), ..b } }
+
+/// Other text for the change, such as "+12 this week". `change` still sets the arrow and the colour.
+pub fn Stat.change_words(move b: Stat, words: str) -> Stat { Stat { change_words: words.clone(), ..b } }
+
+/// Which way is an improvement, shown in green. The other way is red, and with `.None` both are grey.
+pub fn Stat.good(move b: Stat, good: StatGood) -> Stat { Stat { good, ..b } }
+
+/// Whether the change has an arrow.
+pub fn Stat.arrow(move b: Stat, arrow: bool) -> Stat { Stat { arrow, ..b } }
+
+/// What a screen reader says after the change when it goes up, down or nowhere.
+pub fn Stat.change_labels(move b: Stat, up: str, down: str, same: str) -> Stat { Stat { up_label: up.clone(), down_label: down.clone(), same_label: same.clone(), ..b } }
+
+/// Counts to a new number instead of jumping there.
+pub fn Stat.animate(move b: Stat) -> Stat { Stat { animate: true, ..b } }
+
+/// Shows a grey shape instead of the number, and leaves the change out.
+pub fn Stat.loading(move b: Stat, loading: bool) -> Stat { Stat { loading, ..b } }
+
+/// Colours the number.
+pub fn Stat.color(move b: Stat, hue: raikou.style.Hue) -> Stat { Stat { hue: .Some(hue), ..b } }
+
+/// An SF Symbol beside it.
+pub fn Stat.icon(move b: Stat, symbol: str) -> Stat { Stat { symbol: symbol.clone(), ..b } }
+
+pub fn Stat.size(move b: Stat, size: raikou.core.ControlSize) -> Stat { Stat { size, ..b } }
+
+pub fn Stat.build<M>(move b: Stat, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
+    let change = b.rounded_change()
+    let look = raikou.style.stat_recipe(t, b.size, b.hue, b.trend(change ?? 0.0))
+    let root = v.open_row(key, ui.Box { w: .Hug, gap: raikou.style.persona_gap(b.size), align: .Center })
+    if !b.symbol.is_empty() {
+        let side = raikou.style.stat_icon_size(b.size)
+        v.row("icon", ui.Box { w: .Fixed(side), h: .Fixed(side), align: .Center, justify: .Center }) { mut v => icon(b.symbol).points(side * 0.6).muted().build(mut v, "symbol", t) }
+    }
+    let body = v.open_col("body", ui.Box { w: .Hug, gap: 4.0 })
+    if !b.label.is_empty() { v.text("label", b.label, v.style(look.label)) }
+    let tall = raikou.style.stat_value_size(b.size)
+    if b.loading {
+        skeleton().width(.Fixed(tall * 3.5)).height(tall).build(mut v, "loading", t)
+        v.describe_label("Loading")
+    } else {
+        b.draw_value(mut v, look)
+        if change is .Some(c) { b.draw_change(mut v, c, look, t) }
+    }
+    v.end(move body)
+    v.end(move root)
+}
+
+priv fn Stat.draw_value<M>(b: Stat, mut v: ui.View<M>, look: raikou.style.StatLook) {
+    let words = match b.value { .Some(value) => b.format.text(b.moving(mut v, value)), .None => b.words.clone() }
+    let line = v.open_row("value", ui.Box { w: .Hug, gap: look.value.font.size_pt * 0.1, align: .End })
+    // Parts of different sizes stand on one line, which is about a fifth of a letter above their foot.
+    let drop = (look.value.font.size_pt - look.unit.font.size_pt) * 0.21
+    for (name, text, st) in [("prefix", b.prefix.clone(), look.unit), ("number", words, look.value), ("suffix", b.suffix.clone(), look.unit)] {
+        if text.is_empty() { continue }
+        let part = v.open_col(name, ui.Box { w: .Hug, pad: ui.Insets { bottom: if name == "number" { 0.0 } else { drop } } })
+        v.text("text", text, v.style(st))
+        v.end(move part)
+    }
+    v.end(move line)
+}
+
+/// The number to show now. `ui` counts with less accurate numbers, so the last one is the real one.
+priv fn Stat.moving<M>(b: Stat, mut v: ui.View<M>, value: f64) -> f64 {
+    if !b.animate { return value }
+    let target = value.to_f32()
+    let now = v.spring("count", target, motion.SETTLE)
+    if now == target { return value }
+    let places = b.format.decimals ?? (if value == value.floor() { 0 } else { 2 })
+    let scale: f64 = 1.0
+    for _ in 0..places { scale *= 10.0 }
+    (now.to_f64() * scale).round() / scale
+}
+
+priv fn Stat.draw_change<M>(b: Stat, mut v: ui.View<M>, change: f64, look: raikou.style.StatLook, t: raikou.style.Theme) {
+    let row = v.open_row("change", ui.Box { w: .Hug, gap: 3.0, align: .Center })
+    if b.arrow && change != 0.0 {
+        icon(if change > 0.0 { "arrow.up.right" } else { "arrow.down.right" }).points(look.change.font.size_pt * 0.85).ink(look.change_ink).build(mut v, "arrow", t)
+    }
+    let words = if b.change_words.is_empty() { raikou.core.NumberFormat { suffix: "%", prefix: if change > 0.0 { "+" } else { "" } }.text(change) } else { b.change_words.clone() }
+    v.text("text", words, v.style(look.change))
+    let way = if change > 0.0 { b.up_label } else if change < 0.0 { b.down_label } else { b.same_label }
+    v.describe_label("$words $way")
+    v.end(move row)
+}
+
+/// To one decimal, unless the app writes the text itself.
+fn Stat.rounded_change(b: Stat) -> Option<f64> {
+    let .Some(change) = b.change else { return .None }
+    if change != change { return .None }
+    .Some(if b.change_words.is_empty() { (change * 10.0).round() / 10.0 } else { change })
+}
+
+fn Stat.trend(b: Stat, change: f64) -> raikou.style.StatTrend {
+    if change == 0.0 || b.good is .None { .Neutral } else if (change > 0.0) == (b.good is .Up) { .Good } else { .Bad }
+}
+
+/// Time that is running out.
+@derive(Copy, Eq)
+pub struct Countdown {
+    /// Milliseconds left at the last tick.
+    pub left_ms: u64 = 0
+    ends_ns: u64 = 0
+    every_ms: u64 = 1000
+}
+
+/// Starts counting down from `ms`. `tick` is sent every second, or every `every_ms`.
+pub fn countdown<M>(ms: u64, mut cmds: ui.Cmds<M>, move tick: M, every_ms: u64 = 1000) -> Countdown {
+    let c = Countdown { left_ms: ms, ends_ns: std.perf.now_ns() + ms * 1_000_000, every_ms }
+    c.wait(mut cmds, move tick)
+    c
+}
+
+/// Call it when the message given to `countdown` arrives. Returns whether the time is up.
+pub fn Countdown.tick<M>(mut c: Countdown, mut cmds: ui.Cmds<M>, move tick: M) -> bool {
+    let now = std.perf.now_ns()
+    c.left_ms = if now >= c.ends_ns { 0 } else { (c.ends_ns - now + 999_999) / 1_000_000 }
+    c.wait(mut cmds, move tick)
+    c.left_ms == 0
+}
+
+/// Waits until the text changes next, so that late messages don't add up.
+priv fn Countdown.wait<M>(c: Countdown, mut cmds: ui.Cmds<M>, move tick: M) {
+    if c.left_ms == 0 { return }
+    let rest = c.left_ms % c.every_ms
+    cmds.after(std.time.millis((if rest == 0 { c.every_ms } else { rest }).to_i64()), move tick)
+}

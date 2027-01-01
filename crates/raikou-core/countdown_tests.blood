@@ -1,0 +1,20 @@
+namespace raikou.core.countdown_tests
+
+test "time left is split into the units that are asked for" {
+    let ms: u64 = 93_784_000
+    assert raikou.core.format_countdown(ms, "HH:mm:ss") == "26:03:04"
+    assert raikou.core.format_countdown(ms, "D [days] HH:mm:ss") == "1 days 02:03:04"
+    assert raikou.core.format_countdown(ms, "m") == "1564"
+}
+
+test "it reaches zero only when the time is up" {
+    assert raikou.core.format_countdown(1, "ss") == "01"
+    assert raikou.core.format_countdown(1000, "ss") == "01"
+    assert raikou.core.format_countdown(0, "HH:mm:ss") == "00:00:00"
+}
+
+test "parts of a second are cut to the digits asked for" {
+    assert raikou.core.format_countdown(1234, "s.S") == "1.2"
+    assert raikou.core.format_countdown(1234, "s.SS") == "1.23"
+    assert raikou.core.format_countdown(1034, "s.SSS") == "1.034"
+}

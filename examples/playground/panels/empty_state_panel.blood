@@ -1,0 +1,70 @@
+namespace playground.empty_state_panel
+
+const ALIGNS: [(str, raikou.core.Align); 3] = [("Start", .Start), ("Center", .Center), ("End", .End)]
+const LOOKS: [(str, raikou.style.EmptyStateIcon); 4] = [("Plain", .Plain), ("Neutral", .Neutral), ("Light", .Light), ("Filled", .Filled)]
+
+@derive(Copy)
+pub struct State {
+    pub size: raikou.core.ControlSize = .Md
+    pub align: raikou.core.Align = .Center
+    pub icon_look: raikou.style.EmptyStateIcon = .Plain
+    pub hue: raikou.style.Hue = .Blue
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Size { value: raikou.core.ControlSize }
+    Align { value: raikou.core.Align, id: ui.Id }
+    IconLook { value: raikou.style.EmptyStateIcon, id: ui.Id }
+    Hue { value: raikou.style.Hue }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.empty_state("No messages").icon("tray")
+        b = b.size(s.size)
+        b = b.align(s.align)
+        b = b.icon_look(s.icon_look)
+        b = b.color(s.hue)
+        b = b.description("Messages from your team show up here.")
+        b.build(mut v, "empty", t)
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.choice_control(mut v, "align", t, "Align", ALIGNS, s.align) { value, id => Msg.Align { value, id } }
+        raikou.playground.choice_control(mut v, "icon_look", t, "Icon look", LOOKS, s.icon_look) { value, id => Msg.IconLook { value, id } }
+        raikou.playground.color_control(mut v, "hue", t, s.hue) { value => Msg.Hue { value } }
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Size { value } => s.size = value
+            .Align { value, id } => {
+                s.align = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .IconLook { value, id } => {
+                s.icon_look = value
+                raikou.widgets.move_focus(id, mut cmds)
+            }
+            .Hue { value } => s.hue = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.empty_state(\"No messages\").icon(\"tray\")")
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .variant(true, "align", raikou.playground.name_of(ALIGNS, s.align))
+            .variant(true, "icon_look", raikou.playground.name_of(LOOKS, s.icon_look))
+            .variant(true, "color", raikou.playground.hue_name(s.hue))
+            .line(".description(\"Messages from your team show up here.\")")
+            .line(".build(mut v, \"empty\", t)").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { size: .Sm, align: .Start, icon_look: .Light, hue: .Teal } }
+}

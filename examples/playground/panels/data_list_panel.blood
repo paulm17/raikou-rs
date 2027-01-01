@@ -1,0 +1,65 @@
+namespace playground.data_list_panel
+
+@derive(Copy)
+pub struct State {
+    pub size: raikou.core.ControlSize = .Sm
+    pub gap: raikou.core.ControlSize = .Sm
+    pub name_width: f32 = 120.0
+    pub vertical: bool = false
+    pub lines: bool = false
+}
+
+@derive(Copy, Eq)
+pub enum Msg {
+    Size { value: raikou.core.ControlSize }
+    Gap { value: raikou.core.ControlSize }
+    NameWidth { value: f32 }
+    Vertical { value: bool }
+    Lines { value: bool }
+}
+
+impl raikou.playground.Panel<Msg> for State {
+    fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        let b = raikou.widgets.data_list(["Order", "Status", "Address"])
+        b = b.size(s.size)
+        b = b.gap(s.gap)
+        b = b.name_width(s.name_width)
+        if s.vertical { b = b.vertical() }
+        if s.lines { b = b.lines() }
+        b.build(mut v, "order", t, ["#1234", "Sent", "12 St James's Square"])
+    }
+
+    fn controls(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
+        raikou.playground.size_control(mut v, "size", t, "Size", s.size) { value => Msg.Size { value } }
+        raikou.playground.size_control(mut v, "gap", t, "Gap", s.gap) { value => Msg.Gap { value } }
+        raikou.playground.number_control(mut v, "name_width", t, "Name width", s.name_width, raikou.playground.Range { min: 60.0, max: 240.0, step: 20.0 }) { value => Msg.NameWidth { value } }
+        raikou.widgets.switch<Msg>("Vertical", s.vertical).on_change { on => .Vertical { value: on } }.build(mut v, "vertical", t)
+        raikou.widgets.switch<Msg>("Lines", s.lines).on_change { on => .Lines { value: on } }.build(mut v, "lines", t)
+    }
+
+    fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
+
+    fn on(mut s: State, move msg: Msg, mut _cmds: ui.Cmds<Msg>) {
+        match move msg {
+            .Size { value } => s.size = value
+            .Gap { value } => s.gap = value
+            .NameWidth { value } => s.name_width = value
+            .Vertical { value } => s.vertical = value
+            .Lines { value } => s.lines = value
+        }
+    }
+
+    fn code(s: State) -> str {
+        raikou.playground.code("raikou.widgets.data_list([\"Order\", \"Status\", \"Address\"])")
+            .variant(true, "size", raikou.playground.size_name(s.size))
+            .variant(true, "gap", raikou.playground.size_name(s.gap))
+            .option(true, "name_width", raikou.playground.number(s.name_width))
+            .option(s.vertical, "vertical", "")
+            .option(s.lines, "lines", "")
+            .line(".build(mut v, \"order\", t, [\"#1234\", \"Sent\", \"12 St James's Square\"])").done()
+    }
+
+    fn width(_s: State) -> raikou.core.Length { .Fill }
+
+    fn changed(_s: State) -> State { State { size: .Lg, gap: .Xl, name_width: 180.0, vertical: true, lines: true } }
+}

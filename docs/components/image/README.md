@@ -2,7 +2,7 @@
 
 A picture the app has already uploaded to its window.
 
-**Source:** `crates/raikou-widgets/image.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/image.blood` · **Standalone:** uses no other widget files, used by 1
 
 ## Example
 
