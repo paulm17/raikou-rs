@@ -2,7 +2,7 @@
 
 One or more amounts as parts of a ring, with room for words or an icon in the middle.
 
-**Source:** `crates/raikou-widgets/ring_progress.blood` · **Standalone:** uses no other widget files, used by none
+**Source:** `crates/raikou-widgets/ring_progress.blood` · **Knitted:** uses 1 other widget file, used by none
 
 ## Example
 
@@ -29,6 +29,7 @@ raikou.widgets.ring_progress("Storage", move sections)
 | Option | Takes | Starts as | What it does |
 |---|---|---|---|
 | `label` | `words: str` | none | What this part is, such as "Photos". Only screen readers say it. |
+| `tooltip` | `words: str` | none | Shown while the pointer is on this part. The ring must be drawn with `build_tips`. |
 
 ## Options of RingProgress
 
@@ -37,11 +38,14 @@ raikou.widgets.ring_progress("Storage", move sections)
 | `size` | `pt: f32` | `120.0` | Width and height in points. |
 | `thickness` | `pt: f32` | `12.0` | Width of the line in points, up to a quarter of the ring. |
 | `round_ends` | nothing | off | Rounds the two ends of the filled part. |
+| `gap` | `degrees: f32` | `0.0` | Leaves this many degrees empty between the sections. |
+| `animate` | nothing | off | Moves to new values instead of jumping there. |
 
 ## Drawing it
 
 - `RingProgress.build(mut v: ui.View<M>, key: str, t: Theme)`
 - `RingProgress.build_with(mut v: ui.View<M>, key: str, t: Theme, middle: |mut ui.View<M>| -> ())`: `middle` draws what goes inside the ring, centred.
+- `RingProgress.build_tips(mut v: ui.View<M>, key: str, t: Theme, floats: Overlays<M>, middle: |mut ui.View<M>| -> ())`: The same, with the tooltips of its sections. `floats` is the app's `Overlays`.
 
 ## Screen readers
 

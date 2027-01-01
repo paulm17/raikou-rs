@@ -7,13 +7,25 @@ pub struct ProgressBarLook {
     pub fill: ui.Style
 }
 
+/// The words in a section of a bar this thick.
+pub fn progress_label_recipe(t: Theme, hue: Hue, thickness: f32) -> ui.Style {
+    let size = std.num.min<f32>(thickness * 0.65, 12.0)
+    ui.Style { color: .Some(t.tones(hue).on_filled), font: ui.Font.sized(size, ui.FACE_BOLD), text_align: .Some(.Center) }
+}
+
+/// Slanted stripes, as one broad dashed line from corner to corner over a square `long` points wide.
+pub fn stripes_recipe(t: Theme, hue: Hue, long: f32, moving: bool) -> ui.canvas.StrokeStyle {
+    let drift: ui.canvas.Drift = if moving && !t.reduced_motion { .Breathe { period_ns: 1_500_000_000, low: 0.15 } } else { .Still }
+    ui.canvas.StrokeStyle { width: long * 1.5, ink: ui.Color.over_srgb(t.tones(hue).filled, ui.Color.from_rgb(0xFFFFFF, 1.0), if moving { 0.25 } else { 0.15 }), dash_period: 14.142, dash_duty: 0.5, caps: ui.CAP_DASH, drift }
+}
+
 pub fn progress_bar_recipe(
     t: Theme,
     hue: Hue,
-    size: raikou.core.ControlSize,
+    thickness: f32,
     radius: Option<raikou.core.ControlSize>,
 ) -> ProgressBarLook {
-    let half = progress_bar_height(size) / 2.0
+    let half = thickness / 2.0
     let round = std.num.min<f32>(match radius { .Some(r) => r.radius(), .None => t.radius }, half)
     let track = match t.scheme { .Light => Palette.gray().shade(2), .Dark => Palette.dark().shade(4) }
     ProgressBarLook {

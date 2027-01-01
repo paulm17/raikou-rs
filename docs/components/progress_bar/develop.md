@@ -6,14 +6,15 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - Code: `crates/raikou-widgets/progress_bar.blood`
 - Look: `crates/raikou-style/progress_bar_recipe.blood`
-- Tests: `crates/raikou-widgets/controls_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/controls_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/amounts_tests.blood`
 - Tests of its look and sums: `crates/raikou-style/choice_recipe_tests.blood`
 - Gallery: `examples/gallery/gallery.blood`
 - Playground: `examples/playground/panels/progress_bar_panel.blood`
 
 ## Uses
 
-None.
+- [overlays](../_shared/overlays.md): `OverlayMsg`, `Overlays`
+- [Trigger](../trigger/develop.md): `trigger`
 
 ## Used by
 
@@ -25,8 +26,10 @@ None.
 
 ## Watch out for
 
-- `ui` can't share out width to a column of zero, so an empty or full bar is a special case in `draw_bar`.
-- NavigationProgress is drawn with `draw_bar`.
+- `ui` can't share out width to a column of zero, so an empty section is a special case in `share_track`, and an empty or full bar one in `draw_bar`.
+- Only NavigationProgress is drawn with `draw_bar`.
+- Stripes are one broad dashed line at a slant, drawn 2000 points wide and cut off, because `ui` doesn't say how wide the bar is.
+- An upright bar is drawn from the top, so its last section comes first.
 
 ## Inside the file
 

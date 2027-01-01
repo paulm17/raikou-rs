@@ -7,14 +7,14 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 - Code: `crates/raikou-widgets/ring_progress.blood`
 - Look: `crates/raikou-style/loading_indicator_recipe.blood`
 - Look: `crates/raikou-style/ring_progress_recipe.blood`
-- Tests: `crates/raikou-widgets/ring_progress_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/ring_progress_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/amounts_tests.blood`
 - Tests of its look and sums: `crates/raikou-style/button_recipe_tests.blood`, `crates/raikou-style/ring_progress_recipe_tests.blood`
 - Gallery: `examples/gallery/more.blood`
 - Playground: `examples/playground/panels/ring_progress_panel.blood`
 
 ## Uses
 
-None.
+- [overlays](../_shared/overlays.md): `OverlayChange`, `OverlayMsg`, `Overlays`, `Overlays.shows_tip`, `Tip`
 
 ## Used by
 
@@ -28,6 +28,7 @@ None.
 ## Watch out for
 
 - The first and last sections have the round ends, so the others are drawn over them.
+- `build_tips` works out which section the pointer is on, since `ui` only knows the whole ring.
 
 ## Inside the file
 

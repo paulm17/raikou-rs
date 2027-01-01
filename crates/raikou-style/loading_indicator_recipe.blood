@@ -11,6 +11,28 @@ pub fn loading_indicator_recipe(color: ui.Color, size: f32, reduced_motion: bool
     }
 }
 
+@derive(Copy, Eq)
+pub enum LoadingRow { Bars, Dots }
+
+/// Two strokes along a line: what is always there, faint, and the light that runs over it. Dashes
+/// make the line into bars.
+///
+/// `ui` can't start one movement later than another, so bars and dots light up one after the other
+/// instead of growing and shrinking in turn as Mantine's do. Reduced motion fades all of them together.
+pub fn loading_row_recipe(color: ui.Color, size: f32, row: LoadingRow, reduced_motion: bool) -> (ui.canvas.StrokeStyle, ui.canvas.StrokeStyle) {
+    let part = size / 5.0
+    let plain = if row == .Dots { ui.canvas.StrokeStyle { width: size * LOADING_DOT, ink: color, caps: ui.CAP_ROUND } }
+        else { ui.canvas.StrokeStyle { width: size, ink: color, dash_period: part * 2.0, dash_duty: 0.5, caps: ui.CAP_DASH } }
+    let period_ns: u64 = if row == .Dots { 1_000_000_000 } else { 1_200_000_000 }
+    let faint = ui.canvas.StrokeStyle { ink: color.with_alpha(color.a * 0.35), ..plain }
+    if reduced_motion { return (faint, ui.canvas.StrokeStyle { drift: .Breathe { period_ns: 2_000_000_000, low: 0.0 }, ..plain }) }
+    let light = if row == .Dots { ui.canvas.StrokeStyle { s1: 0.08, ..plain } } else { ui.canvas.StrokeStyle { s1: 0.5, tail_feather_px: size * 0.3, ..plain } }
+    (faint, ui.canvas.StrokeStyle { drift: .Slide { period_ns }, ..light })
+}
+
+/// Width of a dot, as a part of the whole.
+pub const LOADING_DOT: f32 = 0.26666668
+
 /// Width and height in points.
 pub fn loading_indicator_size(size: raikou.core.ControlSize) -> f32 {
     match size { .Xs => 18.0, .Sm => 22.0, .Md => 36.0, .Lg => 44.0, .Xl => 58.0 }

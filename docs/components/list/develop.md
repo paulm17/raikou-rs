@@ -5,7 +5,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Files
 
 - Code: `crates/raikou-widgets/list.blood`
-- Tests: `crates/raikou-widgets/list_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/list_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/text_lines_tests.blood`
 - Gallery: `examples/gallery/more.blood`
 - Playground: `examples/playground/panels/list_panel.blood`
 

@@ -7,7 +7,7 @@ Attach it straight after building the control:
     button<Msg>("Filters").build(mut v, "filters", t)
     trigger<Msg>().opens("filters").tooltip("Narrow the list").attach(mut v, "filters", s.overlays)
 
-**Source:** `crates/raikou-widgets/trigger.blood` · **Knitted:** uses 2 other widget files, used by none
+**Source:** `crates/raikou-widgets/trigger.blood` · **Knitted:** uses 2 other widget files, used by 1
 
 ## Example
 

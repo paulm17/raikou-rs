@@ -10,6 +10,12 @@ pub struct IndicatorLook {
     pub font: ui.Font
 }
 
+/// The halo of a pulsing dot, drawn as a very short line with round ends.
+pub fn indicator_halo_recipe(t: Theme, hue: Hue, size: f32) -> ui.canvas.StrokeStyle {
+    let ink = t.tones(hue).filled
+    ui.canvas.StrokeStyle { width: size * 2.0, ink: ink.with_alpha(0.4), caps: ui.CAP_ROUND, drift: if t.reduced_motion { .Still } else { .Breathe { period_ns: 1_500_000_000, low: 0.0 } } }
+}
+
 pub fn indicator_recipe(t: Theme, hue: Hue) -> IndicatorLook {
     let tones = t.tones(hue)
     let font = ui.Font { align: .Center, ..ui.Font.sized(raikou.core.ControlSize.Xs.font_size(), ui.FACE_REGULAR) }

@@ -25,14 +25,14 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | Group | Mantine | In raikou | Yes | Mostly | Partly | Missing |
 |---|--:|--:|--:|--:|--:|--:|
 | 1. Primitives: layout, text and building blocks | 30 | 26 | 10 | 15 | 1 | 4 |
-| 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 9 | 30 | 7 | 1 |
+| 2. Simple: buttons, indicators and basic inputs | 47 | 46 | 11 | 31 | 4 | 1 |
 | 3. Complex: composed inputs, overlays and navigation | 44 | 25 | 0 | 13 | 12 | 19 |
 | 4. Advanced: data, app structure and rich interaction | 9 | 4 | 0 | 1 | 3 | 5 |
 | 5. Dates (`@mantine/dates`) | 20 | 1 | 0 | 0 | 1 | 19 |
 | 6. Charts (`@mantine/charts`) | 22 | 0 | 0 | 0 | 0 | 22 |
 | 7. Schedule (`@mantine/schedule`) | 11 | 0 | 0 | 0 | 0 | 11 |
 | 8. Other Mantine packages | 10 | 5 | 1 | 2 | 2 | 5 |
-| **Total** | **193** | **107** | **20** | **61** | **26** | **86** |
+| **Total** | **193** | **107** | **22** | **62** | **23** | **86** |
 
 ## 1. Primitives: layout, text and building blocks
 
@@ -80,11 +80,11 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | ThemeIcon | Yes | Yes |
 | Badge | Yes | Yes |
 | Avatar | Yes | Mostly: the avatars in a group must be given together |
-| Loader | Yes, as `LoadingIndicator` | Partly: only the spinning arc; no bars or dots |
-| Progress | Yes, as `ProgressBar` | Partly: one plain bar; no sections, labels, stripes, animation, or vertical form |
+| Loader | Yes, as `LoadingIndicator` | Mostly: bars and dots light up in turn instead of growing |
+| Progress | Yes, as `ProgressBar` | Mostly: moving stripes fade instead of sliding |
 | LoadingOverlay | Yes | Mostly: dimming and indicator type can't be changed |
 | Alert | Yes | Yes |
-| Collapse | Yes | Partly: fades, but doesn't animate its height; no horizontal form |
+| Collapse | Yes | Mostly: fades, but doesn't animate its size |
 | Skeleton | Yes | Mostly: must be told its size; can't take that of its content |
 | Notification | Yes | Mostly: the card only, as in Mantine; no custom close button |
 | Checkbox | Yes | Partly: no Checkbox.Group, Card, Indicator, or custom icon |
@@ -106,8 +106,8 @@ The main gaps are listed, not every missing option. These apply almost everywher
 | DownloadTrigger | Yes | Mostly: the app saves the file from its window loop |
 | Burger | Yes | Yes |
 | ColorSwatch | Yes | Yes |
-| Indicator | Yes | Mostly: no pulse |
-| RingProgress | Yes | Mostly: no section tooltips or gaps |
+| Indicator | Yes | Yes |
+| RingProgress | Yes | Yes |
 | SemiCircleProgress | Yes | Mostly: the move to a new value has one speed |
 | Rating | Yes | Mostly: whole or half symbols only |
 | NumberFormatter | Yes | Mostly: no numbers kept as text, so about 15 digits |

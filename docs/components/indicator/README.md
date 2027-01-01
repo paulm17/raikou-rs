@@ -34,6 +34,7 @@ raikou.widgets.indicator()
 | `color` | `hue: Hue` | `.Primary` | The colour, from the theme's palettes. |
 | `radius` | `size: ControlSize` | fully round | Rounding of the corners. |
 | `ring` | nothing | off | A ring in the page's colour around the dot. |
+| `pulse` | nothing | off | A halo around the dot that comes and goes, for something going on now. The window redraws all the time while it is there. With reduced motion the halo stays. |
 | `hidden` | `hidden: bool` | off | Draws only the content. |
 
 ## Drawing it

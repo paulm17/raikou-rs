@@ -24,6 +24,12 @@ raikou.widgets.collapse(true)
 
 - `collapse(open: bool) -> Collapse`
 
+## Options
+
+| Option | Takes | Starts as | What it does |
+|---|---|---|---|
+| `horizontal` | nothing | off | As wide as its content instead of filling the width, for content beside something in a Group. |
+
 ## Drawing it
 
 - `build(mut v: ui.View<M>, key: str, body: |mut ui.View<M>| -> ())`: Draws nothing while closed.

@@ -31,6 +31,8 @@ An internal part that several components share. Read the [rules for every compon
 - [overlay_layers](overlay_layers.md): `OverlayChange`, `OverlayMsg`, `Overlays`, `Tip`
 - [overlay_list](overlay_list.md): `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`
 - [Popover](../popover/develop.md): `OverlayMsg`, `Overlays`
+- [ProgressBar](../progress_bar/develop.md): `OverlayMsg`, `Overlays`
+- [RingProgress](../ring_progress/develop.md): `OverlayChange`, `OverlayMsg`, `Overlays`, `Overlays.shows_tip`, `Tip`
 - [Select](../select/develop.md): `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`, `first_match`
 - [Spotlight](../spotlight/develop.md): `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`, `first_match`
 - [TagsInput](../tags_input/develop.md): `Layer`, `OverlayChange`, `OverlayMsg`, `Overlays`, `Overlays.suggestion_panel`

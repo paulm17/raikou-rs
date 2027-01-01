@@ -49,7 +49,7 @@ test "a switch's track shows its state, and its radius never exceeds a full roun
 
 test "a progress bar's ends are never rounder than half its height" {
     let t = raikou.style.Theme.light()
-    let bar = raikou.style.progress_bar_recipe(t, .Primary, .Md, .None)
+    let bar = raikou.style.progress_bar_recipe(t, .Primary, 8.0, .None)
     assert bar.track.radius == 4.0
     assert bar.fill.bg == .Some(t.accent)
 }

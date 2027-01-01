@@ -5,7 +5,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 ## Files
 
 - Code: `crates/raikou-widgets/image.blood`
-- Tests: `crates/raikou-widgets/primitives_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/primitives_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/text_lines_tests.blood`
 - Tests of its look and sums: `crates/raikou-core/fit_tests.blood`
 - Gallery: `examples/gallery/gallery.blood`
 - Playground: `examples/playground/panels/image_panel.blood`

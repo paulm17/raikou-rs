@@ -17,7 +17,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 ## Used by
 
-None.
+- [ProgressBar](../progress_bar/develop.md): `trigger`
 
 ## Looks and sums it calls
 

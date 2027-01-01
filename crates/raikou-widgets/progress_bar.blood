@@ -1,25 +1,60 @@
-/// ProgressBar: how much of a task is done.
+/// ProgressBar: how much of a task is done, or how a whole is shared out.
 namespace raikou.widgets
 
-pub struct ProgressBar {
-    /// From 0 to 1. Values outside that are clamped.
+pub struct ProgressSection {
+    /// From 0 to 1. The sections together should come to 1 at most.
     pub value: f32
-    pub hue: raikou.style.Hue = .Primary
-    pub size: raikou.core.ControlSize = .Md
+    pub hue: raikou.style.Hue
+    pub label: str = ""
+    pub tooltip: str = ""
+    pub striped: bool = false
+    pub animated: bool = false
+}
+
+pub fn progress_section(value: f32, hue: raikou.style.Hue) -> ProgressSection { ProgressSection { value, hue } }
+
+/// Words drawn in the section, such as "Photos". It needs a thick bar. Screen readers say them too.
+pub fn ProgressSection.label(move b: ProgressSection, words: str) -> ProgressSection { ProgressSection { label: words.clone(), ..b } }
+
+/// Shown while the pointer is on the section. The bar must be drawn with `build_tips`.
+pub fn ProgressSection.tooltip(move b: ProgressSection, words: str) -> ProgressSection { ProgressSection { tooltip: words.clone(), ..b } }
+
+/// Slanted stripes.
+pub fn ProgressSection.striped(move b: ProgressSection) -> ProgressSection { ProgressSection { striped: true, ..b } }
+
+/// Stripes that fade in and out. The window redraws all the time while they are there.
+pub fn ProgressSection.animated(move b: ProgressSection) -> ProgressSection { ProgressSection { striped: true, animated: true, ..b } }
+
+pub struct ProgressBar {
+    pub sections: Vec<ProgressSection>
+    /// Points across.
+    pub thickness: f32 = 8.0
     /// `.None` uses the theme's radius.
     pub radius: Option<raikou.core.ControlSize> = .None
     pub width: raikou.core.Length = .Fill
+    /// Height in points if it stands upright, or 0.
+    pub height: f32 = 0.0
     /// What a screen reader says before the percentage.
     pub label: str = "Progress"
 }
 
-/// `value` runs from 0 to 1.
-pub fn progress_bar(value: f32) -> ProgressBar { ProgressBar { value } }
+/// `value` runs from 0 to 1. Values outside that are clamped.
+pub fn progress_bar(value: f32) -> ProgressBar { ProgressBar { sections: [progress_section(value, .Primary)] } }
 
-pub fn ProgressBar.color(move b: ProgressBar, hue: raikou.style.Hue) -> ProgressBar { ProgressBar { hue, ..b } }
+/// A bar with several parts after one another.
+pub fn progress_bar_sections(move sections: Vec<ProgressSection>) -> ProgressBar { ProgressBar { sections: move sections } }
+
+/// The colour of a bar with one part.
+pub fn ProgressBar.color(move b: ProgressBar, hue: raikou.style.Hue) -> ProgressBar {
+    for s in mut b.sections { s.hue = hue }
+    b
+}
 
 /// Sets the bar's height.
-pub fn ProgressBar.size(move b: ProgressBar, size: raikou.core.ControlSize) -> ProgressBar { ProgressBar { size, ..b } }
+pub fn ProgressBar.size(move b: ProgressBar, size: raikou.core.ControlSize) -> ProgressBar { ProgressBar { thickness: raikou.style.progress_bar_height(size), ..b } }
+
+/// Height in points, for sizes off the ladder.
+pub fn ProgressBar.points(move b: ProgressBar, pt: f32) -> ProgressBar { ProgressBar { thickness: pt, ..b } }
 
 pub fn ProgressBar.radius(move b: ProgressBar, size: raikou.core.ControlSize) -> ProgressBar {
     ProgressBar { radius: .Some(size), ..b }
@@ -27,17 +62,128 @@ pub fn ProgressBar.radius(move b: ProgressBar, size: raikou.core.ControlSize) ->
 
 pub fn ProgressBar.width(move b: ProgressBar, width: raikou.core.Length) -> ProgressBar { ProgressBar { width, ..b } }
 
+/// Stands it upright, this many points tall. It fills from the bottom, and `size` is then its width.
+pub fn ProgressBar.vertical(move b: ProgressBar, height: f32) -> ProgressBar { ProgressBar { height, ..b } }
+
+/// Slanted stripes on the filled part.
+pub fn ProgressBar.striped(move b: ProgressBar) -> ProgressBar {
+    for s in mut b.sections { s.striped = true }
+    b
+}
+
+/// Stripes that fade in and out. The window redraws all the time while they are there.
+pub fn ProgressBar.animated(move b: ProgressBar) -> ProgressBar {
+    for s in mut b.sections {
+        s.striped = true
+        s.animated = true
+    }
+    b
+}
+
 pub fn ProgressBar.label(move b: ProgressBar, label: str) -> ProgressBar { ProgressBar { label: label.clone(), ..b } }
 
 pub fn ProgressBar.build<M>(move b: ProgressBar, mut v: ui.View<M>, key: str, t: raikou.style.Theme) {
-    let look = raikou.style.progress_bar_recipe(t, b.hue, b.size, b.radius)
-    let height = raikou.style.progress_bar_height(b.size)
-    let target = ui.clamp01(b.value)
-    let shown = v.spring(key, target, motion.SWIFT)
-    draw_bar(mut v, key, look, b.width, height, shown)
-    let percent = (target * 100.0 + 0.5).to_u64()
+    let shares = b.shares(mut v, key)
+    let bar = b.open(mut v, key, t, shares)
+    for i in 0..b.sections.len() { b.draw_section(mut v, b.place(i), t, shares) }
+    b.close(mut v, move bar)
+}
+
+/// The same, with the tooltips of its sections. `floats` is the app's `Overlays`.
+pub fn ProgressBar.build_tips<M: std.Clone + std.Storable + OverlayMsg>(move b: ProgressBar, mut v: ui.View<M>, key: str, t: raikou.style.Theme, floats: Overlays<M>) {
+    let shares = b.shares(mut v, key)
+    let bar = b.open(mut v, key, t, shares)
+    for i in 0..b.sections.len() {
+        let n = b.place(i)
+        b.draw_section(mut v, n, t, shares)
+        if !b.sections[n].tooltip.is_empty() { trigger<M>().tooltip(b.sections[n].tooltip).attach(mut v, section_key(n), floats) }
+    }
+    b.close(mut v, move bar)
+}
+
+priv fn section_key(i: u64) -> str { if i == 0 { "fill" } else { "fill$i" } }
+
+/// An upright bar is drawn from the top, so its last section comes first.
+priv fn ProgressBar.place(b: ProgressBar, i: u64) -> u64 { if b.height > 0.0 { b.sections.len() - 1 - i } else { i } }
+
+/// How much of the bar each section takes now, on its way to its value.
+priv fn ProgressBar.shares<M>(b: ProgressBar, mut v: ui.View<M>, key: str) -> Vec<f32> {
+    let out: Vec<f32> = []
+    let left: f32 = 1.0
+    for i in 0..b.sections.len() {
+        let now = v.spring("$key$i", ui.clamp01(b.sections[i].value), motion.SWIFT)
+        let share = std.num.min(ui.clamp01(now), left)
+        out.push(share)
+        left -= share
+    }
+    out
+}
+
+priv fn ProgressBar.open<M>(b: ProgressBar, mut v: ui.View<M>, key: str, t: raikou.style.Theme, shares: [f32]) -> ui.Group {
+    let track = v.style(raikou.style.progress_bar_recipe(t, .Primary, b.thickness, b.radius).track)
+    let used: f32 = 0.0
+    for i in 0..shares.len() { used += shares[i] }
+    if b.height > 0.0 {
+        let root = v.open_col(key, ui.Box { w: .Fixed(b.thickness), h: .Fixed(b.height), style: track })
+        v.spacer("rest", .Fill, .Fixed(std.num.max<f32>(1.0 - used, 0.0) * b.height))
+        return root
+    }
+    let cols: Vec<ui.GridTrack> = []
+    for i in 0..shares.len() { cols.push(share_track(shares[i])) }
+    cols.push(share_track(1.0 - used))
+    v.open_grid(key, ui.Box { w: b.width.to_sizing(), h: .Fixed(b.thickness), style: track }, cols)
+}
+
+/// `ui` can't share out width to a column of zero.
+priv fn share_track(share: f32) -> ui.GridTrack { if share > 0.0001 { .Fr { n: share } } else { .Fixed { pt: 0.0 } } }
+
+priv fn ProgressBar.close<M>(b: ProgressBar, mut v: ui.View<M>, move root: ui.Group) {
+    if b.height <= 0.0 { v.spacer("rest", .Fill, .Fixed(b.thickness)) }
+    v.end(move root)
     v.describe_image(b.label)
-    v.describe(0, "$percent%")
+    v.describe(0, b.spoken())
+}
+
+priv fn ProgressBar.draw_section<M>(b: ProgressBar, mut v: ui.View<M>, n: u64, t: raikou.style.Theme, shares: [f32]) {
+    let s = b.sections[n]
+    let upright = b.height > 0.0
+    let fill = raikou.style.progress_bar_recipe(t, s.hue, b.thickness, b.radius).fill
+    // The track cuts off the corners of the outer ones. Those in between are square.
+    let style = v.style(ui.Style { radius: if b.sections.len() == 1 { fill.radius } else { 0.0 }, clip_children: true, ..fill })
+    let space = if upright { ui.Box { w: .Fixed(b.thickness), h: .Fixed(b.height * shares[n]), style } } else { ui.Box { h: .Fixed(b.thickness), style } }
+    let box = v.open_stack(section_key(n), space)
+    if s.striped {
+        // `ui` doesn't say how wide a bar is, so this is enough for a wide one and the rest is cut off.
+        let long = if upright { b.height } else if b.width is .Fixed(pt) { pt } else { WIDEST_STRIPES }
+        let stroke = raikou.style.stripes_recipe(t, s.hue, long, s.animated)
+        // In a box of one point, or the section would be as large as the drawing.
+        let start = v.open_col("stripes", ui.Box { w: .Fixed(1.0), h: .Fixed(1.0) })
+        v.canvas("lines", ui.Size { w: long, h: long }) { mut c, _t =>
+            let end = long / 2.0 + b.thickness
+            c.line(ui.canvas.Pt.new(0.0, 0.0), ui.canvas.Pt.new(end, end), stroke)
+        }
+        v.decorative()
+        v.end(move start)
+    }
+    if !s.label.is_empty() {
+        let middle = v.open_col("middle", ui.Box { h: .Fill, align: .Center, justify: .Center })
+        v.text_box("label", s.label, .Fill, .Hug, v.style(raikou.style.progress_label_recipe(t, s.hue, b.thickness)))
+        v.decorative()
+        v.end(move middle)
+    }
+    v.end(move box)
+}
+
+priv const WIDEST_STRIPES: f32 = 2000.0
+
+fn ProgressBar.spoken(b: ProgressBar) -> str {
+    let words: Vec<str> = []
+    for s in b.sections {
+        let name = if s.label.is_empty() { s.tooltip } else { s.label }
+        let percent = (ui.clamp01(s.value) * 100.0 + 0.5).to_u64()
+        words.push(if name.is_empty() { "$percent%" } else { "$name $percent%" })
+    }
+    std.text.join(words, ", ")
 }
 
 /// Draws a bar filled as far as `value`, from 0 to 1.

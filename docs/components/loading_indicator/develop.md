@@ -6,7 +6,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - Code: `crates/raikou-widgets/loading_indicator.blood`
 - Look: `crates/raikou-style/loading_indicator_recipe.blood`
-- Tests: `crates/raikou-widgets/loading_indicator_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/loading_indicator_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/amounts_tests.blood`
 - Tests of its look and sums: `crates/raikou-style/button_recipe_tests.blood`
 - Gallery: `examples/gallery/gallery.blood`
 - Playground: `examples/playground/panels/loading_indicator_panel.blood`
@@ -31,6 +31,7 @@ None.
 
 - It keeps the window drawing for as long as it shows. Never leave one in something that is only hidden.
 - With reduced motion it fades instead of spinning.
+- Bars and dots are faint strokes with a lit part sliding over them. `ui` can't start one movement later than another, so they can't grow and shrink in turn.
 
 ## After a change
 

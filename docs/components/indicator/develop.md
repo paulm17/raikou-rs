@@ -6,7 +6,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - Code: `crates/raikou-widgets/indicator.blood`
 - Look: `crates/raikou-style/indicator_recipe.blood`
-- Tests: `crates/raikou-widgets/timeline_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/timeline_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/amounts_tests.blood`
 - Tests of its look and sums: `crates/raikou-style/timeline_recipe_tests.blood`
 - Gallery: `examples/gallery/more.blood`
 - Playground: `examples/playground/panels/indicator_panel.blood`
@@ -26,6 +26,7 @@ None.
 ## Watch out for
 
 - `ui` can draw outside a box, but not place something there. The dot is placed with room around it.
+- The halo of `pulse` is drawn in a canvas of one point in the corner. `ui` lets a canvas draw past its edge.
 
 ## After a change
 

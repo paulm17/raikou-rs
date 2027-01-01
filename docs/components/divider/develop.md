@@ -6,7 +6,7 @@ Read the [rules for every component](../develop.md) first. What it does is in th
 
 - Code: `crates/raikou-widgets/divider.blood`
 - Look: `crates/raikou-style/divider_recipe.blood`
-- Tests: `crates/raikou-widgets/primitives_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`
+- Tests: `crates/raikou-widgets/primitives_tests.blood`; and `crates/raikou-widgets/polish_tests.blood`, `crates/raikou-widgets/text_lines_tests.blood`
 - Tests of its look and sums: `crates/raikou-style/surface_recipe_tests.blood`
 - Gallery: `examples/gallery/gallery.blood`
 - Playground: `examples/playground/panels/divider_panel.blood`

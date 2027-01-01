@@ -8,6 +8,8 @@ pub struct State {
     pub size: f32 = 120.0
     pub thickness: f32 = 12.0
     pub round: bool = false
+    pub gap: f32 = 0.0
+    pub animate: bool = false
 }
 
 @derive(Copy, Eq)
@@ -18,6 +20,8 @@ pub enum Msg {
     Size { value: f32 }
     Thickness { value: f32 }
     Round { on: bool }
+    Gap { value: f32 }
+    Animate { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
@@ -28,6 +32,8 @@ impl raikou.playground.Panel<Msg> for State {
         ]
         let b = raikou.widgets.ring_progress("Storage", move sections).size(s.size).thickness(s.thickness)
         if s.round { b = b.round_ends() }
+        b = b.gap(s.gap)
+        if s.animate { b = b.animate() }
         b.build_with(mut v, "ring", t) { mut v =>
             raikou.widgets.label("Used").truncate().build(mut v, "label", t)
         }
@@ -41,6 +47,8 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.number_control(mut v, "size", t, "Size", s.size, raikou.playground.Range { min: 80.0, max: 200.0, step: 10.0 }) { value => Msg.Size { value } }
         raikou.playground.number_control(mut v, "thickness", t, "Thickness", s.thickness, raikou.playground.Range { min: 2.0, max: 20.0, step: 1.0 }) { value => Msg.Thickness { value } }
         raikou.widgets.switch<Msg>("Round ends", s.round).on_change { on => .Round { on } }.build(mut v, "round", t)
+        raikou.playground.number_control(mut v, "gap", t, "Degrees between parts", s.gap, raikou.playground.Range { min: 0.0, max: 20.0, step: 2.0 }) { value => Msg.Gap { value } }
+        raikou.widgets.switch<Msg>("Moves to new values", s.animate).on_change { on => .Animate { value: on } }.build(mut v, "animate", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -53,6 +61,8 @@ impl raikou.playground.Panel<Msg> for State {
             .Size { value } => s.size = value
             .Thickness { value } => s.thickness = value
             .Round { on } => s.round = on
+            .Gap { value } => s.gap = value
+            .Animate { value } => s.animate = value
         }
     }
 
@@ -64,6 +74,8 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.size != 120.0, "size", raikou.playground.number(s.size))
             .option(s.thickness != 12.0, "thickness", raikou.playground.number(s.thickness))
             .option(s.round, "round_ends", "")
+            .option(s.gap > 0.0, "gap", "${raikou.playground.number(s.gap)}")
+            .option(s.animate, "animate", "")
             .line(".build_with(mut v, \"ring\", t) { mut v =>")
             .line("    raikou.widgets.label(\"Used\").truncate().build(mut v, \"label\", t)")
             .line("}").done()
@@ -71,5 +83,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { first: 25.0, second: 50.0, hue: .Teal, size: 160.0, thickness: 6.0, round: true } }
+    fn changed(_s: State) -> State { State { first: 25.0, second: 50.0, hue: .Teal, size: 160.0, thickness: 6.0, round: true, gap: 8.0, animate: true } }
 }

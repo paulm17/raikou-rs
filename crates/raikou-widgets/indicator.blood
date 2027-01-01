@@ -21,6 +21,7 @@ pub struct Indicator {
     pub radius: Option<raikou.core.ControlSize> = .None
     pub ring: bool = false
     pub hidden: bool = false
+    pub pulse: bool = false
 }
 
 pub fn indicator() -> Indicator { Indicator {} }
@@ -50,6 +51,10 @@ pub fn Indicator.radius(move b: Indicator, size: raikou.core.ControlSize) -> Ind
 /// A ring in the page's colour around the dot.
 pub fn Indicator.ring(move b: Indicator) -> Indicator { Indicator { ring: true, ..b } }
 
+/// A halo around the dot that comes and goes, for something going on now. The window redraws all the
+/// time while it is there. With reduced motion the halo stays.
+pub fn Indicator.pulse(move b: Indicator) -> Indicator { Indicator { pulse: true, ..b } }
+
 /// Draws only the content.
 pub fn Indicator.hidden(move b: Indicator, hidden: bool) -> Indicator { Indicator { hidden, ..b } }
 
@@ -62,22 +67,42 @@ pub fn Indicator.build<M>(move b: Indicator, mut v: ui.View<M>, key: str, t: rai
     if !b.hidden {
         let words = if b.spoken.is_empty() { b.label } else { b.spoken }
         if !words.is_empty() { whole_text(mut v, words) }
+        if b.pulse { b.draw_halo(mut v, t) }
         b.draw_dot(mut v, t)
     }
     v.end(move root)
 }
+
+/// -1 is the left or top edge, 0 the middle and 1 the right or bottom.
+priv fn IndicatorPlace.sides(p: IndicatorPlace) -> (f32, f32) {
+    match p {
+        .TopLeft => (-1.0, -1.0), .Top => (0.0, -1.0), .TopRight => (1.0, -1.0)
+        .Left => (-1.0, 0.0), .Right => (1.0, 0.0)
+        .BottomLeft => (-1.0, 1.0), .Bottom => (0.0, 1.0), .BottomRight => (1.0, 1.0)
+    }
+}
+
+priv fn Indicator.draw_halo<M>(b: Indicator, mut v: ui.View<M>, t: raikou.style.Theme) {
+    let (x, y) = b.place.sides()
+    let halo = raikou.style.indicator_halo_recipe(t, b.hue, b.size)
+    let over = v.open_row("halo", ui.Box { h: .Fill, justify: side_justify(x), align: if y < 0.0 { .Start } else if y > 0.0 { .End } else { .Center } })
+    // One point in the corner. What is drawn in a canvas may go past its edge.
+    v.canvas("light", ui.Size { w: 1.0, h: 1.0 }) { mut c, _t =>
+        let at = ui.canvas.Pt.new(0.5 + x * (0.5 - b.inset), 0.5 + y * (0.5 - b.inset))
+        c.line(ui.canvas.Pt.new(at.x - 0.05, at.y), ui.canvas.Pt.new(at.x + 0.05, at.y), halo)
+    }
+    v.decorative()
+    v.end(move over)
+}
+
+priv fn side_justify(side: f32) -> ui.Justify { if side < 0.0 { .Start } else if side > 0.0 { .End } else { .Center } }
 
 priv fn Indicator.draw_dot<M>(b: Indicator, mut v: ui.View<M>, t: raikou.style.Theme) {
     let look = raikou.style.indicator_recipe(t, b.hue)
     let edge = if b.ring { 2.0 } else { 0.0 }
     let h = b.size + edge * 2.0
     let w = if b.label.is_empty() { h } else { std.num.max<f32>(h, v.measure_text(b.label, look.font) + 10.0 + edge * 2.0) }
-    // -1 is the left or top edge, 0 the middle and 1 the right or bottom.
-    let (x, y): (f32, f32) = match b.place {
-        .TopLeft => (-1.0, -1.0), .Top => (0.0, -1.0), .TopRight => (1.0, -1.0)
-        .Left => (-1.0, 0.0), .Right => (1.0, 0.0)
-        .BottomLeft => (-1.0, 1.0), .Bottom => (0.0, 1.0), .BottomRight => (1.0, 1.0)
-    }
+    let (x, y) = b.place.sides()
     let at = ui.Rect { x: x * (w / 2.0 - b.inset), y: y * (h / 2.0 - b.inset), w, h }
     let over = v.open_row("dot", ui.Box { h: .Fill })
     v.decorative()

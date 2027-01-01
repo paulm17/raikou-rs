@@ -362,6 +362,8 @@ priv fn page(s: State, mut v: ui.View<Msg>, key: str, theme: raikou.style.Theme,
                 moving_section(mut v, t)
                 raikou.widgets.divider().label("Mixed styles, gradients and dashed lines").build(mut v, "d1k", t)
                 words_section(s, mut v, t)
+                raikou.widgets.divider().label("Loaders, sections, stripes and gaps").build(mut v, "d1l", t)
+                amounts_section(mut v, t, o)
                 raikou.widgets.divider().label("ColorSwatch, NumberFormatter, SemiCircleProgress and Stat").build(mut v, "d1f", t)
                 value_section(mut v, t)
                 raikou.widgets.divider().label("Persona, DataList and EmptyState").build(mut v, "d1g", t)

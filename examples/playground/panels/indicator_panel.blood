@@ -10,6 +10,7 @@ pub struct State {
     pub inset: f32 = 0.0
     pub ring: bool = false
     pub hidden: bool = false
+    pub pulse: bool = false
 }
 
 @derive(Eq)
@@ -21,12 +22,14 @@ pub enum Msg {
     Inset { value: f32 }
     Ring { on: bool }
     Hidden { on: bool }
+    Pulse { value: bool }
 }
 
 impl raikou.playground.Panel<Msg> for State {
     fn preview(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         let b = raikou.widgets.indicator().label(s.label).place(s.place).color(s.hue).size(s.size).inset(s.inset).hidden(s.hidden)
         if s.ring { b = b.ring() }
+        if s.pulse { b = b.pulse() }
         b.build(mut v, "indicator", t) { mut v =>
             raikou.widgets.avatar("Ada Lovelace").size(.Lg).radius(.Sm).build(mut v, "avatar", t)
         }
@@ -40,6 +43,7 @@ impl raikou.playground.Panel<Msg> for State {
         raikou.playground.number_control(mut v, "inset", t, "In from the edge", s.inset, raikou.playground.Range { min: 0.0, max: 10.0, step: 1.0 }) { value => Msg.Inset { value } }
         raikou.widgets.switch<Msg>("Ring", s.ring).on_change { on => .Ring { on } }.build(mut v, "ring", t)
         raikou.widgets.switch<Msg>("Hidden", s.hidden).on_change { on => .Hidden { on } }.build(mut v, "hidden", t)
+        raikou.widgets.switch<Msg>("Pulse", s.pulse).on_change { on => .Pulse { value: on } }.build(mut v, "pulse", t)
     }
 
     fn floats(_s: State, mut _v: ui.View<Msg>, _t: raikou.style.Theme) {}
@@ -56,6 +60,7 @@ impl raikou.playground.Panel<Msg> for State {
             .Inset { value } => s.inset = value
             .Ring { on } => s.ring = on
             .Hidden { on } => s.hidden = on
+            .Pulse { value } => s.pulse = value
         }
     }
 
@@ -68,6 +73,7 @@ impl raikou.playground.Panel<Msg> for State {
             .option(s.inset != 0.0, "inset", raikou.playground.number(s.inset))
             .option(s.ring, "ring", "")
             .option(s.hidden, "hidden", "true")
+            .option(s.pulse, "pulse", "")
             .line(".build(mut v, \"indicator\", t) { mut v =>")
             .line("    raikou.widgets.avatar(\"Ada Lovelace\").size(.Lg).radius(.Sm).build(mut v, \"avatar\", t)")
             .line("}").done()
@@ -75,5 +81,5 @@ impl raikou.playground.Panel<Msg> for State {
 
     fn width(_s: State) -> raikou.core.Length { .Hug }
 
-    fn changed(_s: State) -> State { State { label: "New", place: .BottomLeft, hue: .Red, size: 16.0, inset: 4.0, ring: true, hidden: false } }
+    fn changed(_s: State) -> State { State { label: "New", place: .BottomLeft, hue: .Red, size: 16.0, inset: 4.0, ring: true, hidden: false, pulse: true } }
 }

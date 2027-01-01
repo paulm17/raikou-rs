@@ -1,0 +1,141 @@
+/// Tests for sections, stripes and tips of ProgressBar and RingProgress, and for what LoadingIndicator,
+/// Indicator and Collapse draw.
+namespace raikou.widgets.amounts_tests
+
+priv enum Msg { Float { change: raikou.widgets.OverlayChange<Msg> } }
+
+impl raikou.widgets.OverlayMsg for Msg {
+    fn from_overlay(_name: str, move change: raikou.widgets.OverlayChange<Msg>) -> Msg { .Float { change } }
+}
+
+priv struct App { over: raikou.widgets.Overlays<Msg> = raikou.widgets.overlays<Msg>("over") }
+
+priv fn ring() -> raikou.widgets.RingProgress {
+    raikou.widgets.ring_progress("Disk", [raikou.widgets.ring_section(25.0, .Cyan).tooltip("Files"), raikou.widgets.ring_section(25.0, .Red), raikou.widgets.ring_section(25.0, .Grape).tooltip("Apps")]).size(100.0)
+}
+
+impl ui.App<Msg> for App {
+    fn draw(s: App, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        v.col("root", ui.Box { gap: 20.0, pad: ui.Insets.all(60.0) }) { mut v =>
+            raikou.widgets.progress_bar_sections([
+                raikou.widgets.progress_section(0.5, .Cyan).label("Files").tooltip("Half of it").striped(), raikou.widgets.progress_section(0.25, .Red), raikou.widgets.progress_section(0.9, .Grape).label("Too much"),
+            ]).width(.Fixed(200.0)).points(20.0).build_tips(mut v, "bar", t, s.over)
+            raikou.widgets.progress_bar(0.25).vertical(80.0).points(10.0).striped().build(mut v, "upright", t)
+            ring().build_tips(mut v, "ring", t, s.over) { mut _v => }
+            v.row("line", ui.Box { w: .Fixed(300.0) }) { mut v =>
+                raikou.widgets.collapse(true).horizontal().build(mut v, "beside") { mut v => v.spacer("in", .Fixed(40.0), .Fixed(10.0)) }
+            }
+            s.over.build(mut v, t)
+        }
+    }
+    fn on(mut s: App, msg: Msg, mut cmds: ui.Cmds<Msg>) { match msg.clone() { .Float { change } => s.over.apply(change, mut cmds) } }
+}
+
+priv fn id(key: str) -> ui.Id { ui.Id.root().child("root").child(key) }
+
+priv fn step(mut w: ui.Scene<Msg>, app: App) {
+    let shell = ui.FakeShell {}
+    w.invalidate()
+    let _ = w.step(app, mut shell, ui.OutlineText {})
+}
+
+priv fn opened(app: App) -> ui.Scene<Msg> {
+    let w = ui.Scene.open<Msg>(256, 500.0, 600.0)
+    for _ in 0..2 { step(mut w, app) }
+    w
+}
+
+priv fn rect(w: ui.Scene<Msg>, id: ui.Id) -> ui.Rect { w.rect_of(id) ?? ui.Rect.zero() }
+
+test "sections follow one another, and stop at the end of the bar" {
+    let w = opened(App {})
+    let (first, second, third) = (rect(w, id("bar").child("fill")), rect(w, id("bar").child("fill1")), rect(w, id("bar").child("fill2")))
+    assert (first.w - 100.0).abs() < 0.6 && (second.w - 50.0).abs() < 0.6 && (third.w - 50.0).abs() < 0.6
+    assert (first.x + first.w - second.x).abs() < 0.6 && (second.x + second.w - third.x).abs() < 0.6
+    assert first.h == 20.0
+    assert w.a11y.speak(id("bar")).contains("Files 50%, 25%, Too much 90%")
+}
+
+test "an upright bar fills from the bottom" {
+    let w = opened(App {})
+    let (bar, fill) = (rect(w, id("upright")), rect(w, id("upright").child("fill")))
+    assert bar.w == 10.0 && bar.h == 80.0
+    assert (fill.h - 20.0).abs() < 0.6 && (fill.y + fill.h - bar.y - bar.h).abs() < 0.6
+}
+
+test "a gap is taken from both ends of each section" {
+    let plain = ring().arcs()
+    let apart = ring().gap(10.0).arcs()
+    let five: f32 = 0.08726646
+    for i in 0..3 {
+        assert (apart[i].0 - plain[i].0 - five).abs() < 0.0001
+        assert (plain[i].1 - apart[i].1 - five).abs() < 0.0001
+    }
+    // A section smaller than the gap isn't drawn, rather than drawn backwards.
+    let tiny = raikou.widgets.ring_progress("Disk", [raikou.widgets.ring_section(1.0, .Red), raikou.widgets.ring_section(50.0, .Red)]).gap(20.0).arcs()
+    assert tiny[0].0 == tiny[0].1
+}
+
+test "the section under the pointer is found, and only those with a tooltip" {
+    let r = ring()
+    // Right at the top, bottom right, bottom left, top left, and the middle.
+    assert r.section_at(74.0, 26.0) == .Some(0)
+    assert r.section_at(74.0, 74.0) is .None
+    assert r.section_at(26.0, 74.0) == .Some(2)
+    assert r.section_at(26.0, 26.0) is .None
+    assert r.section_at(50.0, 50.0) is .None
+}
+
+test "tooltips of a ring and a bar come and go with the pointer" {
+    let app = App {}
+    let w = opened(app)
+    let r = rect(w, id("ring"))
+    let owner = id("ring").child("tip0")
+    w.input(mut app, .Move { x: r.x + 74.0, y: r.y + 26.0 })
+    assert app.over.shows_tip(owner)
+    step(mut w, app)
+    w.input(mut app, .Move { x: r.x + 50.0, y: r.y + 50.0 })
+    assert !app.over.shows_tip(owner)
+    step(mut w, app)
+    let bar = rect(w, id("bar").child("fill"))
+    w.input(mut app, .Move { x: bar.x + 20.0, y: bar.y + 10.0 })
+    assert app.over.shows_tip(id("bar").child("fill"))
+}
+
+test "a horizontal Collapse is as wide as its content" {
+    assert rect(opened(App {}), id("line").child("beside")).w == 40.0
+}
+
+@derive(Copy)
+priv struct Moving { kind: u64 }
+
+impl ui.App<Msg> for Moving {
+    fn draw(s: Moving, mut v: ui.View<Msg>) {
+        let t = raikou.style.Theme.light()
+        match s.kind {
+            0 => raikou.widgets.loading_indicator().kind(.Bars).build(mut v, "a", t)
+            1 => raikou.widgets.loading_indicator().kind(.Dots).build(mut v, "a", t)
+            2 => raikou.widgets.indicator().pulse().build(mut v, "a", t) { mut v => v.spacer("in", .Fixed(20.0), .Fixed(20.0)) }
+            _ => raikou.widgets.progress_bar(0.5).animated().build(mut v, "a", t)
+        }
+    }
+    fn on(mut _s: Moving, _msg: Msg, mut _cmds: ui.Cmds<Msg>) {}
+}
+
+test "bars, dots, a pulse and stripes are drawn as strokes" {
+    let wanted: [u64; 4] = [2, 4, 1, 1]
+    for kind in 0..4 {
+        let w = ui.Scene.open<Msg>(64, 200.0, 200.0)
+        let shell = ui.FakeShell {}
+        let _ = w.step(Moving { kind }, mut shell, ui.OutlineText {})
+        assert shell.strokes >= wanted[kind]
+    }
+}
+
+test "with reduced motion nothing slides" {
+    for row in [raikou.style.LoadingRow.Bars, raikou.style.LoadingRow.Dots] {
+        let (_, light) = raikou.style.loading_row_recipe(ui.Color.from_rgb(0x123456, 1.0), 36.0, row, true)
+        assert light.drift is .Breathe { .. }
+    }
+}

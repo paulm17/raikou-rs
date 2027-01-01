@@ -1187,6 +1187,7 @@ priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
 priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.label("Always here").build(mut v, "heading", t)
     raikou.widgets.collapse(false)
+        .horizontal()
         .build(mut v, "collapse") { mut v =>
             raikou.widgets.paper().border().pad(.Md).build(mut v, "paper", t) { mut v =>
                 raikou.widgets.label("Now you see it").build(mut v, "words", t)
@@ -2349,6 +2350,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .size(16.0)
         .inset(4.0)
         .ring()
+        .pulse()
         .build(mut v, "indicator", t) { mut v =>
             raikou.widgets.avatar("Ada Lovelace").size(.Lg).radius(.Sm).build(mut v, "avatar", t)
         }
@@ -2640,6 +2642,7 @@ impl ui.App<Msg> for Page {
 
 priv fn default_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.loading_indicator()
+        .kind(.Oval)
         .build(mut v, "loading", t)
 }
 
@@ -2647,6 +2650,7 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     raikou.widgets.loading_indicator()
         .color(.Teal)
         .size(.Lg)
+        .kind(.Dots)
         .build(mut v, "loading", t)
 }
 
@@ -3658,6 +3662,9 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .color(.Teal)
         .radius(.Xl)
         .size(.Lg)
+        .striped()
+        .animated()
+        .vertical(120.0)
         .build(mut v, "progress", t)
 }
 
@@ -3850,6 +3857,8 @@ priv fn changed_code(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
         .size(160.0)
         .thickness(6.0)
         .round_ends()
+        .gap(8.0)
+        .animate()
         .build_with(mut v, "ring", t) { mut v =>
             raikou.widgets.label("Used").truncate().build(mut v, "label", t)
         }

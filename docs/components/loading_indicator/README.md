@@ -23,6 +23,7 @@ raikou.widgets.loading_indicator()
 |---|---|---|---|
 | `size` | `size: ControlSize` | `36.0` | The size. |
 | `points` | `size: f32` | `36.0` | Width and height in points, for sizes off the ladder. |
+| `kind` | `kind: LoadingKind` | `.Oval` | A spinning arc, or a light running over bars or dots. |
 | `color` | `hue: Hue` | `.Primary` | The colour, from the theme's palettes. |
 | `ink` | `color: ui.Color` | none | Draws in exactly this colour. |
 | `label` | `label: str` | `"Loading"` | What a screen reader says. Empty means the indicator is decoration and is skipped. |

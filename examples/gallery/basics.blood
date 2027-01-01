@@ -146,3 +146,23 @@ fn words_section(s: State, mut v: ui.View<Msg>, t: raikou.style.Theme) {
     }
     raikou.widgets.code("let message = \"This line is longer than the block is wide, so it goes on past the edge until it is scrolled\"\nlet next = 2").build_scrolling(mut v, "code", t, s.code_moved) { far => .MoveCode { far } }
 }
+
+fn amounts_section(mut v: ui.View<Msg>, t: raikou.style.Theme, o: raikou.widgets.Overlays<Msg>) {
+    raikou.widgets.group().gap(.Xl).build(mut v, "loaders") { mut v =>
+        raikou.widgets.loading_indicator().build(mut v, "oval", t)
+        raikou.widgets.loading_indicator().kind(.Bars).build(mut v, "bars", t)
+        raikou.widgets.loading_indicator().kind(.Dots).build(mut v, "dots", t)
+        raikou.widgets.indicator().pulse().color(.Red).inset(4.0).build(mut v, "pulse", t) { mut v => raikou.widgets.avatar("Ada Lovelace").build(mut v, "ada", t) }
+    }
+    raikou.widgets.progress_bar_sections([
+        raikou.widgets.progress_section(0.35, .Cyan).label("Documents").tooltip("3.5 GB of documents"), raikou.widgets.progress_section(0.28, .Pink).label("Photos").tooltip("2.8 GB of photos").striped(), raikou.widgets.progress_section(0.15, .Orange).label("Other").tooltip("1.5 GB of other things"),
+    ]).points(20.0).build_tips(mut v, "parts", t, o)
+    raikou.widgets.progress_bar(0.6).size(.Lg).striped().build(mut v, "striped", t)
+    raikou.widgets.progress_bar(0.4).size(.Lg).animated().color(.Teal).build(mut v, "animated", t)
+    raikou.widgets.group().gap(.Xl).build(mut v, "upright") { mut v =>
+        raikou.widgets.progress_bar(0.7).size(.Xl).vertical(120.0).build(mut v, "one", t)
+        raikou.widgets.progress_bar_sections([raikou.widgets.progress_section(0.3, .Blue), raikou.widgets.progress_section(0.4, .Grape).striped()]).size(.Xl).vertical(120.0).build(mut v, "two", t)
+        raikou.widgets.ring_progress("Storage", [raikou.widgets.ring_section(40.0, .Cyan).tooltip("Documents, 40 GB"), raikou.widgets.ring_section(15.0, .Orange).tooltip("Apps, 15 GB"), raikou.widgets.ring_section(15.0, .Grape).tooltip("Other, 15 GB")]).gap(6.0).build_tips(mut v, "ring", t, o) { mut v => raikou.widgets.label("70%").truncate().build(mut v, "in", t) }
+        raikou.widgets.collapse(true).horizontal().build(mut v, "aside") { mut v => spot(mut v, t, "in", "Opens beside it") }
+    }
+}

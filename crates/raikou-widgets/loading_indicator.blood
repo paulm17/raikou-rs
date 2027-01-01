@@ -1,8 +1,12 @@
-/// LoadingIndicator: a spinning arc for work of unknown length.
+/// LoadingIndicator: a spinning arc, bars or dots, for work of unknown length.
 namespace raikou.widgets
+
+@derive(Copy, Eq, Show)
+pub enum LoadingKind { Oval, Bars, Dots }
 
 pub struct LoadingIndicator {
     pub size: f32 = 36.0
+    pub kind: LoadingKind = .Oval
     pub hue: raikou.style.Hue = .Primary
     /// Overrides `hue` with an exact colour.
     pub ink: Option<ui.Color> = .None
@@ -20,6 +24,9 @@ pub fn LoadingIndicator.size(move b: LoadingIndicator, size: raikou.core.Control
 pub fn LoadingIndicator.points(move b: LoadingIndicator, size: f32) -> LoadingIndicator {
     LoadingIndicator { size, ..b }
 }
+
+/// A spinning arc, or a light running over bars or dots.
+pub fn LoadingIndicator.kind(move b: LoadingIndicator, kind: LoadingKind) -> LoadingIndicator { LoadingIndicator { kind, ..b } }
 
 pub fn LoadingIndicator.color(move b: LoadingIndicator, hue: raikou.style.Hue) -> LoadingIndicator {
     LoadingIndicator { hue, ink: .None, ..b }
@@ -39,8 +46,25 @@ pub fn LoadingIndicator.build<M>(move b: LoadingIndicator, mut v: ui.View<M>, ke
     let stroke = raikou.style.loading_indicator_recipe(color, b.size, t.reduced_motion)
     let middle = ui.canvas.Pt.new(b.size / 2.0, b.size / 2.0)
     let radius = (b.size - stroke.width) / 2.0
+    let (faint, light) = raikou.style.loading_row_recipe(color, b.size, if b.kind == .Dots { .Dots } else { .Bars }, t.reduced_motion)
     v.canvas(key, ui.Size { w: b.size, h: b.size }) { mut c, _t =>
-        c.arc(middle, radius, 0.0, raikou.style.TURN * 0.75, stroke)
+        match b.kind {
+            .Oval => c.arc(middle, radius, 0.0, raikou.style.TURN * 0.75, stroke)
+            .Bars => {
+                let (from, to) = (ui.canvas.Pt.new(0.0, middle.y), ui.canvas.Pt.new(b.size, middle.y))
+                c.line(from, to, faint)
+                c.line(from, to, light)
+            }
+            .Dots => {
+                let half = b.size * raikou.style.LOADING_DOT / 2.0
+                // A line this short with round ends is a dot.
+                for i in 0..3 {
+                    let x = half + (b.size - half * 2.0) * i.to_f32() / 2.0
+                    c.line(ui.canvas.Pt.new(x - 0.05, middle.y), ui.canvas.Pt.new(x + 0.05, middle.y), faint)
+                }
+                c.line(ui.canvas.Pt.new(half, middle.y), ui.canvas.Pt.new(b.size - half, middle.y), light)
+            }
+        }
     }
     if b.label.is_empty() { v.decorative() } else { v.describe_image(b.label) }
 }
